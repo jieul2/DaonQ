@@ -10,8 +10,30 @@ export interface CalendarEvent {
   authorEmail?: string;
   isTodo?: boolean;
   isCompleted?: boolean;
+  source?: "local" | "google";
+  googleEventId?: string;
+  googleCalendarId?: string;
+  googleHtmlLink?: string;
+  syncToGoogle?: boolean;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface GoogleCalendarListItem {
+  id: string;
+  summary: string;
+  primary?: boolean;
+  accessRole?: string;
+  backgroundColor?: string;
+}
+
+export interface GoogleCalendarStatus {
+  connected: boolean;
+  googleEmail?: string;
+  calendarId: string;
+  lastSyncedAt?: string | null;
+  autoSync: boolean;
+  calendars?: GoogleCalendarListItem[];
 }
 
 export interface CalendarCategory {

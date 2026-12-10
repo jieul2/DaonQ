@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
-import { ArrowLeft, User, ShieldCheck } from "lucide-react";
+import { ArrowLeft, User, ShieldCheck, FileText } from "lucide-react";
 
 export default function TermsPage() {
   return (
@@ -16,21 +16,35 @@ export default function TermsPage() {
               원퀴즈(one-quiz)는 개인 개발자가 개발 및 운영하는 웹 워크스페이스 사이드 프로젝트입니다.
             </p>
           </div>
-          <Link
-            href="/"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-variant hover:bg-surface-container ui-button text-on-surface transition-colors shrink-0 self-start md:self-auto"
-          >
-            <ArrowLeft size={14} />
-            <span>홈으로 복귀</span>
-          </Link>
+          <div className="flex items-center gap-2 shrink-0 self-start md:self-auto">
+            <Link
+              href="/privacy"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-variant hover:bg-surface-container ui-button text-on-surface-variant hover:text-on-surface transition-colors"
+            >
+              <FileText size={14} />
+              <span>개인정보처리방침</span>
+            </Link>
+            <Link
+              href="/"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-variant hover:bg-surface-container ui-button text-on-surface transition-colors"
+            >
+              <ArrowLeft size={14} />
+              <span>홈으로 복귀</span>
+            </Link>
+          </div>
         </div>
 
         <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 sm:p-8 space-y-8 text-on-surface leading-relaxed">
           {/* 사이드 프로젝트 운영 안내 배너 */}
           <div className="p-4 rounded-lg bg-surface-container-low border border-outline-variant text-xs text-on-surface-variant space-y-1.5">
-            <div className="flex items-center gap-2 font-semibold text-on-surface">
-              <ShieldCheck size={16} className="text-primary" />
-              <span>사이드 프로젝트 운영 안내</span>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2 font-semibold text-on-surface">
+                <ShieldCheck size={16} className="text-primary" />
+                <span>사이드 프로젝트 운영 안내</span>
+              </div>
+              <span className="font-mono text-[11px] text-on-surface-variant">
+                최종 개정일: 2026-12-10
+              </span>
             </div>
             <p>
               원퀴즈(one-quiz)는 비영리 개인 사이드 프로젝트로 운영되며, 이용자의 개인 데이터는 각 계정별로 안전하게 분리되어 저장됩니다. 서비스 이용과 관련된 제안이나 문의는 GitHub를 통해 자유롭게 전달하실 수 있습니다.
@@ -50,46 +64,71 @@ export default function TermsPage() {
             <h2 className="ui-section-title text-on-surface">제 2 조 (제공되는 서비스)</h2>
             <ul className="list-disc pl-5 space-y-1.5 ui-body text-on-surface-variant">
               <li>
-                <strong>학습 &amp; 자격증:</strong> 기출문제 풀이, 사용자별 풀이 이력 격리 보관, 마크다운/코드 뷰어
+                <strong>학습 &amp; 자격증:</strong> 기출문제 풀이, 사용자별 풀이 이력 독립 격리, 오답·성장 리포트, 마크다운/코드 뷰어
               </li>
               <li>
-                <strong>워크스페이스:</strong> 일정 관리(캘린더), 개인 할일(Tasks), 일기장 및 지식노트, 스케치 그림판, 2D 마인드맵, 아이디어 캔버스, ERD &amp; 명세서
+                <strong>일정 &amp; 워크스페이스:</strong> 통합 캘린더(Google 캘린더 API 양방향 연동 선택 지원), 개인 할일(Tasks), 일기장 및 지식노트, 스케치 그림판, 2D 마인드맵, 아이디어 캔버스, 프로젝트 로드맵·백로그, ERD &amp; 명세서, 드라이브 및 북마크
               </li>
               <li>
-                <strong>라이프 &amp; 소통:</strong> 개인 스마트 가계부, 러닝 기록, 실시간 채팅, 웹 북마크 등
+                <strong>라이프 &amp; 협업 소통:</strong> 개인·그룹 스마트 가계부, 러닝 기록, 스터디 그룹 및 이메일 기반 협업 공유, 커뮤니티 게시판, 테크 블로그, 실시간 채팅
               </li>
             </ul>
           </section>
 
           {/* 제 3 조 */}
           <section className="space-y-2">
-            <h2 className="ui-section-title text-on-surface">제 3 조 (이용자의 권리와 데이터 보호)</h2>
+            <h2 className="ui-section-title text-on-surface">제 3 조 (외부 서비스 및 Google 캘린더 연동)</h2>
             <p className="ui-body text-on-surface-variant">
-              1. 이용자가 서비스 내에 등록한 모든 데이터(학습 오답노트, 일정, 일기, 지출 내역, 다이어그램 등)의 저작권과 소유권은 작성자 본인에게 있습니다.
+              1. 서비스는 이용자의 편의성을 높이기 위해 Google OAuth, Kakao OAuth, Google Calendar API 등 외부 플랫폼 연동 기능을 제공합니다.
             </p>
             <p className="ui-body text-on-surface-variant">
-              2. 운영자는 이용자의 사전 동의 없이 개인 데이터를 외부에 상업적으로 공개하거나 제3자에게 판매하지 않습니다.
+              2. Google 캘린더 연동은 이용자가 캘린더 화면 또는 환경 설정에서 직접 동의(OAuth 2.0 증분 인증)를 진행한 경우에만 활성화되며, 이용자는 언제든지 서비스 내 설정 또는 Google 계정 보안 설정에서 연동을 해제할 수 있습니다.
+            </p>
+            <p className="ui-body text-on-surface-variant">
+              3. 외부 API 제공사의 정책 변경, 장애 또는 인증 토큰 만료·철회로 인해 연동 기능이 일시 제한될 수 있으며, 이 경우 서비스 내 기존 로컬 데이터는 별도로 유지됩니다.
             </p>
           </section>
 
           {/* 제 4 조 */}
           <section className="space-y-2">
-            <h2 className="ui-section-title text-on-surface">제 4 조 (이용자의 주의 사항)</h2>
+            <h2 className="ui-section-title text-on-surface">제 4 조 (이용자의 권리, 공유 및 데이터 보호)</h2>
             <p className="ui-body text-on-surface-variant">
-              이용자는 원활한 커뮤니티 및 서비스 유지를 위해 다음 행위를 삼가야 합니다:
+              1. 이용자가 서비스 내에 등록한 모든 데이터(학습 기록, 일정, 일기, 가계부 내역, 다이어그램, 스케치 등)의 저작권과 소유권은 작성자 본인에게 있습니다.
             </p>
-            <ul className="list-disc pl-5 space-y-1 ui-body text-on-surface-variant">
-              <li>타인의 소셜 계정 또는 정보를 무단 도용하는 행위</li>
-              <li>비정상적인 크롤링, 트래픽 유발 공격 등 서버 안정성을 해치는 행위</li>
-              <li>타인의 지적재산권을 침해하거나 불법·유해 콘텐츠를 등록하는 행위</li>
-            </ul>
+            <p className="ui-body text-on-surface-variant">
+              2. 이용자가 스터디 그룹, 협업 초대, 백로그 카드 공유 또는 커뮤니티 게시 기능을 직접 사용하여 타인에게 공유한 데이터는 이용자가 지정한 범위(읽기/편집 권한) 내에서 참여자에게 노출될 수 있습니다.
+            </p>
+            <p className="ui-body text-on-surface-variant">
+              3. 운영자는 이용자의 명시적 동의 없이 개인 데이터를 외부에 상업적으로 공개하거나 제3자에게 판매하지 않습니다.
+            </p>
           </section>
 
           {/* 제 5 조 */}
           <section className="space-y-2">
-            <h2 className="ui-section-title text-on-surface">제 5 조 (책임의 한계 및 면책)</h2>
+            <h2 className="ui-section-title text-on-surface">제 5 조 (이용자의 주의 사항)</h2>
             <p className="ui-body text-on-surface-variant">
-              본 서비스는 개인 사이드 프로젝트로 무료로 제공되며, 천재지변, 클라우드 호스팅 장애(Vercel, MongoDB Atlas 등) 또는 불가피한 서버 점검으로 인한 일시적인 접속 장애에 대해 법적인 손해배상 책임을 지지 않습니다.
+              이용자는 원활한 커뮤니티 및 서비스 유지를 위해 다음 행위를 삼가야 합니다:
+            </p>
+            <ul className="list-disc pl-5 space-y-1 ui-body text-on-surface-variant">
+              <li>타인의 소셜 계정, 이메일 또는 인증 정보를 무단 도용하는 행위</li>
+              <li>비정상적인 크롤링, 자동화 공격 등 서버 및 외부 API 할당량 안정성을 해치는 행위</li>
+              <li>타인의 지적재산권을 침해하거나 불법·유해 콘텐츠를 등록하는 행위</li>
+            </ul>
+          </section>
+
+          {/* 제 6 조 */}
+          <section className="space-y-2">
+            <h2 className="ui-section-title text-on-surface">제 6 조 (책임의 한계 및 면책)</h2>
+            <p className="ui-body text-on-surface-variant">
+              본 서비스는 개인 사이드 프로젝트로 무료로 제공되며, 천재지변, 클라우드 호스팅·외부 API 장애(Vercel, MongoDB Atlas, Cloudinary, Google/Kakao API 등) 또는 불가피한 서버 점검으로 인한 일시적인 접속·동기화 장애에 대해 법적인 손해배상 책임을 지지 않습니다.
+            </p>
+          </section>
+
+          {/* 제 7 조 */}
+          <section className="space-y-2">
+            <h2 className="ui-section-title text-on-surface">제 7 조 (약관의 변경)</h2>
+            <p className="ui-body text-on-surface-variant">
+              운영자는 기능 추가 및 관련 법령·외부 API 정책 변경에 따라 본 약관을 개정할 수 있으며, 변경된 약관은 본 페이지에 게시한 날부터 효력이 발생합니다.
             </p>
           </section>
 

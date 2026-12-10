@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, Calendar as CalendarIcon, Trash2 } from "lucide-react";
+import { X, Calendar as CalendarIcon, Trash2, ExternalLink } from "lucide-react";
 import { CalendarEvent, DEFAULT_CATEGORIES, getLocalDateKey, formatDateKey, getLocalTimeStr } from "./calendarTypes";
 import { toast } from "@/lib/toast";
 
@@ -252,6 +252,17 @@ export function EventFormModal({
 
           {/* 액션 버튼군 */}
           <div className="flex items-center gap-2 pt-2 border-t border-outline-variant">
+            {event?.googleHtmlLink && (
+              <a
+                href={event.googleHtmlLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2.5 text-primary hover:bg-primary/10 rounded-md transition-colors cursor-pointer"
+                title="Google 캘린더에서 보기"
+              >
+                <ExternalLink size={15} />
+              </a>
+            )}
             {event?._id && onDelete && (
               <button
                 type="button"

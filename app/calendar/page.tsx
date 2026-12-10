@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { Suspense } from "react";
 import { useSession, signIn } from "next-auth/react";
 import { Loader2, Lock } from "lucide-react";
 import Link from "next/link";
@@ -64,7 +64,18 @@ export default function CalendarPage() {
 
   return (
     <AppShell>
-      <CalendarView />
+      <Suspense
+        fallback={
+          <div className="min-h-[60vh] flex flex-col items-center justify-center p-4 text-center text-on-surface gap-3">
+            <Loader2 size={32} className="animate-spin text-primary" />
+            <p className="text-xs font-medium text-on-surface-variant">
+              캘린더를 불러오는 중...
+            </p>
+          </div>
+        }
+      >
+        <CalendarView />
+      </Suspense>
     </AppShell>
   );
 }

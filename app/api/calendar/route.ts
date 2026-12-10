@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import dbConnect from "@/lib/mongodb";
-import CalendarEvent from "@/models/CalendarEvent";
+import CalendarEvent, { ICalendarEvent } from "@/models/CalendarEvent";
 import { withAudit } from "@/lib/withAudit";
+import { deleteEventFromGoogle, pushEventToGoogle } from "@/lib/googleCalendar";
 
 // 1. 일정 조회 (본인 일정)
 async function handleGet() {
@@ -36,13 +37,27 @@ async function handlePost(req: Request) {
   const body = await req.json();
 
   if (Array.isArray(body)) {
-    const items = body.map((item) => ({
+    const items = body.map((item: Record<string, unknown>) => ({
       ...item,
       authorEmail: session.user.email,
       createdAt: new Date(),
       updatedAt: new Date(),
     }));
-    const newEvents = await CalendarEvent.insertMany(items);
+    const newEvents = (await CalendarEvent.insertMany(items)) as unknown as ICalendarEvent[];
+    for (const evt of newEvents) {
+      try {
+        const synced = await pushEventToGoogle(session.user.email, evt);
+        if (synced) {
+          evt.googleEventId = synced.googleEventId;
+          evt.googleCalendarId = synced.googleCalendarId;
+          evt.googleHtmlLink = synced.googleHtmlLink;
+          evt.googleUpdatedAt = new Date();
+          await evt.save();
+        }
+      } catch (err) {
+        console.warn("Google Calendar push warning (batch POST):", err);
+      }
+    }
     return NextResponse.json({ success: true, data: newEvents }, { status: 201 });
   }
 
@@ -52,6 +67,19 @@ async function handlePost(req: Request) {
     createdAt: new Date(),
     updatedAt: new Date(),
   });
+
+  try {
+    const synced = await pushEventToGoogle(session.user.email, newEvent);
+    if (synced) {
+      newEvent.googleEventId = synced.googleEventId;
+      newEvent.googleCalendarId = synced.googleCalendarId;
+      newEvent.googleHtmlLink = synced.googleHtmlLink;
+      newEvent.googleUpdatedAt = new Date();
+      await newEvent.save();
+    }
+  } catch (err) {
+    console.warn("Google Calendar push warning (POST):", err);
+  }
 
   return NextResponse.json({ success: true, data: newEvent }, { status: 201 });
 }
@@ -99,6 +127,21 @@ async function handlePut(req: Request) {
     { returnDocument: "after" },
   );
 
+  if (updated && updated.syncToGoogle !== false) {
+    try {
+      const synced = await pushEventToGoogle(session.user.email, updated);
+      if (synced) {
+        updated.googleEventId = synced.googleEventId;
+        updated.googleCalendarId = synced.googleCalendarId;
+        updated.googleHtmlLink = synced.googleHtmlLink;
+        updated.googleUpdatedAt = new Date();
+        await updated.save();
+      }
+    } catch (err) {
+      console.warn("Google Calendar push warning (PUT):", err);
+    }
+  }
+
   return NextResponse.json({ success: true, data: updated }, { status: 200 });
 }
 
@@ -125,6 +168,18 @@ async function handleDelete(req: Request) {
   const isAuthor = existing.authorEmail === session.user.email;
   if (!isAdmin && !isAuthor) {
     return NextResponse.json({ success: false, error: "삭제 권한이 없습니다." }, { status: 403 });
+  }
+
+  if (existing.googleEventId) {
+    try {
+      await deleteEventFromGoogle(
+        session.user.email,
+        existing.googleEventId,
+        existing.googleCalendarId,
+      );
+    } catch (err) {
+      console.warn("Google Calendar delete warning (DELETE):", err);
+    }
   }
 
   await CalendarEvent.findByIdAndDelete(id);

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import {
   Plus,
   Edit3,
@@ -11,11 +12,13 @@ import {
   CalendarDays,
   CalendarRange,
   List,
+  ExternalLink,
 } from "lucide-react";
 import {
   CalendarEvent,
   CalendarViewMode,
   DayCellData,
+  GoogleCalendarStatus,
   DEFAULT_CATEGORIES,
   getEventColorStyles,
   formatDateKey,
@@ -29,6 +32,7 @@ import { CalendarDayModal } from "./CalendarDayModal";
 import { EventFormModal } from "./EventFormModal";
 import { CalendarHeader } from "./CalendarHeader";
 import { CalendarAgendaViews } from "./CalendarAgendaViews";
+import { GoogleCalendarModal } from "./modals/GoogleCalendarModal";
 import { SaveStatus } from "@/components/common/SaveStatusIndicator";
 import { ContextMenu, type ContextMenuHeader, type ContextMenuSection } from "@/components/common/ContextMenu";
 import { useContextMenu } from "@/lib/hooks/useContextMenu";
@@ -53,6 +57,9 @@ interface SpanningTrackSegment {
 }
 
 export function CalendarView() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const mounted = useMounted();
   const { theme } = useTheme();
   const isDark = useMemo(() => {
@@ -85,6 +92,11 @@ export function CalendarView() {
   const [isEventFormOpen, setIsEventFormOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
   const [formInitialDate, setFormInitialDate] = useState<Date | undefined>(undefined);
+
+  // Google Calendar 연동 상태
+  const [googleStatus, setGoogleStatus] = useState<GoogleCalendarStatus | null>(null);
+  const [isGoogleModalOpen, setIsGoogleModalOpen] = useState(false);
+  const [isSyncingGoogle, setIsSyncingGoogle] = useState(false);
 
   // 카테고리 필터
   const [isCategoryFilterOpen, setIsCategoryFilterOpen] = useState(false);
@@ -182,6 +194,75 @@ export function CalendarView() {
       ignore = true;
     };
   }, []);
+
+  // Google Calendar 연동 상태 조회 및 OAuth 콜백 결과 처리
+  useEffect(() => {
+    let ignore = false;
+    const googleSyncParam = searchParams.get("googleSync");
+    const reasonParam = searchParams.get("reason");
+
+    async function initGoogleSync() {
+      try {
+        const res = await fetch("/api/calendar/google/status");
+        if (res.ok && !ignore) {
+          const data = (await res.json()) as GoogleCalendarStatus;
+          setGoogleStatus(data);
+        }
+      } catch (err) {
+        console.warn("Google Calendar status check failed:", err);
+      }
+
+      if (googleSyncParam === "connected" && !ignore) {
+        router.replace(pathname || "/calendar");
+        setIsSyncingGoogle(true);
+        try {
+          const syncRes = await fetch("/api/calendar/google/sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pushLocalToGoogle: false }),
+          });
+          const syncData = await syncRes.json();
+          if (syncRes.ok && syncData.success && !ignore) {
+            await fetchEvents();
+            setGoogleStatus((prev) => ({
+              ...(prev || { connected: true, calendarId: "primary", autoSync: true }),
+              connected: true,
+              calendarId: syncData.calendarId || prev?.calendarId || "primary",
+              lastSyncedAt: syncData.lastSyncedAt,
+            }));
+            toast.success(
+              `Google 캘린더 연결 및 동기화 완료 (가져옴 ${syncData.pulled}건, 업데이트 ${syncData.updated}건)`,
+            );
+          } else if (!ignore) {
+            toast.warning("Google 캘린더는 연결되었으나 초기 동기화에 실패했습니다.");
+          }
+        } catch {
+          if (!ignore) {
+            toast.warning("Google 캘린더 초기 동기화 중 오류가 발생했습니다.");
+          }
+        } finally {
+          if (!ignore) setIsSyncingGoogle(false);
+        }
+      } else if (googleSyncParam === "error" && !ignore) {
+        router.replace(pathname || "/calendar");
+        const reasonMsgMap: Record<string, string> = {
+          access_denied: "Google 캘린더 접근 권한 승인이 취소되었습니다.",
+          invalid_state: "인증 보안 토큰이 만료되었습니다. 다시 시도해 주세요.",
+          session_mismatch: "현재 로그인 계정과 인증 요청 계정이 일치하지 않습니다.",
+          token_exchange_failed: "Google OAuth 토큰 발급에 실패했습니다. 리디렉션 URI 설정을 확인해 주세요.",
+        };
+        toast.error(
+          (reasonParam && reasonMsgMap[reasonParam]) ||
+            "Google 캘린더 연동에 실패했습니다.",
+        );
+      }
+    }
+
+    initGoogleSync();
+    return () => {
+      ignore = true;
+    };
+  }, [searchParams, router, pathname, fetchEvents]);
 
   // 일정 저장 (생성/수정)
   const handleSaveEvent = useCallback(async (eventData: Partial<CalendarEvent>) => {
@@ -775,6 +856,7 @@ export function CalendarView() {
             },
             { label: "구분", value: timeLabel },
             { label: "카테고리", value: catInfo?.label || "사용자 지정" },
+            ...(evt.googleEventId ? [{ label: "연동", value: "Google" }] : []),
           ],
         },
         sections: [
@@ -860,6 +942,20 @@ export function CalendarView() {
           {
             id: "event-edit-delete",
             items: [
+              ...(evt.googleHtmlLink
+                ? [
+                    {
+                      id: "open-google-calendar",
+                      label: "Google 캘린더에서 열기",
+                      icon: <ExternalLink size={14} className="text-sky-500" />,
+                      onClick: () => {
+                        if (evt.googleHtmlLink) {
+                          window.open(evt.googleHtmlLink, "_blank", "noopener,noreferrer");
+                        }
+                      },
+                    },
+                  ]
+                : []),
               {
                 id: "edit-event",
                 label: "상세 수정 열기",
@@ -944,6 +1040,9 @@ export function CalendarView() {
         isLoading={isLoading}
         onRefresh={fetchEvents}
         onCreateEvent={() => handleOpenCreateModal()}
+        googleStatus={googleStatus}
+        isSyncingGoogle={isSyncingGoogle}
+        onOpenGoogleModal={() => setIsGoogleModalOpen(true)}
         isCategoryFilterOpen={isCategoryFilterOpen}
         setIsCategoryFilterOpen={setIsCategoryFilterOpen}
         selectedCategoryFilter={selectedCategoryFilter}
@@ -1379,7 +1478,16 @@ export function CalendarView() {
         />
       )}
 
-      {/* ================= 9. 캘린더 띠 & 날짜 셀 우클릭 메뉴 ================= */}
+      {/* ================= 9. Google 캘린더 연동 설정 모달 ================= */}
+      <GoogleCalendarModal
+        isOpen={isGoogleModalOpen}
+        onClose={() => setIsGoogleModalOpen(false)}
+        status={googleStatus}
+        onStatusChange={setGoogleStatus}
+        onSyncComplete={fetchEvents}
+      />
+
+      {/* ================= 10. 캘린더 띠 & 날짜 셀 우클릭 메뉴 ================= */}
       <ContextMenu
         isOpen={Boolean(menuState)}
         x={menuState?.x ?? 0}

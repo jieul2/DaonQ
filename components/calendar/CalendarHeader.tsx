@@ -1,9 +1,9 @@
 "use client";
 
 import React from "react";
-import { ChevronLeft, ChevronRight, Plus, RefreshCw, FolderPlus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, RefreshCw, FolderPlus, CalendarCheck2 } from "lucide-react";
 import { SaveStatusIndicator, SaveStatus } from "@/components/common/SaveStatusIndicator";
-import { CalendarViewMode, DEFAULT_CATEGORIES } from "./calendarTypes";
+import { CalendarViewMode, DEFAULT_CATEGORIES, GoogleCalendarStatus } from "./calendarTypes";
 
 interface CalendarHeaderProps {
   year: number;
@@ -15,6 +15,9 @@ interface CalendarHeaderProps {
   isLoading: boolean;
   onRefresh: () => void;
   onCreateEvent: () => void;
+  googleStatus: GoogleCalendarStatus | null;
+  isSyncingGoogle: boolean;
+  onOpenGoogleModal: () => void;
   isCategoryFilterOpen: boolean;
   setIsCategoryFilterOpen: (open: boolean) => void;
   selectedCategoryFilter: string;
@@ -34,6 +37,9 @@ export function CalendarHeader({
   isLoading,
   onRefresh,
   onCreateEvent,
+  googleStatus,
+  isSyncingGoogle,
+  onOpenGoogleModal,
   isCategoryFilterOpen,
   setIsCategoryFilterOpen,
   selectedCategoryFilter,
@@ -60,6 +66,32 @@ export function CalendarHeader({
             title="일정 새로고침"
           >
             <RefreshCw size={15} className={isLoading ? "animate-spin text-primary" : ""} />
+          </button>
+
+          <button
+            onClick={onOpenGoogleModal}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs sm:text-sm font-medium transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+              googleStatus?.connected
+                ? "bg-surface-container-low hover:bg-surface-container border-outline-variant text-on-surface"
+                : "bg-surface-container-lowest hover:bg-surface-container border-outline-variant text-on-surface-variant hover:text-on-surface"
+            }`}
+            title={
+              googleStatus?.connected
+                ? `Google 캘린더 연결됨 (${googleStatus.googleEmail || ""})`
+                : "Google 캘린더 API 연동"
+            }
+          >
+            {isSyncingGoogle ? (
+              <RefreshCw size={14} className="animate-spin text-primary shrink-0" />
+            ) : (
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  googleStatus?.connected ? "bg-emerald-500" : "bg-on-surface-variant/40"
+                }`}
+              />
+            )}
+            <CalendarCheck2 size={14} className="text-primary shrink-0" />
+            <span>{googleStatus?.connected ? "Google 연동됨" : "Google 연동"}</span>
           </button>
 
           <button

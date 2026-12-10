@@ -14,6 +14,13 @@ export interface ICalendarEvent extends Document {
   isTodo?: boolean; // 작은 단위의 일 (할 일 / To-Do)
   isCompleted?: boolean; // 완료 여부
   recurrence?: string; // 반복 유형 ("none" | "daily" | "weekly" | "monthly")
+  source?: "local" | "google"; // 일정 출처
+  googleEventId?: string; // Google Calendar Event ID
+  googleCalendarId?: string; // 연동된 Google Calendar ID
+  googleHtmlLink?: string; // Google Calendar 웹 바로가기 링크
+  googleEtag?: string;
+  googleUpdatedAt?: Date;
+  syncToGoogle?: boolean; // Google Calendar 연동 대상 여부
   createdAt: Date;
   updatedAt: Date;
 }
@@ -35,6 +42,13 @@ const CalendarEventSchema = new mongoose.Schema({
   isTodo: { type: Boolean, default: false },
   isCompleted: { type: Boolean, default: false },
   recurrence: { type: String, default: "none" },
+  source: { type: String, enum: ["local", "google"], default: "local" },
+  googleEventId: { type: String, sparse: true, index: true },
+  googleCalendarId: { type: String, default: null },
+  googleHtmlLink: { type: String, default: null },
+  googleEtag: { type: String, default: null },
+  googleUpdatedAt: { type: Date, default: null },
+  syncToGoogle: { type: Boolean, default: true },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
 });

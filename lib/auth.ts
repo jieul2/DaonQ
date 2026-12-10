@@ -31,8 +31,21 @@ const UserSchema = new mongoose.Schema({
   provider: { type: String }, // 'google' | 'kakao'
   providerAccountId: { type: String, required: true, unique: true },
   seenQuestionRevisions: { type: [String], default: [] },
+  googleCalendar: {
+    connected: { type: Boolean, default: false },
+    googleEmail: { type: String },
+    accessToken: { type: String },
+    refreshToken: { type: String },
+    tokenExpiresAt: { type: Date },
+    calendarId: { type: String, default: "primary" },
+    lastSyncedAt: { type: Date },
+    autoSync: { type: Boolean, default: true },
+  },
   lastLoginAt: { type: Date, default: Date.now },
 });
+if (mongoose.models.User && !mongoose.models.User.schema.path("googleCalendar.connected")) {
+  delete (mongoose.models as Record<string, unknown>).User;
+}
 export const User = mongoose.models.User || mongoose.model("User", UserSchema);
 
 export const authOptions = {
