@@ -41,12 +41,13 @@ export default withAuth(
       authorized: ({ token, req }) => {
         const path = req.nextUrl.pathname;
 
-        // /auth, /api/auth, /terms, /privacy 경로는 인증 없이 접근 허용 (이용약관 및 개인정보처리방침 공개)
+        // /auth, /api/auth, /terms, /privacy 및 Google 소유권 확인 파일은 인증 없이 접근 허용
         if (
           path.startsWith("/auth") ||
           path.startsWith("/api/auth") ||
           path.startsWith("/terms") ||
-          path.startsWith("/privacy")
+          path.startsWith("/privacy") ||
+          /^\/google[a-z0-9]+\.html$/i.test(path)
         ) {
           return true;
         }
@@ -69,6 +70,6 @@ export default withAuth(
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|fonts|favicon\\.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff|woff2|ttf|ico|css|js)$).*)",
+    "/((?!_next/static|_next/image|fonts|favicon\\.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff|woff2|ttf|ico|css|js|html)$).*)",
   ],
 };
