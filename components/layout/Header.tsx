@@ -50,7 +50,7 @@ export function Header({
     if (pathname.startsWith("/exam")) pageInfo = PAGE_TITLES["/exam"];
     else if (pathname.startsWith("/admin")) pageInfo = PAGE_TITLES["/admin"];
     else if (pathname.startsWith("/settings")) pageInfo = { title: "환경 설정", subtitle: "개인화 및 시스템 옵션 관리" };
-    else pageInfo = { title: "원퀴즈", subtitle: "올인원 통합 워크스페이스" };
+    else pageInfo = { title: "다온큐", subtitle: "올인원 통합 워크스페이스" };
   }
 
   const toggleFullScreen = () => {

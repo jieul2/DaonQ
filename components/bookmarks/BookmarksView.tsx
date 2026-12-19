@@ -8,6 +8,7 @@ import { ContextMenu, type ContextMenuHeader, type ContextMenuSection } from "@/
 import { useContextMenu } from "@/lib/hooks/useContextMenu";
 import { toast } from "@/lib/toast";
 import { alertModal } from "@/lib/alert";
+import { getDaonqStorage } from "@/lib/storage";
 
 interface BookmarkItem {
   id: string;
@@ -74,7 +75,7 @@ export function BookmarksView() {
       }
 
       if (typeof window !== "undefined") {
-        const saved = localStorage.getItem("onequiz_bookmarks_data");
+        const saved = getDaonqStorage("daonq_bookmarks_data");
         if (saved) {
           try {
             const parsed = JSON.parse(saved);
@@ -105,7 +106,7 @@ export function BookmarksView() {
       setBookmarks(items);
       if (typeof window !== "undefined") {
         try {
-          localStorage.setItem("onequiz_bookmarks_data", JSON.stringify(items));
+          localStorage.setItem("daonq_bookmarks_data", JSON.stringify(items));
         } catch {}
       }
 

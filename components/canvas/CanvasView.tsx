@@ -215,10 +215,10 @@ export function CanvasView() {
     const handleCollabUpdate = () => {
       fetchRooms();
     };
-    window.addEventListener("onequiz:collab-updated", handleCollabUpdate);
+    window.addEventListener("daonq:collab-updated", handleCollabUpdate);
     return () => {
       ignore = true;
-      window.removeEventListener("onequiz:collab-updated", handleCollabUpdate);
+      window.removeEventListener("daonq:collab-updated", handleCollabUpdate);
     };
   }, []);
 

@@ -94,7 +94,7 @@ const DEFAULT_STARTER_NODES: MindmapNode[] = [
   { id: "child-1", label: "기술 역량 강화", x: 220, y: 180, parentId: "root-1", color: "emerald" },
   { id: "child-2", label: "건강 & 러닝 루틴", x: 680, y: 180, parentId: "root-1", color: "amber" },
   { id: "child-3", label: "정보처리기사 자격증", x: 220, y: 420, parentId: "root-1", color: "violet" },
-  { id: "child-4", label: "one-quiz 프로젝트 완성", x: 680, y: 420, parentId: "root-1", color: "rose" },
+  { id: "child-4", label: "DaonQ 프로젝트 완성", x: 680, y: 420, parentId: "root-1", color: "rose" },
 ];
 
 export function MindmapView() {

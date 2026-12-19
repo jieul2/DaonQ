@@ -56,7 +56,7 @@ export function FinanceGroupTab({ scope, onToggleScope }: Props) {
   const splitAmount = memberCount > 0 ? Math.round(totalBill / memberCount) : 0;
 
   // 카카오페이/토스 정산 텍스트 생성
-  const shareMessage = `[원퀴즈 더치페이 정산]
+  const shareMessage = `[다온큐 더치페이 정산]
 총 결제금액: ₩${totalBill.toLocaleString()} (${memberCount}명)
 결제자: ${payerName}
 ------------------------

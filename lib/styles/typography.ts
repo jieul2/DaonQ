@@ -1,5 +1,5 @@
 /**
- * 🌟 OneQuiz 전역 타이포그래피 모듈 (Unified Typography Design System)
+ * 🌟 DaonQ 전역 타이포그래피 모듈 (Unified Typography Design System)
  *
  * 모든 페이지에서 일관된 폰트 크기와 계층 구조를 제공합니다.
  * 향후 텍스트 크기 일괄 수정 시, 이 모듈이나 `app/globals.css`의 CSS 변수를 변경하면

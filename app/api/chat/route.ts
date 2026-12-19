@@ -42,7 +42,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "메시지 내용을 입력해주세요." }, { status: 400 });
     }
 
-    const senderEmail = session?.user?.email || "anonymous@one-quiz.com";
+    const senderEmail = session?.user?.email || "anonymous@daonq.com";
     const senderName =
       session?.user?.name || (session?.user?.email ? session.user.email.split("@")[0] : "학습자");
 

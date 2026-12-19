@@ -111,7 +111,7 @@ export function CalendarSettingsModule() {
 
   const handleDisconnect = async () => {
     const ok = await alertModal.confirm(
-      "Google 캘린더 연동을 해제하시겠습니까? 이미 동기화된 일정은 원퀴즈에 유지됩니다.",
+      "Google 캘린더 연동을 해제하시겠습니까? 이미 동기화된 일정은 다온큐에 유지됩니다.",
       "Google 캘린더 연동 해제",
     );
     if (!ok) return;
@@ -178,7 +178,7 @@ export function CalendarSettingsModule() {
             <div>
               <p className="ui-card-title text-on-surface">일정 변경 시 Google 자동 반영</p>
               <p className="ui-caption text-on-surface-variant font-light">
-                원퀴즈에서 일정 생성·수정·이동·삭제 시 Google 캘린더에도 즉시 반영합니다.
+                다온큐에서 일정 생성·수정·이동·삭제 시 Google 캘린더에도 즉시 반영합니다.
               </p>
             </div>
             <SwitchToggle

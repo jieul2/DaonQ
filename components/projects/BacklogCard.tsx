@@ -249,7 +249,7 @@ export function BacklogCard({
               href={`/projects?id=${item.id}`}
               onClick={() => {
                 if (typeof window !== "undefined") {
-                  localStorage.setItem("onequiz_selected_project_id", item.id);
+                  localStorage.setItem("daonq_selected_project_id", item.id);
                 }
               }}
               className="flex items-center gap-0.5 text-on-surface-variant hover:text-primary font-medium text-xs transition-colors"

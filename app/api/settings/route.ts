@@ -8,7 +8,7 @@ async function handleGet() {
   let setting = await SiteSetting.findOne({});
   if (!setting) {
     setting = await SiteSetting.create({
-      siteTitle: '원퀴즈 (OneQuiz)',
+      siteTitle: '다온큐 (DaonQ)',
       landingSubtitle: '혼자서 공부하는 수험생을 위한 올인원 스터디 플랫폼',
       studyGoalQuestions: 20,
       pomodoroDefaultMinutes: 25,

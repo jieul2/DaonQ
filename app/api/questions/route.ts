@@ -373,7 +373,7 @@ async function handlePut(req: Request) {
     const formattedTime = new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
 
     await CommunityPost.create({
-      authorEmail: session?.user?.email || "admin@one-quiz.com",
+      authorEmail: session?.user?.email || "admin@daonq.com",
       authorName: session?.user?.name || "관리자",
       category: "공지",
       title: `[문항 수정 공지] ${subj} ${exam} ${num}`.replace(/\s+/g, " ").trim(),

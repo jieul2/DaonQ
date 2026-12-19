@@ -27,7 +27,7 @@ export async function sendFeedbackNotificationEmail(params: FeedbackEmailParams)
     process.env.ADMIN_EMAIL ||
     process.env.SMTP_USER ||
     process.env.GMAIL_USER ||
-    "admin@one-quiz.com";
+    "admin@daonq.com";
 
   const host = process.env.SMTP_HOST || "smtp.gmail.com";
   const port = Number(process.env.SMTP_PORT) || 465;
@@ -59,7 +59,7 @@ export async function sendFeedbackNotificationEmail(params: FeedbackEmailParams)
     const htmlContent = `
       <div style="font-family: 'Pretendard', sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
         <div style="border-bottom: 2px solid #f1f5f9; padding-bottom: 16px; margin-bottom: 20px;">
-          <h2 style="color: #0f172a; margin: 0; font-size: 20px;">[원퀴즈] 새로운 ${typeName}가 접수되었습니다</h2>
+          <h2 style="color: #0f172a; margin: 0; font-size: 20px;">[다온큐] 새로운 ${typeName}가 접수되었습니다</h2>
           <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">보낸이: ${userName || "학습자"} (${userEmail})</p>
         </div>
 
@@ -70,15 +70,15 @@ export async function sendFeedbackNotificationEmail(params: FeedbackEmailParams)
         </div>
 
         <div style="border-top: 1px solid #f1f5f9; padding-top: 16px; text-align: center;">
-          <p style="font-size: 12px; color: #94a3b8; margin: 0;">원퀴즈 관리자 설정에서 실시간으로 답변 및 처리 상태를 변경할 수 있습니다.</p>
+          <p style="font-size: 12px; color: #94a3b8; margin: 0;">다온큐 관리자 설정에서 실시간으로 답변 및 처리 상태를 변경할 수 있습니다.</p>
         </div>
       </div>
     `;
 
     await transporter.sendMail({
-      from: `"원퀴즈 알림" <${user}>`,
+      from: `"다온큐 알림" <${user}>`,
       to: adminEmail,
-      subject: `[원퀴즈 ${typeName}] ${title}`,
+      subject: `[다온큐 ${typeName}] ${title}`,
       html: htmlContent,
     });
 

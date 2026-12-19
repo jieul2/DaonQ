@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🌌 One-Quiz (원퀴즈)
+# 🌌 DaonQ (다온큐)
 ### **학습·업무·창작·라이프스타일을 하나로 융합한 올인원 통합 웹 워크스페이스 플랫폼**
 
 <p align="center">
@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  원퀴즈(One-Quiz)는 <strong>지능형 자격증 CBT 시험 및 스터디 그룹</strong>을 시작으로, 
+  다온큐(DaonQ)는 <strong>지능형 자격증 CBT 시험 및 스터디 그룹</strong>을 시작으로, 
   <strong>캘린더·할일·일기</strong>의 개인 생산성 도구, <strong>아이디어 캔버스·2D 마인드맵·스케치 그림판·간트 로드맵</strong>의 협업 워크스페이스,
   그리고 <strong>러닝(달리기) 코칭·커뮤니티 블로그·실시간 채팅</strong>까지 웹 브라우저 하나에서 끊김 없이 경험할 수 있도록 통합 설계된 차세대 생산성 웹 플랫폼입니다.
 </p>
@@ -46,7 +46,7 @@
 
 현대의 수험생과 개발자들은 문제 풀이, 일정 계획, 아이디어 정리, 피트니스 기록, 스터디 소통을 위해 수많은 파편화된 앱을 번갈아 사용하며 컨텍스트 스위칭 비용을 겪고 있습니다.
 
-**One-Quiz**는 이러한 분절된 경험을 단일 웹 환경으로 통합하여 다음과 같은 가치를 제공합니다:
+**DaonQ**는 이러한 분절된 경험을 단일 웹 환경으로 통합하여 다음과 같은 가치를 제공합니다:
 - **Zero-Friction Context Switching**: 문제 풀이 중 발견한 아이디어를 캔버스나 마인드맵에 즉시 시각화하고, 시험 마일스톤을 캘린더에 바로 연동.
 - **Data-Driven Growth**: 문제 정답률, 180일 잔디 히트맵, 일기 감정 추이, 러닝 페이스 및 AI 코칭 리포트를 한 화면에서 통합 추적.
 - **Enterprise-Grade Consistency**: 24개 테마 프리셋, 전역 모던 다이얼로그(`alertModal`), 고속 bulkWrite 동기화, 철저한 API 보안 감사 로그(Audit Log).
@@ -165,7 +165,7 @@
 ## 📂 5. 디렉터리 아키텍처
 
 ```text
-one-quiz/
+daonq/
 ├── app/
 │   ├── layout.tsx                # 루트 레이아웃 (Pretendard 프리로드, Providers, ThemeProvider, Toast, Alert)
 │   ├── globals.css               # Tailwind v4, 24개 테마 CSS 변수, Pretendard @font-face
@@ -235,8 +235,8 @@ one-quiz/
 
 ### 1. 저장소 클론 (Clone Repository)
 ```bash
-git clone https://github.com/your-username/one-quiz.git
-cd one-quiz
+git clone https://github.com/your-username/daonq.git
+cd daonq
 ```
 
 ### 2. 의존성 패키지 설치
@@ -275,7 +275,7 @@ npm run start
 # ==========================================
 # 1. Database (MongoDB)
 # ==========================================
-MONGODB_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/onequiz?retryWrites=true&w=majority
+MONGODB_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/daonq?retryWrites=true&w=majority
 
 # ==========================================
 # 2. NextAuth Configuration
@@ -297,7 +297,7 @@ KAKAO_CLIENT_SECRET=your_kakao_client_secret
 # ==========================================
 EMAIL_SERVER_USER=your_gmail_or_smtp_account@gmail.com
 EMAIL_SERVER_PASSWORD=your_smtp_app_password
-EMAIL_FROM=OneQuiz <noreply@onequiz.com>
+EMAIL_FROM=DaonQ <noreply@daonq.com>
 
 # ==========================================
 # 5. Media Storage (Cloudinary)
@@ -346,5 +346,5 @@ NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=your_upload_preset
 ---
 
 <div align="center">
-  <sub>Designed & Developed with ❤️ by One-Quiz Team. All rights reserved.</sub>
+  <sub>Designed & Developed with ❤️ by DaonQ Team. All rights reserved.</sub>
 </div>

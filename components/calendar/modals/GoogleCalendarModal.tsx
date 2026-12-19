@@ -152,7 +152,7 @@ export function GoogleCalendarModal({
     const ok = await alertModal.confirm(
       removeImportedOnDisconnect
         ? "Google 캘린더 연동을 해제하고 가져온 Google 일정도 함께 삭제하시겠습니까?"
-        : "Google 캘린더 연동을 해제하시겠습니까? 이미 가져온 일정은 원퀴즈에 유지됩니다.",
+        : "Google 캘린더 연동을 해제하시겠습니까? 이미 가져온 일정은 다온큐에 유지됩니다.",
       "Google 캘린더 연동 해제",
     );
     if (!ok) return;
@@ -236,8 +236,8 @@ export function GoogleCalendarModal({
           </div>
           <p className="ui-caption leading-relaxed">
             {isConnected
-              ? "원퀴즈 캘린더의 일정 생성·수정·드래그 이동·삭제가 Google 캘린더와 연동됩니다."
-              : "Google 계정을 연결하면 내 Google 캘린더 일정을 가져오고, 원퀴즈에서 만든 일정도 Google에 함께 반영할 수 있습니다."}
+              ? "다온큐 캘린더의 일정 생성·수정·드래그 이동·삭제가 Google 캘린더와 연동됩니다."
+              : "Google 계정을 연결하면 내 Google 캘린더 일정을 가져오고, 다온큐에서 만든 일정도 Google에 함께 반영할 수 있습니다."}
           </p>
         </div>
 
@@ -309,7 +309,7 @@ export function GoogleCalendarModal({
                   일정 변경 시 Google 자동 반영
                 </span>
                 <span className="block ui-caption">
-                  원퀴즈에서 생성·수정·이동·삭제 시 Google 캘린더에도 즉시 반영합니다.
+                  다온큐에서 생성·수정·이동·삭제 시 Google 캘린더에도 즉시 반영합니다.
                 </span>
               </div>
               <input
@@ -330,7 +330,7 @@ export function GoogleCalendarModal({
                 className="w-3.5 h-3.5 accent-primary cursor-pointer"
               />
               <span className="text-xs text-on-surface-variant">
-                동기화 시 기존 원퀴즈 로컬 일정도 Google 캘린더로 내보내기
+                동기화 시 기존 다온큐 로컬 일정도 Google 캘린더로 내보내기
               </span>
             </label>
 

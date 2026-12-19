@@ -250,7 +250,7 @@ export function ProjectsView() {
                 <input
                   type="text"
                   required
-                  placeholder="예: 원퀴즈 모의고사 풀이 세션"
+                  placeholder="예: 다온큐 모의고사 풀이 세션"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   className="bg-surface-container-low px-3 py-2 rounded-xl border border-outline-variant text-body-sm text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"

@@ -4,6 +4,7 @@ import React, { useState, useMemo, useCallback, useRef, useEffect } from "react"
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { getDaonqStorage } from "@/lib/storage";
 import {
   Calendar as CalendarIcon,
   Plus,
@@ -117,7 +118,7 @@ export function RoadmapView() {
 
   const refreshBacklogs = useCallback(async () => {
     if (!userEmail) return;
-    const backlogCacheKey = `onequiz_backlog_items_${userEmail}`;
+    const backlogCacheKey = `daonq_backlog_items_${userEmail}`;
     try {
       const [ideasRes, roadmapsRes] = await Promise.all([
         fetch("/api/ideas"),
@@ -201,7 +202,7 @@ export function RoadmapView() {
     } catch {}
 
     if (typeof window !== "undefined") {
-      const saved = localStorage.getItem(backlogCacheKey);
+      const saved = getDaonqStorage(backlogCacheKey);
       if (saved) {
         try {
           const parsed = JSON.parse(saved);
@@ -221,10 +222,10 @@ export function RoadmapView() {
     const handleCollabUpdate = () => {
       refreshBacklogs();
     };
-    window.addEventListener("onequiz:collab-updated", handleCollabUpdate);
+    window.addEventListener("daonq:collab-updated", handleCollabUpdate);
     return () => {
       clearTimeout(timer);
-      window.removeEventListener("onequiz:collab-updated", handleCollabUpdate);
+      window.removeEventListener("daonq:collab-updated", handleCollabUpdate);
     };
   }, [refreshBacklogs]);
 
@@ -319,7 +320,7 @@ export function RoadmapView() {
       setBacklogList(items);
       if (typeof window !== "undefined" && userEmail) {
         try {
-          localStorage.setItem(`onequiz_backlog_items_${userEmail}`, JSON.stringify(items));
+          localStorage.setItem(`daonq_backlog_items_${userEmail}`, JSON.stringify(items));
         } catch {}
       }
 
@@ -419,7 +420,7 @@ export function RoadmapView() {
       setRoadmap(payload);
       if (typeof window !== "undefined" && userEmail) {
         try {
-          localStorage.setItem(`onequiz_roadmap_data_${userEmail}_${projId}`, JSON.stringify(payload));
+          localStorage.setItem(`daonq_roadmap_data_${userEmail}_${projId}`, JSON.stringify(payload));
         } catch {}
       }
 
@@ -451,7 +452,7 @@ export function RoadmapView() {
 
     const localTimer = setTimeout(() => {
       if (typeof window !== "undefined" && isMounted && userEmail) {
-        const saved = localStorage.getItem(`onequiz_roadmap_data_${userEmail}_${projId}`);
+        const saved = getDaonqStorage(`daonq_roadmap_data_${userEmail}_${projId}`);
         if (saved) {
           try {
             const parsed = JSON.parse(saved);
@@ -507,7 +508,7 @@ export function RoadmapView() {
               setEditStartDate(loaded.startDate);
               setEditEndDate(loaded.endDate);
               if (typeof window !== "undefined") {
-                localStorage.setItem(`onequiz_roadmap_data_${userEmail}_${projId}`, JSON.stringify(loaded));
+                localStorage.setItem(`daonq_roadmap_data_${userEmail}_${projId}`, JSON.stringify(loaded));
               }
               markSaved();
               return;
@@ -889,7 +890,7 @@ export function RoadmapView() {
     const newComment: RoadmapComment = {
       id: generateId("c"),
       authorName: session?.user?.name || "익명 참여자",
-      authorEmail: session?.user?.email || "guest@onequiz.com",
+      authorEmail: session?.user?.email || "guest@daonq.com",
       content: newCommentText.trim(),
       createdAt: new Date().toLocaleString("ko-KR", {
         month: "numeric",

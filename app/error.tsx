@@ -13,7 +13,7 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     // 프로덕션 에러 로그 기록
-    console.error("[One-Quiz Error Boundary caught error]:", error);
+    console.error("[DaonQ Error Boundary caught error]:", error);
   }, [error]);
 
   return (

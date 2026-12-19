@@ -57,10 +57,10 @@ function SignInContent() {
         <div className="bg-surface-container-lowest p-6 sm:p-8 rounded-xl border border-outline-variant w-full max-w-md text-center space-y-6 shadow-xs">
           <div className="flex flex-col items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/favicon.ico" alt="원퀴즈 로고" className="w-10 h-10 object-contain" />
+            <img src="/favicon.ico" alt="다온큐 로고" className="w-10 h-10 object-contain" />
             <div className="space-y-1">
               <h1 className="text-xl font-bold text-on-surface tracking-tight">
-                원퀴즈 로그인
+                다온큐 로그인
               </h1>
               <p className="text-xs text-on-surface-variant">
                 소셜 계정으로 빠르고 안전하게 시작하세요.

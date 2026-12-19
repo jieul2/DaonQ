@@ -8,6 +8,7 @@ import { useSession } from "next-auth/react";
 import { useMounted } from "@/lib/hooks/useMounted";
 import { ContextMenu, type ContextMenuHeader, type ContextMenuSection } from "@/components/common/ContextMenu";
 import { useContextMenu } from "@/lib/hooks/useContextMenu";
+import { getDaonqStorage } from "@/lib/storage";
 import {
   Calendar,
   CalendarDays,
@@ -103,7 +104,7 @@ export function DashboardView() {
   useEffect(() => {
     const timer = setTimeout(() => {
       if (typeof window !== "undefined") {
-        const saved = localStorage.getItem("onequiz_dashboard_flat_widgets");
+        const saved = getDaonqStorage("daonq_dashboard_flat_widgets");
         if (saved) {
           try {
             const parsed = JSON.parse(saved);
@@ -121,7 +122,7 @@ export function DashboardView() {
   const persistWidgets = useCallback((newWidgets: WidgetItem[]) => {
     setWidgets(newWidgets);
     if (typeof window !== "undefined") {
-      localStorage.setItem("onequiz_dashboard_flat_widgets", JSON.stringify(newWidgets));
+      localStorage.setItem("daonq_dashboard_flat_widgets", JSON.stringify(newWidgets));
     }
   }, []);
 
@@ -170,8 +171,8 @@ export function DashboardView() {
 
   // 계정별 할일 독립 격리 저장소 키
   const userEmail = session?.user?.email;
-  const tasksStorageKey = userEmail ? `onequiz_tasks_items_${userEmail}` : "onequiz_tasks_items_guest";
-  const dashTasksStorageKey = userEmail ? `onequiz_dashboard_tasks_${userEmail}` : "onequiz_dashboard_tasks_guest";
+  const tasksStorageKey = userEmail ? `daonq_tasks_items_${userEmail}` : "daonq_tasks_items_guest";
+  const dashTasksStorageKey = userEmail ? `daonq_dashboard_tasks_${userEmail}` : "daonq_dashboard_tasks_guest";
 
   const persistTasks = useCallback((newTasks: DashboardTaskItem[]) => {
     // 중복 ID 방어 제거
@@ -183,7 +184,7 @@ export function DashboardView() {
     if (typeof window !== "undefined") {
       localStorage.setItem(dashTasksStorageKey, JSON.stringify(uniqueTasks));
       try {
-        const savedTasks = localStorage.getItem(tasksStorageKey);
+        const savedTasks = getDaonqStorage(tasksStorageKey);
         const allTasks: StoredTaskItem[] = savedTasks ? JSON.parse(savedTasks) : [];
 
         // 오늘 카테고리가 아닌 다른 할일 보존
@@ -209,7 +210,7 @@ export function DashboardView() {
         const combined = [...otherCategoryTasks, ...todayStoredItems];
         localStorage.setItem(tasksStorageKey, JSON.stringify(combined));
       } catch {}
-      window.dispatchEvent(new Event("onequiz_tasks_updated"));
+      window.dispatchEvent(new Event("daonq_tasks_updated"));
     }
   }, [dashTasksStorageKey, tasksStorageKey]);
 
@@ -217,7 +218,7 @@ export function DashboardView() {
   useEffect(() => {
     const handleSyncTasks = () => {
       if (typeof window !== "undefined") {
-        const savedTasks = localStorage.getItem(tasksStorageKey);
+        const savedTasks = getDaonqStorage(tasksStorageKey);
         if (savedTasks) {
           try {
             const parsed = JSON.parse(savedTasks);
@@ -241,10 +242,10 @@ export function DashboardView() {
         }
       }
     };
-    window.addEventListener("onequiz_tasks_updated", handleSyncTasks);
+    window.addEventListener("daonq_tasks_updated", handleSyncTasks);
     window.addEventListener("storage", handleSyncTasks);
     return () => {
-      window.removeEventListener("onequiz_tasks_updated", handleSyncTasks);
+      window.removeEventListener("daonq_tasks_updated", handleSyncTasks);
       window.removeEventListener("storage", handleSyncTasks);
     };
   }, [tasksStorageKey]);
@@ -256,7 +257,7 @@ export function DashboardView() {
     // 1단계: 로컬스토리지에서 비동기 로드 (하이드레이션 불일치 및 cascading render 방지)
     const timer = setTimeout(() => {
       if (typeof window !== "undefined" && !ignore) {
-        const savedTasks = localStorage.getItem(tasksStorageKey);
+        const savedTasks = getDaonqStorage(tasksStorageKey);
         if (savedTasks) {
           try {
             const parsed = JSON.parse(savedTasks);
@@ -378,7 +379,7 @@ export function DashboardView() {
                 );
                 localStorage.setItem(tasksStorageKey, JSON.stringify(updatedAll));
               }
-              const savedDash = localStorage.getItem(dashTasksStorageKey);
+              const savedDash = getDaonqStorage(dashTasksStorageKey);
               if (savedDash) {
                 const parsedDash = JSON.parse(savedDash);
                 const updatedDash = parsedDash.map((t: { id: string }) =>
@@ -387,7 +388,7 @@ export function DashboardView() {
                 localStorage.setItem(dashTasksStorageKey, JSON.stringify(updatedDash));
               }
             } catch {}
-            window.dispatchEvent(new Event("onequiz_tasks_updated"));
+            window.dispatchEvent(new Event("daonq_tasks_updated"));
           }
         }
         toast.success("할일이 DB에 저장되었습니다.");
@@ -1631,7 +1632,7 @@ function DdayWidget({ events = [] }: { events?: CalendarEvent[] }) {
     if (list.length === 0) {
       list.push(
         { title: "2026 정보처리기사 실기시험", dateStr: "2026-11-28", diffDays: 20 },
-        { title: "one-quiz 2.0 정식 릴리즈", dateStr: "2026-11-30", diffDays: 22 }
+        { title: "DaonQ 2.0 정식 릴리즈", dateStr: "2026-11-30", diffDays: 22 }
       );
     }
 

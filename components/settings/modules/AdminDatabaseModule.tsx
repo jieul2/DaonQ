@@ -434,7 +434,7 @@ const KNOWN_COLLECTIONS: Record<string, Omit<CollectionMetadata, "name">> = {
     category: "system",
     icon: SlidersHorizontal,
     defaultTemplate: {
-      siteTitle: "oneQuiz",
+      siteTitle: "DaonQ",
       landingSubtitle: "올인원 통합 웹 워크스페이스",
       isMaintenanceMode: false,
       maintenanceMessage: "정기 점검 중입니다.",
@@ -844,7 +844,7 @@ export function AdminDatabaseModule() {
                   </span>
                 </h1>
                 <p className="ui-page-subtitle text-on-surface-variant">
-                  원퀴즈 플랫폼 전체 26+개 컬렉션의 스키마 문서 조회, 실시간 검색, 생성, 수정, 영구 삭제 통합 콘솔
+                  다온큐 플랫폼 전체 26+개 컬렉션의 스키마 문서 조회, 실시간 검색, 생성, 수정, 영구 삭제 통합 콘솔
                 </p>
               </div>
             </div>

@@ -2,7 +2,7 @@ import { ErdTable, ErdRelation, FunctionalSpecItem, ApiSpecItem } from "@/models
 
 /**
  * 🌟 범용 스타터 샘플 템플릿 (User, Post, Comment 3개 기본 테이블)
- * ※ 주의: 원퀴즈 자체의 내부 DB 스키마는 보안 정책에 따라 하드코딩되지 않으며,
+ * ※ 주의: 다온큐 자체의 내부 DB 스키마는 보안 정책에 따라 하드코딩되지 않으며,
  * 사용자가 생성하는 독립적인 커스텀 프로젝트의 입문용 샘플 구조입니다.
  */
 export const SAMPLE_STARTER_TABLES: ErdTable[] = [

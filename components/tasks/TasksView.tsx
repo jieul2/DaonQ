@@ -23,6 +23,7 @@ import { alertModal } from "@/lib/alert";
 import { SaveStatusIndicator, SaveStatus } from "@/components/common/SaveStatusIndicator";
 import { ContextMenu, type ContextMenuHeader, type ContextMenuSection } from "@/components/common/ContextMenu";
 import { useContextMenu } from "@/lib/hooks/useContextMenu";
+import { getDaonqStorage } from "@/lib/storage";
 import { TaskItem, CategoryItem, DEFAULT_CATEGORIES } from "./types";
 import { TaskCard, GhostTaskCard } from "./TaskCard";
 import { TaskModal } from "./TaskModal";
@@ -40,8 +41,8 @@ export function TasksView() {
   const userEmail = session?.user?.email;
 
   // 🌟 계정별 독립 스토리지 키 (계정 간 할일 데이터 100% 격리)
-  const tasksStorageKey = userEmail ? `onequiz_tasks_items_${userEmail}` : "onequiz_tasks_items_guest";
-  const catsStorageKey = userEmail ? `onequiz_tasks_categories_${userEmail}` : "onequiz_tasks_categories_guest";
+  const tasksStorageKey = userEmail ? `daonq_tasks_items_${userEmail}` : "daonq_tasks_items_guest";
+  const catsStorageKey = userEmail ? `daonq_tasks_categories_${userEmail}` : "daonq_tasks_categories_guest";
 
   // 1. 뷰 모드: 칸반 보드 / 스윔레인 (Hydration Safe 고정값 초기화)
   const [viewMode, setViewMode] = useState<"kanban" | "swimlane">("kanban");
@@ -64,11 +65,11 @@ export function TasksView() {
   useEffect(() => {
     const timer = setTimeout(() => {
       if (typeof window !== "undefined") {
-        const savedMode = localStorage.getItem("onequiz_tasks_view_mode");
+        const savedMode = getDaonqStorage("daonq_tasks_view_mode");
         if (savedMode === "kanban" || savedMode === "swimlane") {
           setViewMode(savedMode);
         }
-        const savedDone = localStorage.getItem("onequiz_tasks_show_done_board");
+        const savedDone = getDaonqStorage("daonq_tasks_show_done_board");
         if (savedDone !== null) {
           setShowDoneColumn(savedDone === "true");
         }
@@ -81,7 +82,7 @@ export function TasksView() {
     setShowDoneColumn((prev) => {
       const next = !prev;
       if (typeof window !== "undefined") {
-        localStorage.setItem("onequiz_tasks_show_done_board", String(next));
+        localStorage.setItem("daonq_tasks_show_done_board", String(next));
       }
       return next;
     });
@@ -115,14 +116,14 @@ export function TasksView() {
       // 1. 해당 계정 전용 로컬 캐시 즉시 복원 (다른 계정 데이터 노출 원천 차단)
       if (typeof window !== "undefined") {
         try {
-          const cached = localStorage.getItem(tasksStorageKey);
+          const cached = getDaonqStorage(tasksStorageKey);
           if (cached) {
             const parsed = JSON.parse(cached);
             if (Array.isArray(parsed) && !ignore) setTasks(parsed);
           } else {
             if (!ignore) setTasks([]);
           }
-          const cachedCats = localStorage.getItem(catsStorageKey);
+          const cachedCats = getDaonqStorage(catsStorageKey);
           if (cachedCats) {
             const parsedCats = JSON.parse(cachedCats);
             if (Array.isArray(parsedCats) && parsedCats.length > 0 && !ignore) setCategories(parsedCats);
@@ -191,7 +192,7 @@ export function TasksView() {
       setTasks(newTasks);
       if (typeof window !== "undefined") {
         localStorage.setItem(tasksStorageKey, JSON.stringify(newTasks));
-        window.dispatchEvent(new Event("onequiz_tasks_updated"));
+        window.dispatchEvent(new Event("daonq_tasks_updated"));
       }
       setSaveStatus("saving");
 
@@ -256,7 +257,7 @@ export function TasksView() {
   const handleChangeViewMode = (mode: "kanban" | "swimlane") => {
     setViewMode(mode);
     if (typeof window !== "undefined") {
-      localStorage.setItem("onequiz_tasks_view_mode", mode);
+      localStorage.setItem("daonq_tasks_view_mode", mode);
     }
   };
 

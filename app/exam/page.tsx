@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback, Suspense } from "react";
 import { useMounted } from "@/lib/hooks/useMounted";
+import { getDaonqStorage } from "@/lib/storage";
 import {
   Trophy,
   CheckCircle,
@@ -152,6 +153,7 @@ function ExamContent() {
       try {
         const uEmail = session?.user?.email || "guest";
         localStorage.removeItem(`onequiz_exam_marked_${uEmail}`);
+        localStorage.removeItem(`daonq_exam_marked_${uEmail}`);
       } catch {
         // ignore
       }
@@ -161,14 +163,14 @@ function ExamContent() {
   // 개인설정(localStorage)에 저장된 사용자 기본 설정 동기화
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const savedCount = localStorage.getItem("onequiz_default_question_count") as
+      const savedCount = getDaonqStorage("daonq_default_question_count") as
         | "10"
         | "20"
         | "30"
         | "all"
         | null;
-      const savedUnsolved = localStorage.getItem("onequiz_default_unsolved_only") === "true";
-      const savedSequential = localStorage.getItem("onequiz_default_sequential") === "true";
+      const savedUnsolved = getDaonqStorage("daonq_default_unsolved_only") === "true";
+      const savedSequential = getDaonqStorage("daonq_default_sequential") === "true";
 
       const count =
         savedCount && ["10", "20", "30", "all"].includes(savedCount) ? savedCount : "20";
@@ -223,7 +225,7 @@ function ExamContent() {
         }
       } else if (countMode !== "all") {
         const limit = parseInt(countMode, 10);
-        const recentStorageKey = `onequiz_exam_recent_${encodeURIComponent(paramSubject)}_${encodeURIComponent(paramExamType)}`;
+        const recentStorageKey = `daonq_exam_recent_${encodeURIComponent(paramSubject)}_${encodeURIComponent(paramExamType)}`;
         let recentIds: string[] = [];
         try {
           const rawRecent = sessionStorage.getItem(recentStorageKey);
@@ -259,7 +261,7 @@ function ExamContent() {
       setDisplayQuestions(filtered);
 
       // 보기 무작위 셔플 생성 (직전 보기 순서 기억 및 완전 셔플 보장)
-      const optOrdersKey = "onequiz_exam_opt_orders";
+      const optOrdersKey = "daonq_exam_opt_orders";
       let savedOptOrders: Record<string, string> = {};
       try {
         const rawOrders = sessionStorage.getItem(optOrdersKey);
@@ -358,7 +360,7 @@ function ExamContent() {
 
   // 1-2. 출제 문항 중 미확인 수정 내역이 있는 문항 계정별(DB + 로컬) 1회성 안내 감지
   const getRevisionStorageKey = useCallback(
-    () => `onequiz_seen_question_revisions_${userEmail || "guest"}`,
+    () => `daonq_seen_question_revisions_${userEmail || "guest"}`,
     [userEmail],
   );
 

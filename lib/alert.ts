@@ -14,10 +14,10 @@ export interface InternalAlertEventDetail extends AlertOptions {
   onResolve: (result: boolean) => void;
 }
 
-export const ALERT_EVENT_NAME = "onequiz_site_alert_dialog";
+export const ALERT_EVENT_NAME = "daonq_site_alert_dialog";
 
 /**
- * 원퀴즈 사이트 전역 모던 커스텀 알림(Alert) & 확인(Confirm) 다이얼로그 유틸리티
+ * DaonQ 사이트 전역 모던 커스텀 알림(Alert) & 확인(Confirm) 다이얼로그 유틸리티
  * 
  * 사용법:
  * - 단순 알림:

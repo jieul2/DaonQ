@@ -18,7 +18,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "제목과 내용을 모두 입력해주세요." }, { status: 400 });
     }
 
-    const email = session?.user?.email || userEmail || "anonymous@one-quiz.com";
+    const email = session?.user?.email || userEmail || "anonymous@daonq.com";
     const name = session?.user?.name || userName || "학습자";
 
     await dbConnect();
@@ -114,7 +114,7 @@ export async function GET(req: Request) {
                   userEmail:
                     r.userEmail && r.userEmail !== "anonymous"
                       ? r.userEmail
-                      : "anonymous@one-quiz.com",
+                      : "anonymous@daonq.com",
                   userName: "문제 오류 제보",
                   type: "report",
                   title: `[문제 오류 신고] ${titleParts || "문항 오류"}`.trim(),

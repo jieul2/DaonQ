@@ -26,7 +26,7 @@ export function AdminSystemSettingsModule() {
   const { markSaved, setSaveStatus } = useSettings();
 
   const [adminSettings, setAdminSettings] = useState<AdminSettingsType>({
-    siteTitle: "원퀴즈 (OneQuiz)",
+    siteTitle: "다온큐 (DaonQ)",
     landingSubtitle: "혼자서 공부하는 수험생을 위한 올인원 스터디 플랫폼",
     studyGoalQuestions: 20,
     pomodoroDefaultMinutes: 25,
@@ -46,7 +46,7 @@ export function AdminSystemSettingsModule() {
       if (res.ok) {
         const data = await res.json();
         setAdminSettings({
-          siteTitle: data.siteTitle || "원퀴즈 (OneQuiz)",
+          siteTitle: data.siteTitle || "다온큐 (DaonQ)",
           landingSubtitle: data.landingSubtitle || "",
           studyGoalQuestions: Number(data.studyGoalQuestions) || 20,
           pomodoroDefaultMinutes: Number(data.pomodoroDefaultMinutes) || 25,
@@ -73,7 +73,7 @@ export function AdminSystemSettingsModule() {
         if (res.ok && !ignore) {
           const data = await res.json();
           setAdminSettings({
-            siteTitle: data.siteTitle || "원퀴즈 (OneQuiz)",
+            siteTitle: data.siteTitle || "다온큐 (DaonQ)",
             landingSubtitle: data.landingSubtitle || "",
             studyGoalQuestions: Number(data.studyGoalQuestions) || 20,
             pomodoroDefaultMinutes: Number(data.pomodoroDefaultMinutes) || 25,

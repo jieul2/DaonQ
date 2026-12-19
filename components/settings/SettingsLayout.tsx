@@ -49,12 +49,12 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
     const handleNotifUpdate = () => {
       loadPendingCount();
     };
-    window.addEventListener("onequiz:notifications-updated", handleNotifUpdate);
-    window.addEventListener("onequiz:feedback-count-updated", handleNotifUpdate);
+    window.addEventListener("daonq:notifications-updated", handleNotifUpdate);
+    window.addEventListener("daonq:feedback-count-updated", handleNotifUpdate);
     return () => {
       ignore = true;
-      window.removeEventListener("onequiz:notifications-updated", handleNotifUpdate);
-      window.removeEventListener("onequiz:feedback-count-updated", handleNotifUpdate);
+      window.removeEventListener("daonq:notifications-updated", handleNotifUpdate);
+      window.removeEventListener("daonq:feedback-count-updated", handleNotifUpdate);
     };
   }, [isAdmin]);
 
@@ -91,7 +91,7 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
   const getSubTitle = (mod: string) => {
     switch (mod) {
       case "overview":
-        return "원퀴즈 계정 연동 및 기본 설정";
+        return "다온큐 계정 연동 및 기본 설정";
       case "calendar":
         return "캘린더 및 일정 동기화 설정";
       case "notes":
@@ -125,7 +125,7 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
       case "feedback":
         return "사용자 피드백 접수 및 답변 관리";
       default:
-        return "원퀴즈 서비스 설정";
+        return "다온큐 서비스 설정";
     }
   };
 

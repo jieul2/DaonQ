@@ -198,7 +198,7 @@ export function AdminFeedbackModule() {
 
         // 사이드바/알림창/설정 레이아웃 배지 즉시 동기화
         if (typeof window !== "undefined") {
-          window.dispatchEvent(new CustomEvent("onequiz:notifications-updated"));
+          window.dispatchEvent(new CustomEvent("daonq:notifications-updated"));
         }
       } else {
         const err = await res.json();

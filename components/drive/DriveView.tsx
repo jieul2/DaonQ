@@ -16,6 +16,7 @@ import { ContextMenu } from "@/components/common/ContextMenu";
 import { useContextMenu } from "@/lib/hooks/useContextMenu";
 import { toast } from "@/lib/toast";
 import { alertModal } from "@/lib/alert";
+import { getDaonqStorage } from "@/lib/storage";
 
 interface DriveDoc {
   id: string;
@@ -76,7 +77,7 @@ export function DriveView() {
       }
 
       if (typeof window !== "undefined") {
-        const saved = localStorage.getItem("onequiz_drive_docs");
+        const saved = getDaonqStorage("daonq_drive_docs");
         if (saved) {
           try {
             const parsed = JSON.parse(saved);
@@ -107,7 +108,7 @@ export function DriveView() {
       setDocs(items);
       if (typeof window !== "undefined") {
         try {
-          localStorage.setItem("onequiz_drive_docs", JSON.stringify(items));
+          localStorage.setItem("daonq_drive_docs", JSON.stringify(items));
         } catch {}
       }
 

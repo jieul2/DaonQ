@@ -23,6 +23,7 @@ import {
 import { BacklogItem, ProjectRoadmap, RoadmapItem } from "@/lib/roadmapTypes";
 import { toast } from "@/lib/toast";
 import { alertModal } from "@/lib/alert";
+import { getDaonqStorage } from "@/lib/storage";
 import { SaveStatusIndicator, SaveStatus } from "@/components/common/SaveStatusIndicator";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { CollaborationShareModal } from "@/components/collaboration/CollaborationShareModal";
@@ -162,7 +163,7 @@ export function BacklogView() {
       }
       setSaveStatus("saving");
       setBacklogs(items);
-      const storageKey = `onequiz_backlog_items_${activeWorkspaceOwner || userEmail || "guest"}`;
+      const storageKey = `daonq_backlog_items_${activeWorkspaceOwner || userEmail || "guest"}`;
       if (typeof window !== "undefined") {
         try {
           localStorage.setItem(storageKey, JSON.stringify(items));
@@ -203,7 +204,7 @@ export function BacklogView() {
   const loadData = useCallback(async () => {
     if (!userEmail) return;
     const targetOwner = selectedWorkspaceOwner || paramWorkspace || userEmail;
-    const storageKey = `onequiz_backlog_items_${targetOwner}`;
+    const storageKey = `daonq_backlog_items_${targetOwner}`;
     try {
       const res = await fetch(
         `/api/ideas?meta=true&workspaceOwner=${encodeURIComponent(targetOwner)}`
@@ -271,7 +272,7 @@ export function BacklogView() {
     }
 
     if (typeof window !== "undefined") {
-      const saved = localStorage.getItem(storageKey);
+      const saved = getDaonqStorage(storageKey);
       if (saved) {
         try {
           const parsed = JSON.parse(saved);
@@ -295,10 +296,10 @@ export function BacklogView() {
     const handleCollabUpdate = () => {
       loadData();
     };
-    window.addEventListener("onequiz:collab-updated", handleCollabUpdate);
+    window.addEventListener("daonq:collab-updated", handleCollabUpdate);
     return () => {
       clearTimeout(timer);
-      window.removeEventListener("onequiz:collab-updated", handleCollabUpdate);
+      window.removeEventListener("daonq:collab-updated", handleCollabUpdate);
     };
   }, [loadData]);
 
@@ -493,7 +494,7 @@ export function BacklogView() {
     // 1. 기존 프로젝트 로드맵 로드
     let roadmapData: ProjectRoadmap | null = null;
     if (typeof window !== "undefined") {
-      const savedRoadmap = localStorage.getItem("onequiz_roadmap_data");
+      const savedRoadmap = getDaonqStorage("daonq_roadmap_data");
       if (savedRoadmap) {
         try {
           roadmapData = JSON.parse(savedRoadmap);
@@ -513,7 +514,7 @@ export function BacklogView() {
         isPublic: true,
         members: [
           {
-            email: session?.user?.email || "leader@onequiz.com",
+            email: session?.user?.email || "leader@daonq.com",
             name: session?.user?.name || "프로젝트 리더",
             role: "admin",
           },
@@ -541,7 +542,7 @@ export function BacklogView() {
         {
           id: generateId("c"),
           authorName: session?.user?.name || "시스템",
-          authorEmail: session?.user?.email || "system@onequiz.com",
+          authorEmail: session?.user?.email || "system@daonq.com",
           content: `백로그 '${promotingItem.title}'에서 프로젝트 로드맵으로 승격 등록되었습니다.`,
           createdAt: new Date().toLocaleString("ko-KR", {
             month: "numeric",
@@ -566,9 +567,9 @@ export function BacklogView() {
 
     // 로드맵 프로젝트별 격리 저장 (프로젝트마다 다른 간트바 보장)
     if (typeof window !== "undefined") {
-      localStorage.setItem(`onequiz_roadmap_data_${promotingItem.id}`, JSON.stringify(roadmapData));
-      localStorage.setItem("onequiz_roadmap_data", JSON.stringify(roadmapData));
-      localStorage.setItem("onequiz_selected_project_id", promotingItem.id);
+      localStorage.setItem(`daonq_roadmap_data_${promotingItem.id}`, JSON.stringify(roadmapData));
+      localStorage.setItem("daonq_roadmap_data", JSON.stringify(roadmapData));
+      localStorage.setItem("daonq_selected_project_id", promotingItem.id);
     }
 
     if (session?.user?.email) {
@@ -1211,7 +1212,7 @@ export function BacklogView() {
                           href={`/projects?id=${item.id}`}
                           onClick={() => {
                             if (typeof window !== "undefined") {
-                              localStorage.setItem("onequiz_selected_project_id", item.id);
+                              localStorage.setItem("daonq_selected_project_id", item.id);
                             }
                             setIsArchiveModalOpen(false);
                           }}

@@ -290,7 +290,7 @@ export function GroupListView() {
                   </div>
                   <h4 className="ui-card-title text-on-surface mt-1.5">{grp.name}</h4>
                   <p className="ui-caption text-on-surface-variant mt-1 line-clamp-2">
-                    {grp.description || "원퀴즈 학습자들의 자유 스터디 모임입니다."}
+                    {grp.description || "다온큐 학습자들의 자유 스터디 모임입니다."}
                   </p>
                 </div>
 

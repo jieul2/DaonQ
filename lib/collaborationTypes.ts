@@ -81,14 +81,14 @@ export function getCollabModuleHref(
 
 export function dispatchNotificationsUpdated(): void {
   if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("onequiz:notifications-updated"));
+    window.dispatchEvent(new CustomEvent("daonq:notifications-updated"));
   }
 }
 
 export function dispatchCollabUpdated(moduleType?: CollabModuleType): void {
   if (typeof window !== "undefined") {
     window.dispatchEvent(
-      new CustomEvent("onequiz:collab-updated", { detail: { moduleType } })
+      new CustomEvent("daonq:collab-updated", { detail: { moduleType } })
     );
   }
 }

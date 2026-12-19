@@ -57,7 +57,7 @@ export function DrawingView() {
   // 사용자 계정 격리 스토리지 키 생성
   const userEmail = session?.user?.email;
   const getStorageKey = useCallback((email?: string | null) => {
-    return email ? `onequiz_drawing_autosave_${email}` : "onequiz_drawing_autosave_guest";
+    return email ? `daonq_drawing_autosave_${email}` : "daonq_drawing_autosave_guest";
   }, []);
 
   // 카드형 저장 및 일기 추가 비동기 상태

@@ -13,7 +13,7 @@ export default function PrivacyPolicyPage() {
           <div className="min-w-0 flex-1 w-full">
             <h1 className="ui-page-title break-keep">개인정보처리방침</h1>
             <p className="ui-page-subtitle mt-1 break-keep text-xs sm:text-sm text-on-surface-variant">
-              원퀴즈(one-quiz)는 이용자의 소중한 개인정보를 안전하게 보호하며, 서비스 제공에 필요한 최소한의 정보만을 처리합니다.
+              다온큐(DaonQ)는 이용자의 소중한 개인정보를 안전하게 보호하며, 서비스 제공에 필요한 최소한의 정보만을 처리합니다.
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0 self-start md:self-auto">
@@ -47,7 +47,7 @@ export default function PrivacyPolicyPage() {
               </span>
             </div>
             <p>
-              원퀴즈는 비영리 개인 사이드 프로젝트로 운영되며, 소셜 로그인(Google, Kakao)을 통한 회원 식별, 개별 워크스페이스 데이터 격리 저장 및 이용자가 직접 요청한 Google 캘린더 동기화 목적 외에는 개인정보를 일절 사용하거나 외부에 제공하지 않습니다.
+              다온큐는 비영리 개인 사이드 프로젝트로 운영되며, 소셜 로그인(Google, Kakao)을 통한 회원 식별, 개별 워크스페이스 데이터 격리 저장 및 이용자가 직접 요청한 Google 캘린더 동기화 목적 외에는 개인정보를 일절 사용하거나 외부에 제공하지 않습니다.
             </p>
           </div>
 
@@ -83,7 +83,7 @@ export default function PrivacyPolicyPage() {
                       Google 계정 이메일, 캘린더 목록 및 일정 정보(제목, 설명, 시작·종료 일시, 종일 여부, 색상), OAuth 액세스·리프레시 토큰
                     </td>
                     <td className="p-2.5 border border-outline-variant">
-                      이용자가 직접 연결한 경우 원퀴즈 캘린더와 Google 캘린더 간 양방향 일정 동기화 제공 (연동 해제 또는 탈퇴 시 토큰 즉시 파기)
+                      이용자가 직접 연결한 경우 다온큐 캘린더와 Google 캘린더 간 양방향 일정 동기화 제공 (연동 해제 또는 탈퇴 시 토큰 즉시 파기)
                     </td>
                   </tr>
                   <tr>
@@ -118,7 +118,7 @@ export default function PrivacyPolicyPage() {
             <h2 className="ui-section-title text-on-surface">2. Google API 사용자 데이터 제한적 사용 원칙</h2>
             <div className="p-4 rounded-lg bg-surface-container-low border border-outline-variant space-y-2 ui-body text-on-surface-variant">
               <p>
-                원퀴즈가 Google API로부터 전달받은 정보(Google 캘린더 일정 및 OAuth 토큰)의 사용 및 타 앱으로의 전송은{" "}
+                다온큐가 Google API로부터 전달받은 정보(Google 캘린더 일정 및 OAuth 토큰)의 사용 및 타 앱으로의 전송은{" "}
                 <strong className="text-on-surface">
                   Google API 서비스 사용자 데이터 정책(Google API Services User Data Policy, 제한적 사용 요구사항 포함)
                 </strong>

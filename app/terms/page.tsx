@@ -13,7 +13,7 @@ export default function TermsPage() {
           <div className="min-w-0 flex-1 w-full">
             <h1 className="ui-page-title break-keep">서비스 이용약관</h1>
             <p className="ui-page-subtitle mt-1 break-keep text-xs sm:text-sm text-on-surface-variant">
-              원퀴즈(one-quiz)는 개인 개발자가 개발 및 운영하는 웹 워크스페이스 사이드 프로젝트입니다.
+              다온큐(DaonQ)는 개인 개발자가 개발 및 운영하는 웹 워크스페이스 사이드 프로젝트입니다.
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0 self-start md:self-auto">
@@ -47,7 +47,7 @@ export default function TermsPage() {
               </span>
             </div>
             <p>
-              원퀴즈(one-quiz)는 비영리 개인 사이드 프로젝트로 운영되며, 이용자의 개인 데이터는 각 계정별로 안전하게 분리되어 저장됩니다. 서비스 이용과 관련된 제안이나 문의는 GitHub를 통해 자유롭게 전달하실 수 있습니다.
+              다온큐(DaonQ)는 비영리 개인 사이드 프로젝트로 운영되며, 이용자의 개인 데이터는 각 계정별로 안전하게 분리되어 저장됩니다. 서비스 이용과 관련된 제안이나 문의는 GitHub를 통해 자유롭게 전달하실 수 있습니다.
             </p>
           </div>
 
@@ -55,7 +55,7 @@ export default function TermsPage() {
           <section className="space-y-2">
             <h2 className="ui-section-title text-on-surface">제 1 조 (목적 및 성격)</h2>
             <p className="ui-body text-on-surface-variant">
-              본 약관은 개발자 <strong>박다훈</strong>(이하 &quot;운영자&quot;)이 개발하여 제공하는 웹 워크스페이스 플랫폼 원퀴즈(one-quiz, 이하 &quot;서비스&quot;)의 이용 조건, 절차 및 이용자와 운영자 간의 권리·의무를 정하는 것을 목적으로 합니다.
+              본 약관은 개발자 <strong>박다훈</strong>(이하 &quot;운영자&quot;)이 개발하여 제공하는 웹 워크스페이스 플랫폼 다온큐(DaonQ, 이하 &quot;서비스&quot;)의 이용 조건, 절차 및 이용자와 운영자 간의 권리·의무를 정하는 것을 목적으로 합니다.
             </p>
           </section>
 

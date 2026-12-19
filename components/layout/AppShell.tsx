@@ -5,6 +5,7 @@ import { Sidebar, SidebarMode } from "./Sidebar";
 import { FeedbackModal } from "@/components/feedback/FeedbackModal";
 import { GlobalContextMenuHost } from "./GlobalContextMenuHost";
 import { Menu, PanelLeft, PanelLeftOpen } from "lucide-react";
+import { getDaonqStorage } from "@/lib/storage";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -17,10 +18,10 @@ let hasAppHydrated = false;
 let cachedSidebarMode: SidebarMode = "full";
 if (typeof window !== "undefined") {
   try {
-    const savedMode = localStorage.getItem("onequiz_sidebar_mode");
+    const savedMode = getDaonqStorage("daonq_sidebar_mode");
     if (savedMode === "hidden" || savedMode === "icon" || savedMode === "full") {
       cachedSidebarMode = savedMode;
-    } else if (localStorage.getItem("onequiz_sidebar_collapsed") === "true") {
+    } else if (getDaonqStorage("daonq_sidebar_collapsed") === "true") {
       cachedSidebarMode = "icon";
     }
   } catch {}
@@ -38,9 +39,9 @@ export function AppShell({ children }: AppShellProps) {
         setNavAlarmCount(detail.total);
       }
     };
-    window.addEventListener("onequiz:nav-alarm-count", handleAlarmCount);
+    window.addEventListener("daonq:nav-alarm-count", handleAlarmCount);
     return () => {
-      window.removeEventListener("onequiz:nav-alarm-count", handleAlarmCount);
+      window.removeEventListener("daonq:nav-alarm-count", handleAlarmCount);
     };
   }, []);
 
@@ -61,12 +62,12 @@ export function AppShell({ children }: AppShellProps) {
     hasAppHydrated = true;
     const syncTimer = setTimeout(() => {
       try {
-        const savedMode = localStorage.getItem("onequiz_sidebar_mode");
+        const savedMode = getDaonqStorage("daonq_sidebar_mode");
         if (savedMode === "hidden" || savedMode === "icon" || savedMode === "full") {
           cachedSidebarMode = savedMode;
           setSidebarMode(savedMode);
           document.documentElement.dataset.sidebarMode = savedMode;
-        } else if (localStorage.getItem("onequiz_sidebar_collapsed") === "true") {
+        } else if (getDaonqStorage("daonq_sidebar_collapsed") === "true") {
           cachedSidebarMode = "icon";
           setSidebarMode("icon");
           document.documentElement.dataset.sidebarMode = "icon";
@@ -134,8 +135,8 @@ export function AppShell({ children }: AppShellProps) {
         isNarrowDesktop && mode === "full" ? "icon" : mode;
     }
     if (typeof window !== "undefined") {
-      localStorage.setItem("onequiz_sidebar_mode", mode);
-      localStorage.setItem("onequiz_sidebar_collapsed", String(mode === "icon"));
+      localStorage.setItem("daonq_sidebar_mode", mode);
+      localStorage.setItem("daonq_sidebar_collapsed", String(mode === "icon"));
     }
   };
 
@@ -149,8 +150,8 @@ export function AppShell({ children }: AppShellProps) {
           isNarrowDesktop && next === "full" ? "icon" : next;
       }
       if (typeof window !== "undefined") {
-        localStorage.setItem("onequiz_sidebar_mode", next);
-        localStorage.setItem("onequiz_sidebar_collapsed", String(next === "icon"));
+        localStorage.setItem("daonq_sidebar_mode", next);
+        localStorage.setItem("daonq_sidebar_collapsed", String(next === "icon"));
       }
       return next;
     });

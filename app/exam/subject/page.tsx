@@ -34,9 +34,9 @@ function SubjectSelectionContent() {
       setSelectedSubjects([]);
       setSelectedExamTypes([]);
     };
-    window.addEventListener("onequiz:reset-exam-selection", handleReset);
+    window.addEventListener("daonq:reset-exam-selection", handleReset);
     return () => {
-      window.removeEventListener("onequiz:reset-exam-selection", handleReset);
+      window.removeEventListener("daonq:reset-exam-selection", handleReset);
     };
   }, []);
 

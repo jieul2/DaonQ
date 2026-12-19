@@ -275,7 +275,7 @@ export function BoardView() {
           startDate: startDate.toISOString(),
           endDate: endDate.toISOString(),
           category: "exam",
-          description: "원퀴즈 커뮤니티 게시판에서 등록된 스터디/시험 일정입니다.",
+          description: "다온큐 커뮤니티 게시판에서 등록된 스터디/시험 일정입니다.",
         }),
       });
 

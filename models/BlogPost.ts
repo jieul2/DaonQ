@@ -20,7 +20,7 @@ export interface IBlogPost extends Document {
 const BlogPostSchema: Schema = new Schema(
   {
     authorEmail: { type: String, required: true, index: true },
-    authorName: { type: String, default: "원퀴즈 에디터" },
+    authorName: { type: String, default: "다온큐 에디터" },
     title: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true, index: true },
     excerpt: { type: String, default: "" },

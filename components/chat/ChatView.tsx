@@ -199,7 +199,7 @@ export function ChatView() {
             </span>
           </div>
           <p className="ui-page-subtitle block mt-0.5 break-keep text-xs sm:text-sm text-on-surface-variant line-clamp-2 md:line-clamp-none">
-            원퀴즈 스터디 동료들과 실시간으로 질의응답을 나누고, 참여 중인 스터디 그룹 전용 채팅방으로 바로 이동하세요.
+            다온큐 스터디 동료들과 실시간으로 질의응답을 나누고, 참여 중인 스터디 그룹 전용 채팅방으로 바로 이동하세요.
           </p>
         </div>
 

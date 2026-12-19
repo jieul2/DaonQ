@@ -146,7 +146,7 @@ export function Sidebar({
   useEffect(() => {
     if (typeof window === "undefined") return;
     window.dispatchEvent(
-      new CustomEvent("onequiz:nav-alarm-count", {
+      new CustomEvent("daonq:nav-alarm-count", {
         detail: { total: totalAlarmCount },
       }),
     );
@@ -171,11 +171,11 @@ export function Sidebar({
             if (payload.type === "notifications") {
               loadNotifications(true);
               if (payload.reason && payload.reason.startsWith("collab_")) {
-                window.dispatchEvent(new CustomEvent("onequiz:collab-updated"));
+                window.dispatchEvent(new CustomEvent("daonq:collab-updated"));
               }
             } else if (payload.type === "feedback") {
               loadPendingFeedback();
-              window.dispatchEvent(new CustomEvent("onequiz:feedback-count-updated"));
+              window.dispatchEvent(new CustomEvent("daonq:feedback-count-updated"));
             }
           } catch {
             // ignore malformed heartbeat/event
@@ -190,7 +190,7 @@ export function Sidebar({
     let bc: BroadcastChannel | null = null;
     if (typeof BroadcastChannel !== "undefined") {
       try {
-        bc = new BroadcastChannel("onequiz_notifications");
+        bc = new BroadcastChannel("daonq_notifications");
         bc.onmessage = () => {
           loadNotifications(true);
           loadPendingFeedback();
@@ -221,7 +221,7 @@ export function Sidebar({
       } catch {}
     };
 
-    window.addEventListener("onequiz:notifications-updated", handleCustomUpdate);
+    window.addEventListener("daonq:notifications-updated", handleCustomUpdate);
     window.addEventListener("focus", handleVisibilityOrFocus);
     document.addEventListener("visibilitychange", handleVisibilityOrFocus);
 
@@ -230,7 +230,7 @@ export function Sidebar({
       clearInterval(intervalId);
       if (eventSource) eventSource.close();
       if (bc) bc.close();
-      window.removeEventListener("onequiz:notifications-updated", handleCustomUpdate);
+      window.removeEventListener("daonq:notifications-updated", handleCustomUpdate);
       window.removeEventListener("focus", handleVisibilityOrFocus);
       document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
     };
@@ -373,13 +373,13 @@ export function Sidebar({
                 href="/"
                 onClick={onCloseMobile}
                 className="flex items-center justify-center group"
-                title="원퀴즈 홈으로 이동"
+                title="다온큐 홈으로 이동"
               >
                 <div className="w-8 h-8 rounded-xl bg-surface-container-high/60 flex items-center justify-center shadow-xs shrink-0 p-1 group-hover:scale-105 transition-transform border border-outline-variant/60">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/favicon.ico"
-                    alt="원퀴즈 로고"
+                    alt="다온큐 로고"
                     className="w-full h-full object-contain rounded-lg"
                   />
                 </div>
@@ -391,20 +391,20 @@ export function Sidebar({
                 href="/"
                 onClick={onCloseMobile}
                 className="flex items-center gap-2.5 min-w-0 flex-1 group"
-                title="원퀴즈 홈으로 이동"
+                title="다온큐 홈으로 이동"
               >
                 <div className="w-8 h-8 rounded-xl bg-surface-container-high/60 flex items-center justify-center shadow-xs shrink-0 p-1 group-hover:scale-105 transition-transform border border-outline-variant/60">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/favicon.ico"
-                    alt="원퀴즈 로고"
+                    alt="다온큐 로고"
                     className="w-full h-full object-contain rounded-lg"
                   />
                 </div>
 
                 <div data-sidebar-full-only="true" className="flex flex-col min-w-0 overflow-hidden">
                   <span className="text-[17px] font-black tracking-tight text-on-surface leading-tight truncate">
-                    원퀴즈
+                    다온큐
                   </span>
                   <span className="text-[10px] text-on-surface-variant font-medium tracking-wide truncate">
                     All-in-One Workspace
@@ -516,7 +516,7 @@ export function Sidebar({
                       onClick={() => {
                         onCloseMobile();
                         if (item.href === "/exam/subject" && typeof window !== "undefined") {
-                          window.dispatchEvent(new CustomEvent("onequiz:reset-exam-selection"));
+                          window.dispatchEvent(new CustomEvent("daonq:reset-exam-selection"));
                         }
                       }}
                       onMouseEnter={(e) =>

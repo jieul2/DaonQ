@@ -7,6 +7,7 @@ import { Folder, RefreshCw, UserCheck, Mail, Globe2, Palette, Sun, Moon, LogOut,
 import { SwitchToggle } from "../common/SwitchToggle";
 import { useSettings } from "../SettingsContext";
 import { toast } from "@/lib/toast";
+import { getDaonqStorage } from "@/lib/storage";
 
 export function GeneralSettingsModule() {
   const { data: session } = useSession();
@@ -18,7 +19,7 @@ export function GeneralSettingsModule() {
 
   const [discoverable, setDiscoverable] = useState<boolean>(() => {
     if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("onequiz_settings_discoverable");
+      const saved = getDaonqStorage("daonq_settings_discoverable");
       if (saved !== null) return saved === "true";
     }
     return true;
@@ -26,7 +27,7 @@ export function GeneralSettingsModule() {
 
   const [emailUpdates, setEmailUpdates] = useState<boolean>(() => {
     if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("onequiz_settings_email_updates");
+      const saved = getDaonqStorage("daonq_settings_email_updates");
       if (saved !== null) return saved === "true";
     }
     return false;
@@ -34,7 +35,7 @@ export function GeneralSettingsModule() {
 
   const [language, setLanguage] = useState<string>(() => {
     if (typeof window !== "undefined") {
-      return localStorage.getItem("onequiz_settings_language") || "ko";
+      return getDaonqStorage("daonq_settings_language") || "ko";
     }
     return "ko";
   });
@@ -42,21 +43,21 @@ export function GeneralSettingsModule() {
   // 🌟 기출문제 풀이 기본 설정 (기본값 20문제)
   const [defaultQuestionCount, setDefaultQuestionCount] = useState<string>(() => {
     if (typeof window !== "undefined") {
-      return localStorage.getItem("onequiz_default_question_count") || "20";
+      return getDaonqStorage("daonq_default_question_count") || "20";
     }
     return "20";
   });
 
   const [defaultUnsolvedOnly, setDefaultUnsolvedOnly] = useState<boolean>(() => {
     if (typeof window !== "undefined") {
-      return localStorage.getItem("onequiz_default_unsolved_only") === "true";
+      return getDaonqStorage("daonq_default_unsolved_only") === "true";
     }
     return false;
   });
 
   const [defaultSequential, setDefaultSequential] = useState<boolean>(() => {
     if (typeof window !== "undefined") {
-      return localStorage.getItem("onequiz_default_sequential") === "true";
+      return getDaonqStorage("daonq_default_sequential") === "true";
     }
     return false;
   });
@@ -67,7 +68,7 @@ export function GeneralSettingsModule() {
   const handleToggleDiscoverable = (val: boolean) => {
     setDiscoverable(val);
     if (typeof window !== "undefined") {
-      localStorage.setItem("onequiz_settings_discoverable", String(val));
+      localStorage.setItem("daonq_settings_discoverable", String(val));
     }
     markSaved();
     toast.success(val ? "프로필 검색 허용이 설정되었습니다." : "프로필 검색이 숨김 처리되었습니다.");
@@ -76,7 +77,7 @@ export function GeneralSettingsModule() {
   const handleToggleEmailUpdates = (val: boolean) => {
     setEmailUpdates(val);
     if (typeof window !== "undefined") {
-      localStorage.setItem("onequiz_settings_email_updates", String(val));
+      localStorage.setItem("daonq_settings_email_updates", String(val));
     }
     markSaved();
     toast.success(val ? "업데이트 알림 메일 수신이 켜졌습니다." : "업데이트 알림 메일 수신이 해제되었습니다.");
@@ -85,7 +86,7 @@ export function GeneralSettingsModule() {
   const handleChangeLanguage = (lang: string) => {
     setLanguage(lang);
     if (typeof window !== "undefined") {
-      localStorage.setItem("onequiz_settings_language", lang);
+      localStorage.setItem("daonq_settings_language", lang);
     }
     markSaved();
     toast.success(
@@ -96,7 +97,7 @@ export function GeneralSettingsModule() {
   const handleChangeQuestionCount = (count: string) => {
     setDefaultQuestionCount(count);
     if (typeof window !== "undefined") {
-      localStorage.setItem("onequiz_default_question_count", count);
+      localStorage.setItem("daonq_default_question_count", count);
     }
     markSaved();
     const countLabel = count === "all" ? "전체 문제" : `${count}문제`;
@@ -106,7 +107,7 @@ export function GeneralSettingsModule() {
   const handleToggleDefaultUnsolved = (val: boolean) => {
     setDefaultUnsolvedOnly(val);
     if (typeof window !== "undefined") {
-      localStorage.setItem("onequiz_default_unsolved_only", String(val));
+      localStorage.setItem("daonq_default_unsolved_only", String(val));
     }
     markSaved();
     toast.success(
@@ -119,7 +120,7 @@ export function GeneralSettingsModule() {
   const handleToggleDefaultSequential = (val: boolean) => {
     setDefaultSequential(val);
     if (typeof window !== "undefined") {
-      localStorage.setItem("onequiz_default_sequential", String(val));
+      localStorage.setItem("daonq_default_sequential", String(val));
     }
     markSaved();
     toast.success(val ? "기출문제 풀이 시 '순차적 번호순' 출제가 기본 적용됩니다." : "기본 '순차적 번호순' 출제가 해제되었습니다.");
@@ -167,7 +168,7 @@ export function GeneralSettingsModule() {
             {[
               "캘린더 읽기",
               "캘린더 일정 만들기·수정",
-              "드라이브(원퀴즈가 만든 파일만)",
+              "드라이브(다온큐가 만든 파일만)",
               "연락처 읽기",
               "연락처 수정",
             ].map((perm) => (
@@ -180,7 +181,7 @@ export function GeneralSettingsModule() {
         </div>
 
         <p className="ui-caption text-on-surface-variant pt-2 border-t border-outline-variant leading-relaxed">
-          원퀴즈는 캘린더·드라이브·연락처를 필요할 때 Google에서 직접 읽고, 데이터베이스에 복사해 두지 않습니다.
+          다온큐는 캘린더·드라이브·연락처를 필요할 때 Google에서 직접 읽고, 데이터베이스에 복사해 두지 않습니다.
         </p>
       </div>
 
@@ -238,7 +239,7 @@ export function GeneralSettingsModule() {
         </div>
 
         <p className="ui-body text-on-surface-variant leading-relaxed">
-          원퀴즈의 새 기능과 바뀐 점을 이메일로 알려 드립니다. 광고 메일은 보내지 않습니다. 끄면 이후의 안내 메일을
+          다온큐의 새 기능과 바뀐 점을 이메일로 알려 드립니다. 광고 메일은 보내지 않습니다. 끄면 이후의 안내 메일을
           보내지 않습니다.
         </p>
       </div>

@@ -6,7 +6,7 @@ import { ToastContainer } from "@/components/ui/ToastContainer";
 import { AlertDialogContainer } from "@/components/ui/AlertDialogContainer";
 
 export const metadata: Metadata = {
-  title: "원퀴즈 (OneQuiz) - 올인원 통합 워크스페이스 플랫폼",
+  title: "다온큐 (DaonQ) - 올인원 통합 워크스페이스 플랫폼",
   description: "일정, 업무, 지식, 프로젝트, 커뮤니티, 라이프스타일까지 하나로 연결하는 올인원 통합 웹 플랫폼",
   icons: {
     icon: "/favicon.ico",
@@ -23,7 +23,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var m=localStorage.getItem("onequiz_sidebar_mode");if(m!=="hidden"&&m!=="icon"&&m!=="full"){m=localStorage.getItem("onequiz_sidebar_collapsed")==="true"?"icon":"full";}document.documentElement.dataset.sidebarMode=m;}catch(e){}`,
+            __html: `try{var m=localStorage.getItem("daonq_sidebar_mode")||localStorage.getItem("onequiz_sidebar_mode");if(m!=="hidden"&&m!=="icon"&&m!=="full"){var c=localStorage.getItem("daonq_sidebar_collapsed")??localStorage.getItem("onequiz_sidebar_collapsed");m=c==="true"?"icon":"full";}document.documentElement.dataset.sidebarMode=m;}catch(e){}`,
           }}
         />
         <link

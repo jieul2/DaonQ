@@ -161,7 +161,7 @@ export function DiaryView({ initialTab = "diary" }: { initialTab?: "diary" | "no
             if (Array.isArray(data)) {
               setNotes(data);
               if (typeof window !== "undefined") {
-                localStorage.setItem("onequiz_notes_data", JSON.stringify(data));
+                localStorage.setItem("daonq_notes_data", JSON.stringify(data));
               }
             }
           }

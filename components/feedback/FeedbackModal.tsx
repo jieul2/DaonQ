@@ -51,7 +51,7 @@ export function FeedbackModal() {
           rating,
           title: title.trim(),
           content: content.trim(),
-          userEmail: session?.user?.email || email.trim() || "anonymous@one-quiz.com",
+          userEmail: session?.user?.email || email.trim() || "anonymous@daonq.com",
           userName: session?.user?.name || "학습자",
         }),
       });
@@ -60,7 +60,7 @@ export function FeedbackModal() {
         setIsSubmitted(true);
         toast.success("소중한 피드백이 관리자에게 안전하게 전달되었습니다!");
         if (typeof window !== "undefined") {
-          window.dispatchEvent(new CustomEvent("onequiz:notifications-updated"));
+          window.dispatchEvent(new CustomEvent("daonq:notifications-updated"));
         }
         setTimeout(() => {
           setIsSubmitted(false);
@@ -94,7 +94,7 @@ export function FeedbackModal() {
       <button
         onClick={() => setIsOpen(true)}
         className="fixed bottom-5 right-5 z-40 flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-primary text-on-primary font-semibold text-xs shadow-lg hover:opacity-90 active:scale-95 transition-all duration-200 cursor-pointer group"
-        title="원퀴즈 개선 피드백 & 버그 제보"
+        title="다온큐 개선 피드백 & 버그 제보"
       >
         <MessageSquarePlus size={16} className="group-hover:rotate-12 transition-transform" />
         <span className="hidden sm:inline">피드백 & 제보</span>
@@ -116,7 +116,7 @@ export function FeedbackModal() {
                 <div>
                   <h2 className="ui-card-title text-on-surface">의견 및 피드백 보내기</h2>
                   <p className="ui-caption text-on-surface-variant">
-                    더 나은 원퀴즈를 위한 소중한 제안과 문제점을 알려주세요.
+                    더 나은 다온큐를 위한 소중한 제안과 문제점을 알려주세요.
                   </p>
                 </div>
               </div>
@@ -135,7 +135,7 @@ export function FeedbackModal() {
                 <CheckCircle2 size={44} className="text-primary" />
                 <h3 className="ui-section-title text-on-surface">피드백이 접수되었습니다</h3>
                 <p className="ui-body text-on-surface-variant max-w-xs">
-                  보내주신 의견을 면밀히 검토하여 더욱 편리한 원퀴즈로 발전하겠습니다. 감사합니다.
+                  보내주신 의견을 면밀히 검토하여 더욱 편리한 다온큐로 발전하겠습니다. 감사합니다.
                 </p>
               </div>
             ) : (

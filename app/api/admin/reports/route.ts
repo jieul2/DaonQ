@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     const { questionId, subject, examType, questionNumber, questionText, userEmail, reportReason } =
       body;
 
-    const email = userEmail && userEmail !== "anonymous" ? userEmail : "anonymous@one-quiz.com";
+    const email = userEmail && userEmail !== "anonymous" ? userEmail : "anonymous@daonq.com";
 
     // 1. 기존 Report 컬렉션에 저장 (기존 스키마 원형 유지)
     const newReport = await Report.create({

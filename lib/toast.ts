@@ -7,7 +7,7 @@ export interface ToastOptions {
   duration?: number;
 }
 
-export const TOAST_EVENT_NAME = "onequiz_toast";
+export const TOAST_EVENT_NAME = "daonq_toast";
 
 /**
  * 전역 비차단형 플로팅 토스트(Non-blocking Toast) 발송 유틸리티

@@ -49,12 +49,12 @@ export async function POST(req: Request) {
     });
 
     await transporter.sendMail({
-      from: `"oneQuiz" <${process.env.EMAIL_SERVER_USER}>`,
+      from: `"DaonQ" <${process.env.EMAIL_SERVER_USER}>`,
       to: email,
-      subject: "[oneQuiz] 이메일 주소 인증 번호 안내",
+      subject: "[DaonQ] 이메일 주소 인증 번호 안내",
       html: `
         <div style="font-family: Arial, sans-serif; padding: 20px; border: 1px solid #ddd; border-radius: 10px;">
-          <h2 style="color: #ca8a04;">oneQuiz 이메일 인증</h2>
+          <h2 style="color: #ca8a04;">DaonQ 이메일 인증</h2>
           <p>서비스 이용을 위한 인증 번호 6자리입니다.</p>
           <div style="background: #f4f4f4; padding: 15px; font-size: 24px; font-weight: bold; text-align: center; letter-spacing: 5px; border-radius: 5px;">
             ${verificationCode}

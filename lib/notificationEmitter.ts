@@ -7,15 +7,15 @@ export interface NotificationStreamPayload {
 }
 
 declare global {
-  var __onequiz_notification_emitter__: EventEmitter | undefined;
+  var __daonq_notification_emitter__: EventEmitter | undefined;
 }
 
-if (!global.__onequiz_notification_emitter__) {
-  global.__onequiz_notification_emitter__ = new EventEmitter();
-  global.__onequiz_notification_emitter__.setMaxListeners(0);
+if (!global.__daonq_notification_emitter__) {
+  global.__daonq_notification_emitter__ = new EventEmitter();
+  global.__daonq_notification_emitter__.setMaxListeners(0);
 }
 
-export const notificationEmitter: EventEmitter = global.__onequiz_notification_emitter__;
+export const notificationEmitter: EventEmitter = global.__daonq_notification_emitter__;
 
 /**
  * 특정 사용자의 알림 목록/배지 변동 실시간 브로드캐스트
