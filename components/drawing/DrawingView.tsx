@@ -1138,6 +1138,7 @@ export function DrawingView() {
             : undefined
         }
         onToggleDownload={() => setIsDownloadOpen((prev) => !prev)}
+        onCloseDownload={() => setIsDownloadOpen(false)}
         onDownload={handleDownload}
       />
 
@@ -1175,7 +1176,7 @@ export function DrawingView() {
       {/* ================= 3. 메인 인터랙티브 캔버스 작업 영역 (Rule 52: Full Width) ================= */}
       <div
         ref={containerRef}
-        className="w-full h-[calc(100vh-235px)] min-h-[580px] rounded-2xl border border-outline-variant shadow-sm overflow-hidden relative select-none bg-surface-container-lowest"
+        className="w-full h-[calc(100vh-235px)] min-h-[580px] rounded-2xl border border-outline-variant overflow-hidden relative z-0 select-none bg-surface-container-lowest"
       >
         <canvas
           ref={canvasRef}

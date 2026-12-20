@@ -43,7 +43,7 @@ export function TaskModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-5 w-full max-w-sm shadow-xl space-y-4 text-on-surface">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 w-full max-w-md space-y-4 text-on-surface">
         <div className="flex justify-between items-center border-b border-outline-variant pb-2.5">
           <h2 className="text-base font-semibold text-on-surface">
             {isEditing ? "할일 수정" : "새 할일 추가"}
@@ -110,13 +110,16 @@ export function TaskModal({
           </div>
 
           <div>
-            <label className="block font-medium text-on-surface mb-1">메모 (선택)</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="font-medium text-on-surface">메모 (선택)</label>
+              <span className="text-[11px] text-on-surface-variant">마크다운 지원</span>
+            </div>
             <textarea
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
-              placeholder="참고 링크나 세부 메모를 적어보세요"
-              rows={2}
-              className="w-full p-2.5 bg-surface-container-low border border-outline-variant rounded-md text-on-surface resize-none font-light text-sm"
+              placeholder="참고 링크, 체크리스트, 세부 메모를 자유롭게 적어보세요"
+              rows={6}
+              className="w-full p-2.5 bg-surface-container-low border border-outline-variant rounded-md text-on-surface resize-y font-light text-sm leading-relaxed focus:outline-none focus:border-primary"
             />
           </div>
 

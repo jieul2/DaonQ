@@ -97,7 +97,7 @@ export function CalendarSettingsModule() {
         );
         markSaved();
         toast.success(
-          `동기화 완료 (가져옴 ${data.pulled}건, 업데이트 ${data.updated}건, 내보냄 ${data.pushed}건)`,
+          `동기화 완료 (가져옴 ${data.pulled}건, 업데이트 ${data.updated}건, 내보냄 ${data.pushed}건${data.skipped > 0 ? `, 제외 ${data.skipped}건` : ""})`,
         );
       } else {
         toast.error(data.error || "동기화에 실패했습니다.");

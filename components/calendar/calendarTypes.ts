@@ -13,6 +13,7 @@ export interface CalendarEvent {
   source?: "local" | "google";
   googleEventId?: string;
   googleCalendarId?: string;
+  googleEventType?: string;
   googleHtmlLink?: string;
   syncToGoogle?: boolean;
   createdAt?: string;

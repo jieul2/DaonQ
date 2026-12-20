@@ -14,6 +14,37 @@ export interface PushableCalendarEvent {
   syncToGoogle?: boolean;
   googleCalendarId?: string | null;
   googleEventId?: string | null;
+  googleEventType?: string | null;
+}
+
+const READ_ONLY_GOOGLE_EVENT_TYPES = new Set([
+  "birthday",
+  "fromGmail",
+  "focusTime",
+  "outOfOffice",
+  "workingLocation",
+]);
+
+export function isEditableGoogleEventType(eventType?: string | null): boolean {
+  if (!eventType || eventType === "default") return true;
+  return !READ_ONLY_GOOGLE_EVENT_TYPES.has(eventType);
+}
+
+export function getGoogleEventTypeLabel(eventType?: string | null): string | null {
+  switch (eventType) {
+    case "birthday":
+      return "생일";
+    case "fromGmail":
+      return "Gmail 일정";
+    case "focusTime":
+      return "집중 시간";
+    case "outOfOffice":
+      return "부재중";
+    case "workingLocation":
+      return "근무 위치";
+    default:
+      return null;
+  }
 }
 
 const GOOGLE_OAUTH_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -43,6 +74,7 @@ interface GoogleOAuthStatePayload {
 interface GoogleEventApiShape {
   id: string;
   status?: string;
+  eventType?: string;
   summary?: string;
   description?: string;
   htmlLink?: string;
@@ -410,6 +442,7 @@ export function fromGoogleEvent(gEvt: GoogleEventApiShape, calendarId: string) {
   }
 
   const mappedColor = mapGoogleColorIdToLocal(gEvt.colorId);
+  const eventType = gEvt.eventType || "default";
 
   return {
     title: gEvt.summary?.trim() || "(제목 없음)",
@@ -421,6 +454,7 @@ export function fromGoogleEvent(gEvt: GoogleEventApiShape, calendarId: string) {
     color: mappedColor.color,
     googleEventId: gEvt.id,
     googleCalendarId: calendarId,
+    googleEventType: eventType,
     googleHtmlLink: gEvt.htmlLink || undefined,
     googleEtag: gEvt.etag || undefined,
     googleUpdatedAt: gEvt.updated ? new Date(gEvt.updated) : new Date(),
@@ -431,8 +465,14 @@ export async function pushEventToGoogle(
   userEmail: string,
   eventDoc: PushableCalendarEvent,
   options?: { force?: boolean },
-): Promise<{ googleEventId: string; googleCalendarId: string; googleHtmlLink?: string } | null> {
+): Promise<{
+  googleEventId: string;
+  googleCalendarId: string;
+  googleHtmlLink?: string;
+  googleUpdatedAt?: Date;
+} | null> {
   if (eventDoc.syncToGoogle === false) return null;
+  if (!isEditableGoogleEventType(eventDoc.googleEventType)) return null;
   const sessionInfo = await getGoogleCalendarSession(userEmail);
   if (!sessionInfo || (!sessionInfo.autoSync && !options?.force)) return null;
 
@@ -454,11 +494,15 @@ export async function pushEventToGoogle(
         googleEventId: updated.id,
         googleCalendarId: targetCalId,
         googleHtmlLink: updated.htmlLink,
+        googleUpdatedAt: updated.updated ? new Date(updated.updated) : new Date(),
       };
     }
     if (res.status !== 404 && res.status !== 410) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err?.error?.message || "Google 일정 업데이트 실패");
+      const msg = err?.error?.message || "Google 일정 업데이트 실패";
+      const error = new Error(msg) as Error & { status?: number };
+      error.status = res.status;
+      throw error;
     }
   }
 
@@ -472,13 +516,17 @@ export async function pushEventToGoogle(
   );
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err?.error?.message || "Google 일정 등록 실패");
+    const msg = err?.error?.message || "Google 일정 등록 실패";
+    const error = new Error(msg) as Error & { status?: number };
+    error.status = res.status;
+    throw error;
   }
   const created = (await res.json()) as GoogleEventApiShape;
   return {
     googleEventId: created.id,
     googleCalendarId: targetCalId,
     googleHtmlLink: created.htmlLink,
+    googleUpdatedAt: created.updated ? new Date(created.updated) : new Date(),
   };
 }
 
@@ -486,8 +534,10 @@ export async function deleteEventFromGoogle(
   userEmail: string,
   googleEventId?: string | null,
   googleCalendarId?: string | null,
+  googleEventType?: string | null,
 ): Promise<void> {
   if (!googleEventId) return;
+  if (!isEditableGoogleEventType(googleEventType)) return;
   const sessionInfo = await getGoogleCalendarSession(userEmail);
   if (!sessionInfo) return;
 
@@ -500,6 +550,21 @@ export async function deleteEventFromGoogle(
   if (!res.ok && res.status !== 404 && res.status !== 410) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err?.error?.message || "Google 일정 삭제 실패");
+  }
+}
+
+async function isGoogleCalendarWritable(userEmail: string, calendarId: string): Promise<boolean> {
+  try {
+    const { res } = await googleCalendarFetch(
+      userEmail,
+      `/users/me/calendarList/${encodeURIComponent(calendarId)}`,
+    );
+    if (!res.ok) return true;
+    const data = (await res.json()) as { accessRole?: string };
+    if (!data.accessRole) return true;
+    return data.accessRole === "owner" || data.accessRole === "writer";
+  } catch {
+    return true;
   }
 }
 
@@ -516,6 +581,7 @@ export async function syncGoogleCalendarForUser(
   }
 
   const calendarId = options?.calendarId || sessionInfo.calendarId || "primary";
+  const calendarWritable = await isGoogleCalendarWritable(userEmail, calendarId);
   const now = new Date();
   const timeMin = new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000).toISOString();
   const timeMax = new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000).toISOString();
@@ -557,6 +623,7 @@ export async function syncGoogleCalendarForUser(
   let updated = 0;
   let deleted = 0;
   let pushed = 0;
+  let skipped = 0;
 
   const activeGoogleIds = new Set<string>();
 
@@ -575,6 +642,10 @@ export async function syncGoogleCalendarForUser(
     activeGoogleIds.add(gEvt.id);
 
     const mapped = fromGoogleEvent(gEvt, calendarId);
+    const isEditableEvent =
+      calendarWritable && isEditableGoogleEventType(mapped.googleEventType);
+    const syncTimestamp = mapped.googleUpdatedAt || new Date();
+
     const existing = await CalendarEvent.findOne({
       authorEmail: userEmail,
       googleEventId: gEvt.id,
@@ -586,24 +657,74 @@ export async function syncGoogleCalendarForUser(
         authorEmail: userEmail,
         calendarType: "personal",
         source: "google",
-        syncToGoogle: true,
+        syncToGoogle: isEditableEvent,
         createdAt: new Date(),
-        updatedAt: new Date(),
+        // updatedAt을 Google 원본 시각과 맞춰 다음 동기화 시 불필요한 역전파 방지
+        updatedAt: syncTimestamp,
       });
       pulled += 1;
       continue;
     }
 
     const localUpdatedMs = existing.updatedAt ? new Date(existing.updatedAt).getTime() : 0;
-    const googleUpdatedMs = mapped.googleUpdatedAt ? mapped.googleUpdatedAt.getTime() : 0;
+    const prevGoogleUpdatedMs = existing.googleUpdatedAt
+      ? new Date(existing.googleUpdatedAt).getTime()
+      : 0;
+    const googleUpdatedMs = syncTimestamp.getTime();
 
-    // 로컬에서 더 최근에 수정한 경우 Google로 역전파
-    if (localUpdatedMs > googleUpdatedMs + 2000 && existing.syncToGoogle !== false) {
-      const resSync = await pushEventToGoogle(userEmail, existing, { force: true });
-      if (resSync) {
-        existing.googleUpdatedAt = new Date();
+    const hasLocalEditSinceLastSync =
+      prevGoogleUpdatedMs > 0
+        ? localUpdatedMs > prevGoogleUpdatedMs + 2000
+        : localUpdatedMs > googleUpdatedMs + 2000;
+
+    let forceSaveRemote = false;
+
+    // 편집 가능한 일반 일정이며 마지막 동기화 이후 로컬에서 실제 수정된 경우에만 Google로 역전파
+    if (
+      isEditableEvent &&
+      existing.syncToGoogle !== false &&
+      hasLocalEditSinceLastSync &&
+      localUpdatedMs >= googleUpdatedMs
+    ) {
+      try {
+        const resSync = await pushEventToGoogle(userEmail, existing, { force: true });
+        if (resSync) {
+          const syncedAt = resSync.googleUpdatedAt || new Date();
+          existing.googleCalendarId = resSync.googleCalendarId;
+          existing.googleEventType = mapped.googleEventType;
+          existing.googleHtmlLink = resSync.googleHtmlLink || existing.googleHtmlLink;
+          existing.googleUpdatedAt = syncedAt;
+          existing.updatedAt = syncedAt;
+          await existing.save();
+          pushed += 1;
+          continue;
+        }
+      } catch (err) {
+        const status = (err as { status?: number })?.status;
+        console.warn("Skipped pushing Google event during sync:", gEvt.id, err);
+        skipped += 1;
+        // 400/403(수정 불가 이벤트 타입·권한 제한 등)은 이후 재시도하지 않도록 동기화 대상에서 제외하고 원격 데이터로 복구
+        if (status === 400 || status === 403) {
+          existing.syncToGoogle = false;
+          forceSaveRemote = true;
+        }
+      }
+    }
+
+    const needsRemoteSync =
+      forceSaveRemote ||
+      googleUpdatedMs !== prevGoogleUpdatedMs ||
+      existing.googleEtag !== mapped.googleEtag ||
+      existing.googleEventType !== mapped.googleEventType ||
+      existing.googleCalendarId !== mapped.googleCalendarId ||
+      (!isEditableEvent && existing.syncToGoogle !== false) ||
+      existing.title !== mapped.title;
+
+    if (!needsRemoteSync) {
+      // 이전에 잘못 앞당겨진 updatedAt만 원격 시각으로 조용히 정규화
+      if (localUpdatedMs > googleUpdatedMs + 2000 && !isEditableEvent) {
+        existing.updatedAt = syncTimestamp;
         await existing.save();
-        pushed += 1;
       }
       continue;
     }
@@ -616,10 +737,14 @@ export async function syncGoogleCalendarForUser(
     existing.color = mapped.color;
     existing.category = mapped.category;
     existing.googleCalendarId = mapped.googleCalendarId;
+    existing.googleEventType = mapped.googleEventType;
     existing.googleHtmlLink = mapped.googleHtmlLink;
     existing.googleEtag = mapped.googleEtag;
-    existing.googleUpdatedAt = mapped.googleUpdatedAt;
-    existing.updatedAt = new Date();
+    existing.googleUpdatedAt = syncTimestamp;
+    existing.updatedAt = syncTimestamp;
+    if (!isEditableEvent) {
+      existing.syncToGoogle = false;
+    }
     await existing.save();
     updated += 1;
   }
@@ -638,8 +763,8 @@ export async function syncGoogleCalendarForUser(
     }
   }
 
-  // 옵션: 기존 로컬 전용 일정을 Google Calendar로 내보내기
-  if (options?.pushLocalToGoogle) {
+  // 옵션: 기존 로컬 전용 일정을 Google Calendar로 내보내기 (쓰기 가능한 캘린더만)
+  if (options?.pushLocalToGoogle && calendarWritable) {
     const localOnlyEvents = await CalendarEvent.find({
       authorEmail: userEmail,
       $or: [{ googleEventId: { $exists: false } }, { googleEventId: null }, { googleEventId: "" }],
@@ -650,14 +775,18 @@ export async function syncGoogleCalendarForUser(
       try {
         const synced = await pushEventToGoogle(userEmail, localEvt, { force: true });
         if (synced) {
+          const syncedAt = synced.googleUpdatedAt || new Date();
           localEvt.googleEventId = synced.googleEventId;
           localEvt.googleCalendarId = synced.googleCalendarId;
+          localEvt.googleEventType = localEvt.googleEventType || "default";
           localEvt.googleHtmlLink = synced.googleHtmlLink;
-          localEvt.googleUpdatedAt = new Date();
+          localEvt.googleUpdatedAt = syncedAt;
+          localEvt.updatedAt = syncedAt;
           await localEvt.save();
           pushed += 1;
         }
       } catch (err) {
+        skipped += 1;
         console.warn("Failed pushing local event to Google Calendar:", err);
       }
     }
@@ -672,6 +801,7 @@ export async function syncGoogleCalendarForUser(
     updated,
     deleted,
     pushed,
+    skipped,
     calendarId,
     lastSyncedAt: sessionInfo.userDoc.googleCalendar.lastSyncedAt.toISOString(),
   };

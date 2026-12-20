@@ -19,6 +19,14 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "@/lib/toast";
+import { alertModal } from "@/lib/alert";
+import {
+  ContextMenu,
+  type ContextMenuHeader,
+  type ContextMenuSection,
+} from "@/components/common/ContextMenu";
+import { useContextMenu } from "@/lib/hooks/useContextMenu";
+import { CHAT_QUICK_REACTIONS, type ChatReaction } from "@/components/chat/types";
 
 interface GroupMember {
   email: string;
@@ -54,6 +62,7 @@ interface ChatMsg {
   senderEmail: string;
   senderName: string;
   content: string;
+  reactions?: ChatReaction[];
   createdAt: string;
 }
 
@@ -61,11 +70,23 @@ export function GroupDetailView({ groupId }: { groupId: string }) {
   const router = useRouter();
   const { data: session } = useSession();
   const userEmail = session?.user?.email;
+  const isAdmin = session?.user?.role === "admin";
 
   const [group, setGroup] = useState<GroupDetail | null>(null);
   const [activeTab, setActiveTab] = useState<"shared" | "chat" | "members">("shared");
   const [activeChannel, setActiveChannel] = useState("일반");
   const [messages, setMessages] = useState<ChatMsg[]>([]);
+  const [loadedChannel, setLoadedChannel] = useState<string | null>(null);
+  const activeChannelRef = useRef(activeChannel);
+  const {
+    menuState: msgMenuState,
+    openContextMenu,
+    closeContextMenu,
+  } = useContextMenu<ChatMsg>();
+
+  useEffect(() => {
+    activeChannelRef.current = activeChannel;
+  }, [activeChannel]);
   const [inputText, setInputText] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
@@ -104,26 +125,18 @@ export function GroupDetailView({ groupId }: { groupId: string }) {
     let ignore = false;
     let eventSource: EventSource | null = null;
 
+    const currentChannel = activeChannel;
+
     async function loadMessages() {
       try {
-        const res = await fetch(`/api/chat?groupId=${groupId}&channel=${encodeURIComponent(activeChannel)}`);
+        const res = await fetch(
+          `/api/chat?groupId=${groupId}&channel=${encodeURIComponent(currentChannel)}`
+        );
         if (res.ok && !ignore) {
           const data = await res.json();
-          const list: ChatMsg[] = data.messages || [];
-          setMessages((prev) => {
-            const map = new Map<string, ChatMsg>();
-            list.forEach((m) => {
-              if (m && m._id) map.set(String(m._id), m);
-            });
-            prev.forEach((m) => {
-              if (m && m._id && !map.has(String(m._id))) {
-                map.set(String(m._id), m);
-              }
-            });
-            return Array.from(map.values()).sort(
-              (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-            );
-          });
+          const list: ChatMsg[] = Array.isArray(data.messages) ? data.messages : [];
+          setMessages(list);
+          setLoadedChannel(currentChannel);
         }
       } catch (err) {
         console.error(err);
@@ -135,20 +148,38 @@ export function GroupDetailView({ groupId }: { groupId: string }) {
     if (activeTab === "chat") {
       loadMessages();
 
-      // 🌟 A. 실시간 SSE 연결 (새 메시지 도착 시 실시간 서버 푸시 수신, 지속적인 무한 폴링 0회)
       try {
         eventSource = new EventSource(
-          `/api/chat/stream?groupId=${encodeURIComponent(groupId)}&channel=${encodeURIComponent(activeChannel)}`
+          `/api/chat/stream?groupId=${encodeURIComponent(groupId)}&channel=${encodeURIComponent(currentChannel)}`
         );
         eventSource.onmessage = (event) => {
           try {
             if (!event.data || event.data.startsWith(":")) return;
-            const newMsg = JSON.parse(event.data);
-            if (newMsg && newMsg._id) {
-              const idStr = String(newMsg._id);
+            const payload = JSON.parse(event.data);
+            if (ignore || activeChannelRef.current !== currentChannel) return;
+
+            if (payload?.type === "delete_message" && payload.messageId) {
+              const targetId = String(payload.messageId);
+              setMessages((prev) => prev.filter((m) => String(m._id) !== targetId));
+              return;
+            }
+
+            if (payload?.type === "update_message" && payload.message?._id) {
+              const updated: ChatMsg = payload.message;
+              if (updated.channelName && updated.channelName !== currentChannel) return;
+              const targetId = String(updated._id);
+              setMessages((prev) =>
+                prev.map((m) => (String(m._id) === targetId ? { ...m, ...updated } : m))
+              );
+              return;
+            }
+
+            if (payload && payload._id) {
+              if (payload.channelName && payload.channelName !== currentChannel) return;
+              const idStr = String(payload._id);
               setMessages((prev) => {
                 if (prev.some((m) => String(m._id) === idStr)) return prev;
-                return [...prev, newMsg];
+                return [...prev, payload];
               });
             }
           } catch {}
@@ -177,17 +208,73 @@ export function GroupDetailView({ groupId }: { groupId: string }) {
   }, [groupId, activeChannel, activeTab]);
 
   // 중복 메시지 키 충돌 100% 방어
+  const handleSelectChannel = (ch: string) => {
+    if (ch === activeChannel) return;
+    setMessages([]);
+    setLoadedChannel(null);
+    setActiveChannel(ch);
+  };
+
+  const handleToggleReaction = async (messageId: string, emoji: string) => {
+    if (!userEmail) {
+      toast.info("로그인이 필요합니다.");
+      return;
+    }
+    try {
+      const res = await fetch(`/api/chat/${messageId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "toggle_reaction", emoji }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.message?._id) {
+          setMessages((prev) =>
+            prev.map((m) =>
+              String(m._id) === String(data.message._id) ? { ...m, ...data.message } : m
+            )
+          );
+        }
+      }
+    } catch {
+      toast.error("반응 처리 실패");
+    }
+  };
+
+  const handleDeleteMessage = async (msg: ChatMsg) => {
+    const confirmed = await alertModal.confirm({
+      title: "메시지 삭제",
+      message: "이 메시지를 삭제하시겠습니까?",
+      confirmText: "삭제",
+      cancelText: "취소",
+      isDestructive: true,
+    });
+    if (!confirmed) return;
+    try {
+      const res = await fetch(`/api/chat/${msg._id}`, { method: "DELETE" });
+      if (res.ok) {
+        setMessages((prev) => prev.filter((m) => String(m._id) !== String(msg._id)));
+        toast.success("메시지가 삭제되었습니다.");
+      } else {
+        const err = await res.json().catch(() => ({}));
+        toast.error(err.error || "삭제 실패");
+      }
+    } catch {
+      toast.error("네트워크 오류");
+    }
+  };
+
   const uniqueMessages = useMemo(() => {
     const map = new Map<string, ChatMsg>();
     messages.forEach((m) => {
-      if (m && m._id) {
-        map.set(String(m._id), m);
-      }
+      if (!m || !m._id) return;
+      if (m.channelName && m.channelName !== activeChannel) return;
+      map.set(String(m._id), m);
     });
     return Array.from(map.values()).sort(
       (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
     );
-  }, [messages]);
+  }, [messages, activeChannel]);
 
   // 채팅 스크롤 하단 이동
   useEffect(() => {
@@ -473,10 +560,11 @@ export function GroupDetailView({ groupId }: { groupId: string }) {
             {group.channels?.map((ch) => (
               <button
                 key={ch}
-                onClick={() => setActiveChannel(ch)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                type="button"
+                onClick={() => handleSelectChannel(ch)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   activeChannel === ch
-                    ? "bg-primary text-on-primary shadow-xs"
+                    ? "bg-primary text-on-primary"
                     : "bg-surface-container-low text-on-surface-variant hover:text-on-surface border border-outline-variant"
                 }`}
               >
@@ -494,7 +582,8 @@ export function GroupDetailView({ groupId }: { groupId: string }) {
               {group.channels?.map((ch) => (
                 <button
                   key={ch}
-                  onClick={() => setActiveChannel(ch)}
+                  type="button"
+                  onClick={() => handleSelectChannel(ch)}
                   className={`w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded-md ui-body transition-colors cursor-pointer text-left ${
                     activeChannel === ch
                       ? "bg-surface-container text-primary font-semibold"
@@ -522,7 +611,11 @@ export function GroupDetailView({ groupId }: { groupId: string }) {
 
             {/* 메시지 피드 */}
             <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
-              {uniqueMessages.length === 0 ? (
+              {loadedChannel !== activeChannel ? (
+                <div className="h-full flex items-center justify-center text-xs text-on-surface-variant">
+                  #{activeChannel} 채널 메시지를 불러오는 중...
+                </div>
+              ) : uniqueMessages.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center text-on-surface-variant gap-1">
                   <MessageSquare size={20} className="opacity-40" />
                   <span className="ui-caption">#{activeChannel} 채널의 첫 메시지를 남겨보세요!</span>
@@ -530,6 +623,7 @@ export function GroupDetailView({ groupId }: { groupId: string }) {
               ) : (
                 uniqueMessages.map((m: ChatMsg, idx: number) => {
                   const isMine = m.senderEmail === userEmail;
+                  const reactions = Array.isArray(m.reactions) ? m.reactions : [];
                   return (
                     <div
                       key={m._id || `grp-msg-${idx}`}
@@ -540,14 +634,38 @@ export function GroupDetailView({ groupId }: { groupId: string }) {
                         <span>{new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                       </div>
                       <div
-                        className={`max-w-[75%] px-3 py-2 rounded-xl text-xs ${
+                        onContextMenu={(e) => openContextMenu(e, m)}
+                        className={`max-w-[75%] px-3 py-2 rounded-xl text-xs cursor-context-menu whitespace-pre-wrap break-words ${
                           isMine
                             ? "bg-primary text-on-primary rounded-tr-none"
                             : "bg-surface-container text-on-surface rounded-tl-none border border-outline-variant"
                         }`}
+                        title="우클릭하여 반응 추가 또는 삭제"
                       >
                         {m.content}
                       </div>
+                      {reactions.length > 0 && (
+                        <div className={`flex flex-wrap gap-1 mt-1 px-1 ${isMine ? "justify-end" : "justify-start"}`}>
+                          {reactions.map((r) => {
+                            const reacted = Boolean(userEmail && r.users.includes(userEmail));
+                            return (
+                              <button
+                                key={r.emoji}
+                                type="button"
+                                onClick={() => handleToggleReaction(m._id, r.emoji)}
+                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] border cursor-pointer ${
+                                  reacted
+                                    ? "bg-primary/15 border-primary text-primary font-semibold"
+                                    : "bg-surface-container-low border-outline-variant text-on-surface-variant"
+                                }`}
+                              >
+                                <span>{r.emoji}</span>
+                                <span className="tabular-nums">{r.users.length}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   );
                 })
@@ -695,6 +813,75 @@ export function GroupDetailView({ groupId }: { groupId: string }) {
           </div>
         </div>
       )}
+
+      <ContextMenu
+        isOpen={Boolean(msgMenuState)}
+        x={msgMenuState?.x ?? 0}
+        y={msgMenuState?.y ?? 0}
+        onClose={closeContextMenu}
+        header={
+          msgMenuState?.data
+            ? ({
+                title: msgMenuState.data.senderName,
+                subtitle:
+                  msgMenuState.data.content.length > 48
+                    ? `${msgMenuState.data.content.slice(0, 48)}...`
+                    : msgMenuState.data.content,
+                badge: `#${activeChannel}`,
+              } satisfies ContextMenuHeader)
+            : undefined
+        }
+        sections={
+          (msgMenuState?.data
+            ? [
+                {
+                  id: "grp-chat-reactions",
+                  items: [
+                    {
+                      type: "pills",
+                      id: "grp-quick-reactions",
+                      label: "이모티콘 반응",
+                      options: CHAT_QUICK_REACTIONS.map((emoji) => ({
+                        id: emoji,
+                        label: emoji,
+                        onSelect: () => handleToggleReaction(msgMenuState.data._id, emoji),
+                      })),
+                    },
+                  ],
+                },
+                {
+                  id: "grp-chat-actions",
+                  items: [
+                    {
+                      id: "grp-copy-message",
+                      label: "메시지 복사",
+                      icon: <Copy size={14} />,
+                      onClick: async () => {
+                        try {
+                          await navigator.clipboard.writeText(msgMenuState.data.content);
+                          toast.success("메시지를 복사했습니다.");
+                        } catch {
+                          toast.error("복사에 실패했습니다.");
+                        }
+                      },
+                    },
+                    ...(userEmail && (msgMenuState.data.senderEmail === userEmail || isAdmin)
+                      ? [
+                          {
+                            id: "grp-delete-message",
+                            label: "메시지 삭제",
+                            icon: <Trash2 size={14} />,
+                            variant: "danger" as const,
+                            onClick: () => handleDeleteMessage(msgMenuState.data),
+                          },
+                        ]
+                      : []),
+                  ],
+                },
+              ]
+            : []) satisfies ContextMenuSection[]
+        }
+      />
     </div>
   );
 }

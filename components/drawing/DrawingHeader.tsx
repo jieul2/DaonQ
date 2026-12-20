@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useRef, useState, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowLeft,
   Check,
@@ -37,6 +38,7 @@ interface DrawingHeaderProps {
   onCopyClipboard: () => void;
   onOpenShareModal?: () => void;
   onToggleDownload: () => void;
+  onCloseDownload: () => void;
   onDownload: (format: "png" | "jpg" | "svg" | "json") => void;
 }
 
@@ -61,10 +63,61 @@ export function DrawingHeader({
   onCopyClipboard,
   onOpenShareModal,
   onToggleDownload,
+  onCloseDownload,
   onDownload,
 }: DrawingHeaderProps) {
+  const downloadBtnRef = useRef<HTMLButtonElement | null>(null);
+  const downloadMenuRef = useRef<HTMLDivElement | null>(null);
+  const [downloadMenuPos, setDownloadMenuPos] = useState<{ top: number; left: number } | null>(null);
+
+  const computeDownloadPos = useCallback(() => {
+    const anchor = downloadBtnRef.current;
+    if (!anchor || typeof window === "undefined") return null;
+    const rect = anchor.getBoundingClientRect();
+    const menuWidth = 184;
+    const left = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
+    const top = rect.bottom + 6;
+    return { top, left };
+  }, []);
+
+  useEffect(() => {
+    if (!isDownloadOpen) return;
+
+    const handleUpdate = () => setDownloadMenuPos(computeDownloadPos());
+    const handlePointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        !downloadBtnRef.current?.contains(target) &&
+        !downloadMenuRef.current?.contains(target)
+      ) {
+        onCloseDownload();
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCloseDownload();
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", handleUpdate);
+    window.addEventListener("scroll", handleUpdate, true);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", handleUpdate);
+      window.removeEventListener("scroll", handleUpdate, true);
+    };
+  }, [isDownloadOpen, onCloseDownload, computeDownloadPos]);
+
+  const handleToggleDownload = () => {
+    if (!isDownloadOpen) {
+      setDownloadMenuPos(computeDownloadPos());
+    }
+    onToggleDownload();
+  };
+
   return (
-    <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5 pb-3 border-b border-outline-variant">
+    <div className="relative z-30 flex flex-col xl:flex-row xl:items-center justify-between gap-3.5 pb-3 border-b border-outline-variant">
       {/* 타이틀 및 저장 상태 */}
       <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0 flex-1 w-full">
         <button
@@ -184,50 +237,64 @@ export function DrawingHeader({
           </button>
         )}
 
-        {/* 다운로드 드롭다운 */}
+        {/* 다운로드 드롭다운 (포탈 렌더링으로 overflow 클리핑 및 캔버스 가림 차단) */}
         <div className="relative shrink-0">
           <button
-            onClick={onToggleDownload}
-            className="ui-button px-3.5 py-1.5 rounded-xl bg-primary text-on-primary hover:bg-primary/90 flex items-center gap-1.5 font-medium transition-all shadow-xs shrink-0 whitespace-nowrap"
+            ref={downloadBtnRef}
+            type="button"
+            onClick={handleToggleDownload}
+            className="ui-button px-3.5 py-1.5 rounded-xl bg-primary text-on-primary hover:bg-primary/90 flex items-center gap-1.5 font-medium transition-all shadow-xs shrink-0 whitespace-nowrap cursor-pointer"
           >
             <Download size={15} />
             <span>내보내기</span>
             <ChevronDown size={13} />
           </button>
 
-          {isDownloadOpen && (
-            <div className="absolute right-0 mt-1.5 w-44 bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl p-1.5 z-30 animate-in fade-in zoom-in-95">
-              <button
-                onClick={() => onDownload("png")}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs hover:bg-surface-container text-on-surface flex items-center gap-2 cursor-pointer font-medium"
+          {isDownloadOpen &&
+            downloadMenuPos &&
+            typeof document !== "undefined" &&
+            createPortal(
+              <div
+                ref={downloadMenuRef}
+                style={{ top: downloadMenuPos.top, left: downloadMenuPos.left }}
+                className="fixed w-[184px] bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl p-1.5 z-[9999]"
               >
-                <FileImage size={14} className="text-primary" />
-                <span>PNG 고해상도 이미지</span>
-              </button>
-              <button
-                onClick={() => onDownload("jpg")}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs hover:bg-surface-container text-on-surface flex items-center gap-2 cursor-pointer font-medium"
-              >
-                <FileImage size={14} className="text-amber-500" />
-                <span>JPG 압축 이미지</span>
-              </button>
-              <button
-                onClick={() => onDownload("svg")}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs hover:bg-surface-container text-on-surface flex items-center gap-2 cursor-pointer font-medium"
-              >
-                <Download size={14} className="text-emerald-500" />
-                <span>SVG 벡터 파일</span>
-              </button>
-              <div className="h-px bg-outline-variant/60 my-1" />
-              <button
-                onClick={() => onDownload("json")}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs hover:bg-surface-container text-on-surface flex items-center gap-2 cursor-pointer font-medium"
-              >
-                <Download size={14} className="text-violet-500" />
-                <span>JSON 원본 백업</span>
-              </button>
-            </div>
-          )}
+                <button
+                  type="button"
+                  onClick={() => onDownload("png")}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs hover:bg-surface-container text-on-surface flex items-center gap-2 cursor-pointer font-medium"
+                >
+                  <FileImage size={14} className="text-primary" />
+                  <span>PNG 고해상도 이미지</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDownload("jpg")}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs hover:bg-surface-container text-on-surface flex items-center gap-2 cursor-pointer font-medium"
+                >
+                  <FileImage size={14} className="text-amber-500" />
+                  <span>JPG 압축 이미지</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDownload("svg")}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs hover:bg-surface-container text-on-surface flex items-center gap-2 cursor-pointer font-medium"
+                >
+                  <Download size={14} className="text-emerald-500" />
+                  <span>SVG 벡터 파일</span>
+                </button>
+                <div className="h-px bg-outline-variant/60 my-1" />
+                <button
+                  type="button"
+                  onClick={() => onDownload("json")}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs hover:bg-surface-container text-on-surface flex items-center gap-2 cursor-pointer font-medium"
+                >
+                  <Download size={14} className="text-violet-500" />
+                  <span>JSON 원본 백업</span>
+                </button>
+              </div>,
+              document.body
+            )}
         </div>
       </div>
     </div>

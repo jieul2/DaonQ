@@ -17,6 +17,7 @@ import {
   Copy,
   CheckCircle2,
   Circle,
+  Eye,
 } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { alertModal } from "@/lib/alert";
@@ -27,6 +28,7 @@ import { getDaonqStorage } from "@/lib/storage";
 import { TaskItem, CategoryItem, DEFAULT_CATEGORIES } from "./types";
 import { TaskCard, GhostTaskCard } from "./TaskCard";
 import { TaskModal } from "./TaskModal";
+import { TaskDetailModal } from "./TaskDetailModal";
 
 export type { TaskItem, CategoryItem };
 
@@ -101,6 +103,7 @@ export function TasksView() {
   const [modalDueDate, setModalDueDate] = useState("");
 
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+  const [viewingTask, setViewingTask] = useState<TaskItem | null>(null);
 
   // 8. 🌟 드래그 앤 드롭 상태 및 실시간 고스트 위치(이동 예정 위치) 상태
   const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
@@ -541,10 +544,16 @@ export function TasksView() {
                 onClick: () => handleToggleTask(task.id),
               },
               {
+                id: "view-task-memo",
+                label: "상세 메모 보기",
+                icon: <Eye size={14} className="text-primary" />,
+                variant: "primary",
+                onClick: () => setViewingTask(task),
+              },
+              {
                 id: "edit-task",
                 label: "할일 수정",
                 icon: <Edit3 size={14} className="text-primary" />,
-                variant: "primary",
                 onClick: () => handleOpenEditModal(task),
               },
               {
@@ -806,6 +815,7 @@ export function TasksView() {
                               onToggleTask={handleToggleTask}
                               onDeleteTask={handleDeleteTask}
                               onEditTask={handleOpenEditModal}
+                              onViewTask={setViewingTask}
                               onDragStart={handleDragStart}
                               onContextMenu={(e, item) =>
                                 openContextMenu(e, { kind: "task", task: item })
@@ -902,6 +912,7 @@ export function TasksView() {
                             onToggleTask={handleToggleTask}
                             onDeleteTask={handleDeleteTask}
                             onEditTask={handleOpenEditModal}
+                            onViewTask={setViewingTask}
                             onDragStart={handleDragStart}
                             onContextMenu={(e, item) =>
                               openContextMenu(e, { kind: "task", task: item })
@@ -983,6 +994,7 @@ export function TasksView() {
                           onToggleTask={handleToggleTask}
                           onDeleteTask={handleDeleteTask}
                           onEditTask={handleOpenEditModal}
+                          onViewTask={setViewingTask}
                           onDragStart={handleDragStart}
                           onContextMenu={(e, item) =>
                             openContextMenu(e, { kind: "task", task: item })
@@ -1081,7 +1093,21 @@ export function TasksView() {
         </div>
       )}
 
-      {/* 4. 할일 생성 / 수정 모달 (TaskModal) */}
+      {/* 4. 할일 상세 메모 보기 모달 (TaskDetailModal) */}
+      <TaskDetailModal
+        task={viewingTask ? tasks.find((t) => t.id === viewingTask.id) || viewingTask : null}
+        categoryName={
+          viewingTask
+            ? categories.find((c) => c.id === viewingTask.categoryId)?.name || "미분류"
+            : "미분류"
+        }
+        onClose={() => setViewingTask(null)}
+        onToggleTask={handleToggleTask}
+        onEditTask={handleOpenEditModal}
+        onDeleteTask={handleDeleteTask}
+      />
+
+      {/* 5. 할일 생성 / 수정 모달 (TaskModal) */}
       <TaskModal
         isOpen={isTaskModalOpen}
         isEditing={Boolean(editingTaskId)}

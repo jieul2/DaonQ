@@ -1,8 +1,14 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions, User } from "@/lib/auth";
 import dbConnect from "@/lib/mongodb";
 import BlogPost from "@/models/BlogPost";
+
+async function checkIsAdmin(email: string, role?: string | null): Promise<boolean> {
+  if (role === "admin") return true;
+  const dbUser = (await User.findOne({ email }).select("role").lean()) as { role?: string } | null;
+  return dbUser?.role === "admin";
+}
 
 export async function GET(
   req: Request,
@@ -48,7 +54,7 @@ export async function PUT(
 
     const { id } = await props.params;
     const body = await req.json();
-    const { action } = body;
+    const { action, title, excerpt, content, category, tags } = body;
 
     await dbConnect();
 
@@ -57,8 +63,44 @@ export async function PUT(
       return NextResponse.json({ error: "아티클을 찾을 수 없습니다." }, { status: 404 });
     }
 
+    const userEmail = session.user.email;
+
+    if (action === "update_post") {
+      const isAdmin = await checkIsAdmin(userEmail, session.user.role);
+      if (post.authorEmail !== userEmail && !isAdmin) {
+        return NextResponse.json(
+          { error: "작성자 또는 관리자만 수정할 수 있습니다." },
+          { status: 403 }
+        );
+      }
+
+      if (!title || !String(title).trim() || !content || !String(content).trim()) {
+        return NextResponse.json(
+          { error: "제목과 본문 내용을 모두 입력해주세요." },
+          { status: 400 }
+        );
+      }
+
+      const nextContent = String(content).trim();
+      post.title = String(title).trim();
+      post.content = nextContent;
+      post.excerpt =
+        typeof excerpt === "string" && excerpt.trim()
+          ? excerpt.trim()
+          : nextContent.slice(0, 120);
+      if (typeof category === "string" && category.trim()) {
+        post.category = category.trim();
+      }
+      if (Array.isArray(tags)) {
+        post.tags = tags.map((t) => String(t).trim()).filter(Boolean);
+      }
+      post.readTime = Math.max(1, Math.round(nextContent.length / 400));
+
+      await post.save();
+      return NextResponse.json({ success: true, post });
+    }
+
     if (action === "toggle_like") {
-      const userEmail = session.user.email;
       const idx = post.likes.indexOf(userEmail);
       if (idx > -1) {
         post.likes.splice(idx, 1);
@@ -97,7 +139,8 @@ export async function DELETE(
       return NextResponse.json({ error: "아티클을 찾을 수 없습니다." }, { status: 404 });
     }
 
-    if (post.authorEmail !== session.user.email && session.user.role !== "admin") {
+    const isAdmin = await checkIsAdmin(session.user.email, session.user.role);
+    if (post.authorEmail !== session.user.email && !isAdmin) {
       return NextResponse.json({ error: "작성자 또는 관리자만 삭제할 수 있습니다." }, { status: 403 });
     }
 

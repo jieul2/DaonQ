@@ -250,6 +250,12 @@ export function EventFormModal({
             />
           </div>
 
+          {event?.googleEventType && event.googleEventType !== "default" && (
+            <p className="ui-caption px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant text-on-surface-variant">
+              Google 특수 일정(생일·부재중 등)은 Google 정책상 직접 수정할 수 없어 다온큐에만 로컬로 저장됩니다.
+            </p>
+          )}
+
           {/* 액션 버튼군 */}
           <div className="flex items-center gap-2 pt-2 border-t border-outline-variant">
             {event?.googleHtmlLink && (

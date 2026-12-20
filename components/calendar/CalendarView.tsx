@@ -231,10 +231,12 @@ export function CalendarView() {
               lastSyncedAt: syncData.lastSyncedAt,
             }));
             toast.success(
-              `Google 캘린더 연결 및 동기화 완료 (가져옴 ${syncData.pulled}건, 업데이트 ${syncData.updated}건)`,
+              `Google 캘린더 연결 및 동기화 완료 (가져옴 ${syncData.pulled}건, 업데이트 ${syncData.updated}건${syncData.skipped > 0 ? `, 제외 ${syncData.skipped}건` : ""})`,
             );
           } else if (!ignore) {
-            toast.warning("Google 캘린더는 연결되었으나 초기 동기화에 실패했습니다.");
+            toast.warning(
+              syncData.error || "Google 캘린더는 연결되었으나 초기 동기화에 실패했습니다.",
+            );
           }
         } catch {
           if (!ignore) {
@@ -856,7 +858,17 @@ export function CalendarView() {
             },
             { label: "구분", value: timeLabel },
             { label: "카테고리", value: catInfo?.label || "사용자 지정" },
-            ...(evt.googleEventId ? [{ label: "연동", value: "Google" }] : []),
+            ...(evt.googleEventId
+              ? [
+                  {
+                    label: "연동",
+                    value:
+                      evt.googleEventType && evt.googleEventType !== "default"
+                        ? "Google (읽기 전용)"
+                        : "Google",
+                  },
+                ]
+              : []),
           ],
         },
         sections: [

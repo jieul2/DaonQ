@@ -48,10 +48,13 @@ async function handlePost(req: Request) {
       try {
         const synced = await pushEventToGoogle(session.user.email, evt);
         if (synced) {
+          const syncedAt = synced.googleUpdatedAt || new Date();
           evt.googleEventId = synced.googleEventId;
           evt.googleCalendarId = synced.googleCalendarId;
+          evt.googleEventType = evt.googleEventType || "default";
           evt.googleHtmlLink = synced.googleHtmlLink;
-          evt.googleUpdatedAt = new Date();
+          evt.googleUpdatedAt = syncedAt;
+          evt.updatedAt = syncedAt;
           await evt.save();
         }
       } catch (err) {
@@ -71,10 +74,13 @@ async function handlePost(req: Request) {
   try {
     const synced = await pushEventToGoogle(session.user.email, newEvent);
     if (synced) {
+      const syncedAt = synced.googleUpdatedAt || new Date();
       newEvent.googleEventId = synced.googleEventId;
       newEvent.googleCalendarId = synced.googleCalendarId;
+      newEvent.googleEventType = newEvent.googleEventType || "default";
       newEvent.googleHtmlLink = synced.googleHtmlLink;
-      newEvent.googleUpdatedAt = new Date();
+      newEvent.googleUpdatedAt = syncedAt;
+      newEvent.updatedAt = syncedAt;
       await newEvent.save();
     }
   } catch (err) {
@@ -131,10 +137,13 @@ async function handlePut(req: Request) {
     try {
       const synced = await pushEventToGoogle(session.user.email, updated);
       if (synced) {
+        const syncedAt = synced.googleUpdatedAt || new Date();
         updated.googleEventId = synced.googleEventId;
         updated.googleCalendarId = synced.googleCalendarId;
+        updated.googleEventType = updated.googleEventType || "default";
         updated.googleHtmlLink = synced.googleHtmlLink;
-        updated.googleUpdatedAt = new Date();
+        updated.googleUpdatedAt = syncedAt;
+        updated.updatedAt = syncedAt;
         await updated.save();
       }
     } catch (err) {
@@ -170,12 +179,13 @@ async function handleDelete(req: Request) {
     return NextResponse.json({ success: false, error: "삭제 권한이 없습니다." }, { status: 403 });
   }
 
-  if (existing.googleEventId) {
+  if (existing.googleEventId && existing.syncToGoogle !== false) {
     try {
       await deleteEventFromGoogle(
         session.user.email,
         existing.googleEventId,
         existing.googleCalendarId,
+        existing.googleEventType,
       );
     } catch (err) {
       console.warn("Google Calendar delete warning (DELETE):", err);

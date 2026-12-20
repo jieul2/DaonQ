@@ -25,16 +25,35 @@ export async function GET(req: NextRequest) {
   // 1. 초기 연결 수립 핑
   safeWrite(": connected\n\n");
 
-  // 2. 실시간 새 메시지 이벤트 리스너
+  const matchesRoom = (payload: { groupId?: string; channelName?: string }) =>
+    payload.groupId === groupId && (!channel || payload.channelName === channel);
+
+  // 2. 실시간 새 메시지 / 수정(리액션) / 삭제 이벤트 리스너
   const onNewMessage = (msg: { groupId?: string; channelName?: string; [key: string]: unknown }) => {
-    if (isClosed) return;
-    // 채널이 지정되어 있으면 해당 채널만, 없으면 해당 그룹 전체 메시지 전달
-    if (msg.groupId === groupId && (!channel || msg.channelName === channel)) {
-      safeWrite(`data: ${JSON.stringify(msg)}\n\n`);
-    }
+    if (isClosed || !matchesRoom(msg)) return;
+    safeWrite(`data: ${JSON.stringify(msg)}\n\n`);
+  };
+
+  const onUpdateMessage = (msg: { groupId?: string; channelName?: string; [key: string]: unknown }) => {
+    if (isClosed || !matchesRoom(msg)) return;
+    safeWrite(`data: ${JSON.stringify({ type: "update_message", message: msg })}\n\n`);
+  };
+
+  const onDeleteMessage = (payload: { _id: string; groupId?: string; channelName?: string }) => {
+    if (isClosed || !matchesRoom(payload)) return;
+    safeWrite(
+      `data: ${JSON.stringify({
+        type: "delete_message",
+        messageId: payload._id,
+        groupId: payload.groupId,
+        channelName: payload.channelName,
+      })}\n\n`
+    );
   };
 
   chatEmitter.on("new_message", onNewMessage);
+  chatEmitter.on("update_message", onUpdateMessage);
+  chatEmitter.on("delete_message", onDeleteMessage);
 
   // 3. 15초 주기 하트비트 (Keep-alive 프록시 타임아웃 차단)
   const heartbeat = setInterval(() => {
@@ -46,6 +65,8 @@ export async function GET(req: NextRequest) {
     isClosed = true;
     clearInterval(heartbeat);
     chatEmitter.off("new_message", onNewMessage);
+    chatEmitter.off("update_message", onUpdateMessage);
+    chatEmitter.off("delete_message", onDeleteMessage);
     try {
       writer.close();
     } catch {}

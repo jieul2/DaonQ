@@ -16,6 +16,7 @@ interface AppShellProps {
 // 2) cachedSidebarMode: 페이지 간 이동(라우팅) 시 사이드바 모드가 "full"로 커졌다가 "icon"으로 줄어드는 깜빡임/시각적 지터 100% 방지
 let hasAppHydrated = false;
 let cachedSidebarMode: SidebarMode = "full";
+let cachedForceFullOnNarrow = false;
 if (typeof window !== "undefined") {
   try {
     const savedMode = getDaonqStorage("daonq_sidebar_mode");
@@ -101,14 +102,29 @@ export function AppShell({ children }: AppShellProps) {
     };
   }, []);
 
-  // 🌟 화면 너비 반응형 자동 감지: 화면이 줄어들면(768px <= width < 1150px) 자동으로 아이콘 모드로 축소 반응
+  // 🌟 화면 너비 반응형 자동 감지: 데스크톱에서 태블릿 폭(768px <= width < 1150px)으로 진입할 때만 자동 아이콘 축소
+  // 사용자가 태블릿에서 직접 '글씨 포함/전체 열기'를 누른 경우에는 명시적 선택을 우선 존중
   const [isNarrowDesktop, setIsNarrowDesktop] = useState(false);
+  const [forceFullOnNarrow, setForceFullOnNarrow] = useState(() =>
+    hasAppHydrated ? cachedForceFullOnNarrow : false
+  );
 
   useEffect(() => {
+    let wasNarrow =
+      typeof window !== "undefined" &&
+      window.innerWidth >= 768 &&
+      window.innerWidth < 1150;
     const handleResize = () => {
       if (typeof window !== "undefined") {
         const width = window.innerWidth;
-        setIsNarrowDesktop(width >= 768 && width < 1150);
+        const nextNarrow = width >= 768 && width < 1150;
+        if (nextNarrow && !wasNarrow) {
+          // 데스크톱 -> 태블릿 경계 진입 시에만 자동 축소 상태로 복귀
+          cachedForceFullOnNarrow = false;
+          setForceFullOnNarrow(false);
+        }
+        wasNarrow = nextNarrow;
+        setIsNarrowDesktop(nextNarrow);
       }
     };
 
@@ -117,9 +133,11 @@ export function AppShell({ children }: AppShellProps) {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // 유효 사이드바 모드: 화면이 좁아질 때 full 모드라면 작업공간 확보를 위해 자동으로 컴팩트 아이콘 모드(72px)로 스마트 축소
+  // 유효 사이드바 모드: 태블릿 폭에서 사용자가 직접 펼치지 않았을 때만 컴팩트 아이콘 모드(72px)로 스마트 축소
   const effectiveSidebarMode: SidebarMode =
-    isNarrowDesktop && sidebarMode === "full" ? "icon" : sidebarMode;
+    isNarrowDesktop && sidebarMode === "full" && !forceFullOnNarrow
+      ? "icon"
+      : sidebarMode;
 
   useEffect(() => {
     if (typeof document !== "undefined") {
@@ -128,11 +146,13 @@ export function AppShell({ children }: AppShellProps) {
   }, [effectiveSidebarMode]);
 
   const handleChangeSidebarMode = (mode: SidebarMode) => {
+    const nextForceFull = isNarrowDesktop && mode === "full";
     cachedSidebarMode = mode;
+    cachedForceFullOnNarrow = nextForceFull;
+    setForceFullOnNarrow(nextForceFull);
     setSidebarMode(mode);
     if (typeof document !== "undefined") {
-      document.documentElement.dataset.sidebarMode =
-        isNarrowDesktop && mode === "full" ? "icon" : mode;
+      document.documentElement.dataset.sidebarMode = mode;
     }
     if (typeof window !== "undefined") {
       localStorage.setItem("daonq_sidebar_mode", mode);
@@ -142,12 +162,20 @@ export function AppShell({ children }: AppShellProps) {
 
   const handleCycleSidebarMode = () => {
     setSidebarMode((prev) => {
+      const currentEffective: SidebarMode =
+        isNarrowDesktop && prev === "full" && !forceFullOnNarrow ? "icon" : prev;
       const next: SidebarMode =
-        prev === "full" ? "icon" : prev === "icon" ? "hidden" : "full";
+        currentEffective === "full"
+          ? "icon"
+          : currentEffective === "icon"
+          ? "hidden"
+          : "full";
+      const nextForceFull = isNarrowDesktop && next === "full";
       cachedSidebarMode = next;
+      cachedForceFullOnNarrow = nextForceFull;
+      setForceFullOnNarrow(nextForceFull);
       if (typeof document !== "undefined") {
-        document.documentElement.dataset.sidebarMode =
-          isNarrowDesktop && next === "full" ? "icon" : next;
+        document.documentElement.dataset.sidebarMode = next;
       }
       if (typeof window !== "undefined") {
         localStorage.setItem("daonq_sidebar_mode", next);

@@ -17,6 +17,7 @@ export interface ICalendarEvent extends Document {
   source?: "local" | "google"; // 일정 출처
   googleEventId?: string; // Google Calendar Event ID
   googleCalendarId?: string; // 연동된 Google Calendar ID
+  googleEventType?: string; // Google 이벤트 타입 ("default" | "birthday" | "focusTime" | "outOfOffice" | "workingLocation" | "fromGmail")
   googleHtmlLink?: string; // Google Calendar 웹 바로가기 링크
   googleEtag?: string;
   googleUpdatedAt?: Date;
@@ -45,6 +46,7 @@ const CalendarEventSchema = new mongoose.Schema({
   source: { type: String, enum: ["local", "google"], default: "local" },
   googleEventId: { type: String, sparse: true, index: true },
   googleCalendarId: { type: String, default: null },
+  googleEventType: { type: String, default: "default" },
   googleHtmlLink: { type: String, default: null },
   googleEtag: { type: String, default: null },
   googleUpdatedAt: { type: Date, default: null },

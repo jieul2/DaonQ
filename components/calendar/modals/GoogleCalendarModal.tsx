@@ -112,7 +112,7 @@ export function GoogleCalendarModal({
       onStatusChange(nextStatus);
       await onSyncComplete();
       toast.success(
-        `동기화 완료 (가져옴 ${data.pulled}건, 업데이트 ${data.updated}건, 내보냄 ${data.pushed}건, 삭제 ${data.deleted}건)`,
+        `동기화 완료 (가져옴 ${data.pulled}건, 업데이트 ${data.updated}건, 내보냄 ${data.pushed}건, 삭제 ${data.deleted}건${data.skipped > 0 ? `, 제외 ${data.skipped}건` : ""})`,
       );
     } catch {
       toast.error("Google 캘린더 동기화 중 오류가 발생했습니다.");
