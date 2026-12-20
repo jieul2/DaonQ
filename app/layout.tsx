@@ -5,11 +5,52 @@ import { CustomThemeProvider } from "@/components/theme/CustomThemeProvider";
 import { ToastContainer } from "@/components/ui/ToastContainer";
 import { AlertDialogContainer } from "@/components/ui/AlertDialogContainer";
 
+function getSiteUrl(): string {
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXTAUTH_URL;
+  if (explicit) return explicit.replace(/\/$/, "");
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  }
+  if (process.env.VERCEL_URL) {
+    return `https://${process.env.VERCEL_URL}`;
+  }
+  return "http://localhost:3000";
+}
+
+const SITE_URL = getSiteUrl();
+const SITE_TITLE = "다온큐 (DaonQ) - 올인원 통합 워크스페이스 플랫폼";
+const SITE_DESCRIPTION =
+  "일정, 업무, 지식, 프로젝트, 커뮤니티, 라이프스타일까지 하나로 연결하는 나만의 올인원 워크스페이스";
+
 export const metadata: Metadata = {
-  title: "다온큐 (DaonQ) - 올인원 통합 워크스페이스 플랫폼",
-  description: "일정, 업무, 지식, 프로젝트, 커뮤니티, 라이프스타일까지 하나로 연결하는 올인원 통합 웹 플랫폼",
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
   icons: {
     icon: "/favicon.ico",
+    apple: "/favicon.ico",
+  },
+  openGraph: {
+    type: "website",
+    locale: "ko_KR",
+    url: "/",
+    siteName: "다온큐 (DaonQ)",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [
+      {
+        url: "/OpenGraph.png",
+        width: 2688,
+        height: 1512,
+        alt: "다온큐 (DaonQ) - 나만의 올인원 워크스페이스",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: ["/OpenGraph.png"],
   },
 };
 

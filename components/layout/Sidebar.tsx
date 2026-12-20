@@ -377,14 +377,12 @@ export function Sidebar({
                 className="flex items-center justify-center group"
                 title="다온큐 홈으로 이동"
               >
-                <div className="w-8 h-8 rounded-xl bg-surface-container-high/60 flex items-center justify-center shadow-xs shrink-0 p-1 group-hover:scale-105 transition-transform border border-outline-variant/60">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/favicon.ico"
-                    alt="다온큐 로고"
-                    className="w-full h-full object-contain rounded-lg"
-                  />
-                </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/favicon.ico"
+                  alt="다온큐 로고"
+                  className="w-9 h-9 object-contain rounded-xl shrink-0 group-hover:scale-105 transition-transform"
+                />
               </Link>
             </div>
           ) : (
@@ -395,14 +393,12 @@ export function Sidebar({
                 className="flex items-center gap-2.5 min-w-0 flex-1 group"
                 title="다온큐 홈으로 이동"
               >
-                <div className="w-8 h-8 rounded-xl bg-surface-container-high/60 flex items-center justify-center shadow-xs shrink-0 p-1 group-hover:scale-105 transition-transform border border-outline-variant/60">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/favicon.ico"
-                    alt="다온큐 로고"
-                    className="w-full h-full object-contain rounded-lg"
-                  />
-                </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/favicon.ico"
+                  alt="다온큐 로고"
+                  className="w-9 h-9 object-contain rounded-xl shrink-0 group-hover:scale-105 transition-transform"
+                />
 
                 <div data-sidebar-full-only="true" className="flex flex-col min-w-0 overflow-hidden">
                   <span className="text-[17px] font-black tracking-tight text-on-surface leading-tight truncate">
