@@ -17,6 +17,7 @@ import { AdminLogsModule } from "./modules/AdminLogsModule";
 import { AdminSystemSettingsModule } from "./modules/AdminSystemSettingsModule";
 import { AdminFeedbackModule } from "./modules/AdminFeedbackModule";
 import { AdminQuestionsModule } from "./modules/AdminQuestionsModule";
+import { AdminVocabModule } from "./modules/AdminVocabModule";
 import { AdminCategoriesModule } from "./modules/AdminCategoriesModule";
 import { AdminDatabaseModule } from "./modules/AdminDatabaseModule";
 import { SettingsLayout } from "./SettingsLayout";
@@ -41,6 +42,8 @@ export function SettingsModuleView({ moduleName = "overview" }: SettingsModuleVi
       ? "feedback"
       : moduleName === "admin-questions"
       ? "questions"
+      : moduleName === "admin-vocab"
+      ? "vocab"
       : moduleName === "admin-database"
       ? "database"
       : moduleName;
@@ -77,6 +80,8 @@ export function SettingsModuleView({ moduleName = "overview" }: SettingsModuleVi
         return <AdminFeedbackModule />;
       case "questions":
         return <AdminQuestionsModule />;
+      case "vocab":
+        return <AdminVocabModule />;
       case "categories":
         return <AdminCategoriesModule />;
       case "database":

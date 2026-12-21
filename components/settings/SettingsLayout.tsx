@@ -12,6 +12,7 @@ import {
   ArrowRight,
   Tag,
   HardDrive,
+  BookA,
 } from "lucide-react";
 import { GoogleMarkIcon } from "./common/GoogleMarkIcon";
 import { SaveStatusIndicator } from "@/components/common/SaveStatusIndicator";
@@ -28,19 +29,29 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
 
   const isAdmin = session?.user?.role === "admin";
 
-  // 관리자 대기 중인 피드백 카운트
+  // 관리자 대기 중인 피드백 및 AI 채점 요청 카운트
   const [pendingFeedbackCount, setPendingFeedbackCount] = useState(0);
+  const [pendingVocabOcrCount, setPendingVocabOcrCount] = useState(0);
 
   useEffect(() => {
     let ignore = false;
     async function loadPendingCount() {
       if (!isAdmin) return;
       try {
-        const res = await fetch("/api/feedback?limit=1", { cache: "no-store" });
-        if (res.ok && !ignore) {
-          const data = await res.json();
+        const [fbRes, ocrRes] = await Promise.all([
+          fetch("/api/feedback?limit=1", { cache: "no-store" }),
+          fetch("/api/vocab/ocr-requests?mode=admin&countOnly=true", { cache: "no-store" }),
+        ]);
+        if (fbRes.ok && !ignore) {
+          const data = await fbRes.json();
           if (typeof data.pendingCount === "number") {
             setPendingFeedbackCount(data.pendingCount);
+          }
+        }
+        if (ocrRes.ok && !ignore) {
+          const data = await ocrRes.json();
+          if (typeof data.pendingCount === "number") {
+            setPendingVocabOcrCount(data.pendingCount);
           }
         }
       } catch {}
@@ -51,10 +62,12 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
     };
     window.addEventListener("daonq:notifications-updated", handleNotifUpdate);
     window.addEventListener("daonq:feedback-count-updated", handleNotifUpdate);
+    window.addEventListener("daonq:vocab-ocr-updated", handleNotifUpdate);
     return () => {
       ignore = true;
       window.removeEventListener("daonq:notifications-updated", handleNotifUpdate);
       window.removeEventListener("daonq:feedback-count-updated", handleNotifUpdate);
+      window.removeEventListener("daonq:vocab-ocr-updated", handleNotifUpdate);
     };
   }, [isAdmin]);
 
@@ -80,6 +93,7 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
   const adminTabs = [
     { id: "categories", label: "카테고리관리", href: "/settings/categories", icon: Tag },
     { id: "questions", label: "문항관리", href: "/settings/questions", icon: Database },
+    { id: "vocab", label: "단어관리", href: "/settings/vocab", icon: BookA },
     { id: "database", label: "DB관리", href: "/settings/database", icon: HardDrive },
     { id: "accounts", label: "계정관리", href: "/settings/accounts", icon: Users },
     { id: "logs", label: "감사로그", href: "/settings/logs", icon: Terminal },
@@ -114,6 +128,8 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
         return "커뮤니티·블로그·캔버스 전역 카테고리 CRUD 관리";
       case "questions":
         return "기출문제 문항 및 시험 과목 관리";
+      case "vocab":
+        return "공용 영단어·숙어(a=b) 세트 등록 및 공개 관리";
       case "database":
         return "MongoDB 전체 스키마 데이터 CRUD 및 컬렉션 관리";
       case "accounts":
@@ -136,6 +152,7 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
     activeModule === "admin-logs" ? "logs" :
     activeModule === "admin-feedback" ? "feedback" :
     activeModule === "admin-questions" ? "questions" :
+    activeModule === "admin-vocab" ? "vocab" :
     activeModule === "admin-database" ? "database" :
     activeModule;
 
@@ -285,6 +302,10 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
                     ) : tab.id === "feedback" && pendingFeedbackCount > 0 ? (
                       <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-error text-white font-mono">
                         {pendingFeedbackCount}
+                      </span>
+                    ) : tab.id === "vocab" && pendingVocabOcrCount > 0 ? (
+                      <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-error text-white font-mono">
+                        {pendingVocabOcrCount}
                       </span>
                     ) : (
                       isActive && <span className="w-1.5 h-1.5 rounded-full bg-primary" />

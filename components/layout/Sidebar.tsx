@@ -47,6 +47,7 @@ import {
   PanelLeftOpen,
   Database,
   Wallet,
+  BookA,
 } from "lucide-react";
 
 export type SidebarMode = "hidden" | "icon" | "full";
@@ -305,6 +306,7 @@ export function Sidebar({
       title: "학습 & 자격증",
       items: [
         { label: "기출문제 학습", href: "/exam/subject", icon: GraduationCap },
+        { label: "암기장", href: "/vocab", icon: BookA },
         { label: "학습 성장 리포트", href: "/learning", icon: Flame },
         { label: "스터디 그룹", href: "/groups", icon: UsersRound },
       ],
