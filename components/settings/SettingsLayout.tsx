@@ -74,6 +74,7 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
   // 1. 일반 서비스 탭 목록
   const navTabs = [
     { id: "overview", label: "개요", href: "/settings/overview", hasGoogle: false },
+    { id: "changelog", label: "업데이트 노트", href: "/settings/changelog", hasGoogle: false },
     { id: "calendar", label: "캘린더", href: "/settings/calendar", hasGoogle: true },
     { id: "notes", label: "노트", href: "/settings/notes", hasGoogle: false },
     { id: "tasks", label: "할일", href: "/settings/tasks", hasGoogle: false },
@@ -106,6 +107,8 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
     switch (mod) {
       case "overview":
         return "다온큐 계정 연동 및 기본 설정";
+      case "changelog":
+        return "다온큐의 새로운 기능과 개선 사항 안내";
       case "calendar":
         return "캘린더 및 일정 동기화 설정";
       case "notes":

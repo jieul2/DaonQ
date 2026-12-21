@@ -20,6 +20,7 @@ import { AdminQuestionsModule } from "./modules/AdminQuestionsModule";
 import { AdminVocabModule } from "./modules/AdminVocabModule";
 import { AdminCategoriesModule } from "./modules/AdminCategoriesModule";
 import { AdminDatabaseModule } from "./modules/AdminDatabaseModule";
+import { ChangelogModule } from "./modules/ChangelogModule";
 import { SettingsLayout } from "./SettingsLayout";
 import { SettingsProvider } from "./SettingsContext";
 
@@ -52,6 +53,8 @@ export function SettingsModuleView({ moduleName = "overview" }: SettingsModuleVi
     switch (normalizedKey) {
       case "overview":
         return <GeneralSettingsModule />;
+      case "changelog":
+        return <ChangelogModule />;
       case "calendar":
         return <CalendarSettingsModule />;
       case "notes":
