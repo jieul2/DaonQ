@@ -6,13 +6,9 @@ import {
   TrendingDown,
   Wallet,
   PieChart as PieChartIcon,
-  Sparkles,
   AlertTriangle,
   CheckCircle2,
-  Calendar,
   Layers,
-  ArrowUpRight,
-  ArrowDownRight,
   Repeat,
   Zap,
 } from "lucide-react";
@@ -29,10 +25,11 @@ interface Props {
 export function FinanceOverviewTab({
   transactions,
   budget,
-  currentMonthKey,
+  currentMonthKey: _currentMonthKey,
   onOpenBudgetModal,
   onSelectCategoryFilter,
 }: Props) {
+  void _currentMonthKey;
   // 통계 계산
   const stats = useMemo(() => {
     let income = 0;
@@ -383,23 +380,13 @@ export function FinanceOverviewTab({
         </div>
       </div>
 
-      {/* 3. 하단: 금융 비서 AI 맞춤 소비 패턴 진단 리포트 */}
-      <div className="bg-gradient-to-r from-primary/10 via-surface-container-low to-surface-container-lowest border border-primary/30 rounded-2xl p-5 shadow-xs space-y-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-primary text-on-primary flex items-center justify-center shadow-xs">
-            <Sparkles size={18} />
-          </div>
-          <div>
-            <h3 className="ui-card-title text-on-surface font-bold flex items-center gap-2">
-              <span>금융 비서 AI 소비 패턴 맞춤 진단</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-primary/20 text-primary font-bold">
-                Smart Report
-              </span>
-            </h3>
-            <p className="ui-caption text-on-surface-variant font-light">
-              실시간 수입·지출 빅데이터와 정기 결제를 분석한 스마트 재정 조언입니다.
-            </p>
-          </div>
+      {/* 3. 하단: 소비 패턴 요약 */}
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-3">
+        <div>
+          <h3 className="ui-card-title text-on-surface">소비 패턴 요약</h3>
+          <p className="ui-caption text-on-surface-variant">
+            이번 달 수입·지출 내역과 정기 결제를 기준으로 집계한 요약입니다.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 text-xs">

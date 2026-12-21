@@ -257,12 +257,7 @@ export function BoardView() {
       {/* 1. 상단 플랫 헤더 */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
         <div className="min-w-0 flex-1 w-full">
-          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-            <h1 className="ui-page-title text-on-surface break-keep">커뮤니티 광장</h1>
-            <span className="ui-badge px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-bold shrink-0">
-              COMMUNITY
-            </span>
-          </div>
+          <h1 className="ui-page-title text-on-surface break-keep">커뮤니티 광장</h1>
           <p className="ui-page-subtitle block mt-0.5 break-keep text-xs sm:text-sm text-on-surface-variant line-clamp-2 md:line-clamp-none">
             자유로운 소통과 토론, 질문과 정보 공유, 프로젝트 동료 모집까지 폭넓은 이야기를 나누세요. (마크다운 지원)
           </p>

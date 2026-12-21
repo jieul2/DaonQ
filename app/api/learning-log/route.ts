@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import dbConnect from "@/lib/mongodb";
 import LearningLog from "@/models/LearningLog";
 import Diary from "@/models/Diary";
 import QuestionAttempt from "@/models/QuestionAttempt";
+import VocabProgress from "@/models/VocabProgress";
+import VocabWorksheet from "@/models/VocabWorksheet";
+import VocabSet from "@/models/VocabSet";
 
 function formatDate(d: Date): string {
   const y = d.getFullYear();
@@ -14,7 +18,7 @@ function formatDate(d: Date): string {
 
 export async function GET() {
   try {
-    const session = await getServerSession();
+    const session = await getServerSession(authOptions);
     if (!session || !session.user?.email) {
       return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
     }
@@ -126,6 +130,138 @@ export async function GET() {
       console.error("QuestionAttempt history sync error:", e);
     }
 
+    // 4-2. 암기장(VocabProgress / VocabWorksheet) 사용자별 학습 기록 연동
+    const vocabActivityByDate = new Map<string, number>();
+    const vocabRecentActivities: { type: string; title: string; timestamp: Date }[] = [];
+    let totalVocabMastered = 0;
+    let totalVocabTracked = 0;
+    let totalWorksheetsGraded = 0;
+    let totalWorksheetCorrect = 0;
+    let totalWorksheetQuestions = 0;
+    const vocabSetStatsMap = new Map<
+      string,
+      {
+        setId: string;
+        setTitle: string;
+        totalEntries: number;
+        mastered: number;
+        studied: number;
+        worksheetCount: number;
+        correctSum: number;
+        questionSum: number;
+      }
+    >();
+
+    try {
+      const [vocabProgressDocs, vocabWorksheets, vocabSets] = await Promise.all([
+        VocabProgress.find({ userEmail: email }).lean(),
+        VocabWorksheet.find({ userEmail: email }).sort({ createdAt: -1 }).lean(),
+        VocabSet.find({
+          $or: [{ scope: "global" }, { ownerEmail: email }],
+        })
+          .select("_id title entries")
+          .lean(),
+      ]);
+
+      const setMetaMap = new Map<string, { title: string; count: number }>();
+      vocabSets.forEach((s) => {
+        setMetaMap.set(String(s._id), {
+          title: s.title,
+          count: Array.isArray(s.entries) ? s.entries.length : 0,
+        });
+      });
+
+      const ensureSetStat = (setId: string, fallbackTitle?: string) => {
+        if (!vocabSetStatsMap.has(setId)) {
+          const meta = setMetaMap.get(setId);
+          vocabSetStatsMap.set(setId, {
+            setId,
+            setTitle: meta?.title || fallbackTitle || "삭제된 단어장",
+            totalEntries: meta?.count || 0,
+            mastered: 0,
+            studied: 0,
+            worksheetCount: 0,
+            correctSum: 0,
+            questionSum: 0,
+          });
+        }
+        return vocabSetStatsMap.get(setId)!;
+      };
+
+      const bumpVocabDate = (dateObj?: Date | string | null, amount = 1) => {
+        if (!dateObj) return;
+        const dStr = formatDate(new Date(dateObj));
+        if (dStr >= startDateStr && dStr <= todayStr) {
+          vocabActivityByDate.set(dStr, (vocabActivityByDate.get(dStr) || 0) + amount);
+        }
+      };
+
+      vocabProgressDocs.forEach((doc) => {
+        const sStat = ensureSetStat(doc.setId);
+        const items = Array.isArray(doc.items) ? doc.items : [];
+        let latestAt: Date | null = null;
+        let docMastered = 0;
+
+        items.forEach((it: { mastered?: boolean; updatedAt?: Date | string | null }) => {
+          if (it.mastered) {
+            docMastered += 1;
+            totalVocabMastered += 1;
+          }
+          totalVocabTracked += 1;
+          bumpVocabDate(it.updatedAt, 1);
+          if (it.updatedAt) {
+            const ts = new Date(it.updatedAt);
+            if (!latestAt || ts > latestAt) latestAt = ts;
+          }
+        });
+
+        sStat.mastered = docMastered;
+        sStat.studied = items.length;
+        if (latestAt && docMastered > 0) {
+          vocabRecentActivities.push({
+            type: "vocab",
+            title: `암기장 학습: ${sStat.setTitle} (암기완료 ${docMastered}개)`,
+            timestamp: latestAt,
+          });
+        }
+      });
+
+      vocabWorksheets.forEach((ws) => {
+        const sStat = ensureSetStat(ws.setId, ws.setTitle);
+        const refDate = ws.gradedAt || ws.createdAt;
+        bumpVocabDate(refDate, 2);
+
+        if (ws.score && typeof ws.score.total === "number" && ws.score.total > 0) {
+          totalWorksheetsGraded += 1;
+          totalWorksheetCorrect += ws.score.correct || 0;
+          totalWorksheetQuestions += ws.score.total;
+          sStat.worksheetCount += 1;
+          sStat.correctSum += ws.score.correct || 0;
+          sStat.questionSum += ws.score.total;
+
+          vocabRecentActivities.push({
+            type: "vocab",
+            title: `암기장 시험 채점: ${ws.setTitle} (${ws.score.correct}/${ws.score.total})`,
+            timestamp: new Date(refDate),
+          });
+        }
+      });
+    } catch (e) {
+      console.error("Vocab learning sync error:", e);
+    }
+
+    const vocabStats = Array.from(vocabSetStatsMap.values())
+      .map((s) => ({
+        setId: s.setId,
+        setTitle: s.setTitle,
+        totalEntries: Math.max(s.totalEntries, s.studied),
+        mastered: s.mastered,
+        studied: s.studied,
+        worksheetCount: s.worksheetCount,
+        accuracy: s.questionSum > 0 ? Math.round((s.correctSum / s.questionSum) * 100) : null,
+      }))
+      .sort((a, b) => b.mastered + b.worksheetCount - (a.mastered + a.worksheetCount));
+
     // 5. 180일간의 연속 일자 히트맵(잔디) 배열 생성
     const heatmap: {
       date: string;
@@ -134,6 +270,7 @@ export async function GET() {
       studyMinutes: number;
       questionsSolved: number;
       diaryWritten: boolean;
+      vocabCount: number;
     }[] = [];
 
     const cur = new Date(startDate);
@@ -149,9 +286,11 @@ export async function GET() {
       const qSolved = entry?.questionsSolved || 0;
       const diary = !!entry?.diaryWritten;
       const tasks = entry?.tasksCompleted || 0;
+      const vocabCount = vocabActivityByDate.get(dStr) || 0;
 
-      // 종합 활동 점수 (문제 1개 = 1점, 일기 = 3점, 타이머 15분 = 1점, 할일 = 1점)
-      const activityScore = qSolved + (diary ? 3 : 0) + Math.floor(mins / 15) + tasks;
+      // 종합 활동 점수 (문제 1개 = 1점, 단어장 = 건수(최대 4점 반영), 일기 = 3점, 타이머 15분 = 1점, 할일 = 1점)
+      const activityScore =
+        qSolved + Math.min(4, vocabCount) + (diary ? 3 : 0) + Math.floor(mins / 15) + tasks;
 
       let level: 0 | 1 | 2 | 3 | 4 = 0;
       if (activityScore >= 8) level = 4;
@@ -171,6 +310,7 @@ export async function GET() {
         studyMinutes: mins,
         questionsSolved: qSolved,
         diaryWritten: diary,
+        vocabCount,
       });
 
       cur.setDate(cur.getDate() + 1);
@@ -186,7 +326,12 @@ export async function GET() {
     while (true) {
       const dStr = formatDate(checkDate);
       const dayData = logMap.get(dStr);
-      const score = (dayData?.questionsSolved || 0) + (dayData?.diaryWritten ? 1 : 0) + (dayData?.studyMinutes ? 1 : 0);
+      const vCount = vocabActivityByDate.get(dStr) || 0;
+      const score =
+        (dayData?.questionsSolved || 0) +
+        (dayData?.diaryWritten ? 1 : 0) +
+        (dayData?.studyMinutes ? 1 : 0) +
+        vCount;
 
       if (score > 0) {
         currentStreak += 1;
@@ -197,7 +342,12 @@ export async function GET() {
           checkDate.setDate(checkDate.getDate() - 1);
           const yesterdayStr = formatDate(checkDate);
           const yData = logMap.get(yesterdayStr);
-          const yScore = (yData?.questionsSolved || 0) + (yData?.diaryWritten ? 1 : 0) + (yData?.studyMinutes ? 1 : 0);
+          const yVocab = vocabActivityByDate.get(yesterdayStr) || 0;
+          const yScore =
+            (yData?.questionsSolved || 0) +
+            (yData?.diaryWritten ? 1 : 0) +
+            (yData?.studyMinutes ? 1 : 0) +
+            yVocab;
           if (yScore > 0) {
             currentStreak += 1;
             checkDate.setDate(checkDate.getDate() - 1);
@@ -226,8 +376,10 @@ export async function GET() {
       accuracy: data.solved > 0 ? Math.round((data.correct / data.solved) * 100) : 0,
     })).sort((a, b) => b.solved - a.solved);
 
-    // 8. 최근 학습 활동 피드
-    const allRecentActivities: { type: string; title: string; timestamp: Date }[] = [];
+    // 8. 최근 학습 활동 피드 (기출·일기·암기장 통합)
+    const allRecentActivities: { type: string; title: string; timestamp: Date }[] = [
+      ...vocabRecentActivities,
+    ];
     logs.forEach((l) => {
       if (Array.isArray(l.recentActivities)) {
         allRecentActivities.push(...l.recentActivities);
@@ -246,9 +398,17 @@ export async function GET() {
         totalQuestionsCorrect: totalCorrect,
         overallAccuracy: totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0,
         monthlyActiveDays,
+        totalVocabMastered,
+        totalVocabTracked,
+        totalWorksheetsGraded,
+        vocabAccuracy:
+          totalWorksheetQuestions > 0
+            ? Math.round((totalWorksheetCorrect / totalWorksheetQuestions) * 100)
+            : 0,
       },
       subjectStats,
-      recentActivities: allRecentActivities.slice(0, 10),
+      vocabStats,
+      recentActivities: allRecentActivities.slice(0, 12),
     });
   } catch (error) {
     console.error("GET /api/learning-log error:", error);
@@ -262,7 +422,7 @@ export async function GET() {
 // 스터디 타이머 시간 누적 저장 또는 수동 학습 기록
 export async function POST(req: Request) {
   try {
-    const session = await getServerSession();
+    const session = await getServerSession(authOptions);
     if (!session || !session.user?.email) {
       return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
     }

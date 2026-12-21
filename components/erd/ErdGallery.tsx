@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Database, Plus, Search, Trash2 } from "lucide-react";
+import { Plus, Search, Trash2 } from "lucide-react";
 import { ProjectSummary } from "./types";
 
 interface ErdGalleryProps {
@@ -30,28 +30,23 @@ export function ErdGallery({
   return (
     <div className="w-full space-y-6 pb-12 animate-fade-in select-none">
       {/* 상단 표준 페이지 헤더 (Rule 52 & Rule 4) */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-outline-variant pb-5">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shadow-xs">
-            <Database className="w-5 h-5 text-primary" />
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-outline-variant pb-4">
+        <div className="min-w-0 space-y-0.5">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="ui-page-title text-on-surface">ERD &amp; 설계 명세서</h1>
+            <span className="ui-caption text-on-surface-variant font-mono">
+              {projectsList.length}개
+            </span>
           </div>
-          <div>
-            <h1 className="ui-page-title flex items-center gap-2">
-              ERD &amp; 설계 명세서
-              <span className="ui-badge px-2 py-0.5 rounded-full bg-primary/15 text-primary text-[11px] font-bold">
-                {projectsList.length}개 프로젝트
-              </span>
-            </h1>
-            <p className="ui-page-subtitle">
-              프로젝트별 데이터베이스 ERD 다이어그램, 아키텍처 및 API 명세 형상관리
-            </p>
-          </div>
+          <p className="ui-page-subtitle">
+            프로젝트별 데이터베이스 ERD 다이어그램, 아키텍처 및 API 명세 형상관리
+          </p>
         </div>
 
         <button
           type="button"
           onClick={onOpenNewProjectModal}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold shadow-xs hover:opacity-90 transition-opacity cursor-pointer self-start sm:self-auto"
+          className="ui-button flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary hover:opacity-90 transition-opacity cursor-pointer self-start sm:self-auto shrink-0"
         >
           <Plus size={15} />
           <span>새 프로젝트 개설</span>

@@ -76,12 +76,7 @@ export function MarkdownGallery({
       {/* 상단 플랫 헤더 */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
         <div className="min-w-0 flex-1 space-y-0.5">
-          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-            <h1 className="ui-page-title text-on-surface break-keep">마크다운 스튜디오</h1>
-            <span className="ui-badge px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-semibold shrink-0">
-              내 문서함
-            </span>
-          </div>
+          <h1 className="ui-page-title text-on-surface break-keep">마크다운 스튜디오</h1>
           <p className="ui-page-subtitle text-xs sm:text-sm text-on-surface-variant break-keep">
             계정별로 안전하게 저장되는 마크다운 문서를 설계하고, 문법 Docs와 실시간 미리보기로 편집하세요.
           </p>

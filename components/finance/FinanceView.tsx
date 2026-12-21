@@ -22,9 +22,7 @@ import {
   ChevronLeft,
   ChevronRight,
   SlidersHorizontal,
-  Plus,
   X,
-  Sparkles,
 } from "lucide-react";
 
 export function FinanceView() {
@@ -358,7 +356,7 @@ export function FinanceView() {
               budget={budget}
               currentMonthKey={monthKey}
               onOpenBudgetModal={() => setIsBudgetModalOpen(true)}
-              onSelectCategoryFilter={(cat) => {
+              onSelectCategoryFilter={() => {
                 setActiveTab("transactions");
               }}
             />
@@ -379,7 +377,7 @@ export function FinanceView() {
             <FinanceCalendarTab
               transactions={transactions}
               monthKey={monthKey}
-              onSelectDateAdd={(dateStr) => {
+              onSelectDateAdd={() => {
                 setActiveTab("transactions");
               }}
             />

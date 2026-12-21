@@ -3,17 +3,12 @@
 import { useState } from "react";
 import {
   Users,
-  UserCheck,
   Share2,
   Copy,
   Check,
-  Send,
   Plus,
-  Trash2,
   DollarSign,
-  HeartHandshake,
   MessageSquare,
-  Sparkles,
 } from "lucide-react";
 
 interface Props {

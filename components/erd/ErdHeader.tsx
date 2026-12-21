@@ -8,7 +8,7 @@ import {
   FolderGit2,
   GitBranch,
   Download,
-  Sparkles,
+  FileCode2,
   TableProperties,
   FileText,
   History,
@@ -171,7 +171,7 @@ export function ErdHeader({
             className="ui-button px-3 py-1.5 rounded-xl border border-outline-variant hover:bg-surface-container-high text-on-surface flex items-center gap-1.5 transition-colors shrink-0 whitespace-nowrap text-xs"
             title="기본 샘플 엔티티(User, Post, Comment) 불러오기"
           >
-            <Sparkles size={14} className="text-amber-500" />
+            <FileCode2 size={14} className="text-on-surface-variant" />
             <span>스타터 샘플</span>
           </button>
         </div>

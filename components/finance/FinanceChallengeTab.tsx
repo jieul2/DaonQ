@@ -3,15 +3,9 @@
 import { useMemo } from "react";
 import { FinanceTransaction } from "./types";
 import {
-  Trophy,
   Flame,
   Sprout,
-  TreeDeciduous,
   Award,
-  CheckCircle2,
-  Calendar,
-  Sparkles,
-  Zap,
 } from "lucide-react";
 
 interface Props {

@@ -167,9 +167,6 @@ export function DrawingHeader({
                 </span>
               </button>
             )}
-            <span className="ui-badge bg-primary/10 text-primary border border-primary/20 font-mono px-2 py-0.5 rounded-full shrink-0">
-              Vector Canvas
-            </span>
           </div>
           <p className="ui-page-subtitle break-keep text-xs sm:text-sm text-on-surface-variant line-clamp-2 md:line-clamp-none">
             자유로운 아이디어 스케치, 다이어그램, 수식 필기 및 고해상도 이미지 내보내기 지원

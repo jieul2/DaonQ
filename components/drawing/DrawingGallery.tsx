@@ -30,28 +30,23 @@ export function DrawingGallery({
   return (
     <div className="w-full space-y-6 pb-12 animate-fade-in select-none">
       {/* 상단 표준 페이지 헤더 (Rule 52) */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-outline-variant pb-5">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shadow-xs">
-            <PenTool className="w-5 h-5 text-primary" />
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-outline-variant pb-4">
+        <div className="min-w-0 space-y-0.5">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="ui-page-title text-on-surface">스케치 그림판</h1>
+            <span className="ui-caption text-on-surface-variant font-mono">
+              {savedList.length}개
+            </span>
           </div>
-          <div>
-            <h1 className="ui-page-title flex items-center gap-2">
-              스케치 그림판
-              <span className="ui-badge px-2 py-0.5 rounded-full bg-primary/15 text-primary text-[11px] font-bold">
-                {savedList.length}개 스케치
-              </span>
-            </h1>
-            <p className="ui-page-subtitle">
-              자유로운 벡터 드로잉, 아이디어 스케치 및 오늘 일기 연동 스케치북
-            </p>
-          </div>
+          <p className="ui-page-subtitle">
+            자유로운 벡터 드로잉, 아이디어 스케치 및 오늘 일기 연동 스케치북
+          </p>
         </div>
 
         <button
           type="button"
           onClick={onNewDrawing}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold shadow-xs hover:opacity-90 transition-opacity cursor-pointer self-start sm:self-auto"
+          className="ui-button flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary hover:opacity-90 transition-opacity cursor-pointer self-start sm:self-auto shrink-0"
         >
           <Plus size={15} />
           <span>새 스케치 시작</span>

@@ -69,12 +69,7 @@ export function VocabGallery({
     <div className="w-full space-y-5 pb-12">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
         <div className="min-w-0 flex-1 space-y-0.5">
-          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-            <h1 className="ui-page-title text-on-surface break-keep">영단어 · 숙어 암기장</h1>
-            <span className="ui-badge px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-semibold shrink-0">
-              VOCAB STUDIO
-            </span>
-          </div>
+          <h1 className="ui-page-title text-on-surface break-keep">암기장</h1>
           <p className="ui-page-subtitle text-xs sm:text-sm text-on-surface-variant break-keep">
             a=b 형식 단어장을 빈칸 채우기 워크시트(키보드·손글씨·PDF 재업로드 채점), 단어 카드, 4지선다 시험으로 학습하세요.
           </p>
