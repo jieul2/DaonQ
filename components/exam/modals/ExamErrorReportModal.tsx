@@ -95,7 +95,7 @@ export function ExamErrorReportModal({
         {/* 헤더 */}
         <div className="px-5 py-4 border-b border-outline-variant bg-surface-container-low flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-error/10 text-error flex items-center justify-center shrink-0">
               <AlertCircle size={16} />
             </div>
             <div className="min-w-0">
@@ -149,7 +149,7 @@ export function ExamErrorReportModal({
           <button
             type="submit"
             disabled={isSubmitting || !reason.trim()}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-destructive hover:opacity-90 disabled:opacity-40 text-white ui-button font-bold transition-opacity cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-error hover:opacity-90 disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:opacity-70 text-on-error ui-button font-bold transition-colors cursor-pointer disabled:cursor-not-allowed"
           >
             <Send size={14} />
             <span>{isSubmitting ? "접수 중..." : "신고 접수"}</span>

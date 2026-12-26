@@ -99,6 +99,9 @@
   --color-on-error: #ffffff;
   --color-error-container: var(--error-container);
   --color-on-error-container: var(--error);
+  --color-destructive: var(--error);
+  --color-on-destructive: #ffffff;
+  --color-destructive-container: var(--error-container);
 
   /* Spacing */
   --spacing-margin: 1.5rem;
