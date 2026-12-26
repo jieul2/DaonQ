@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     const db = mongoose.connection.db;
     const usersCollection = db?.collection("users");
 
-    // 👈 1. 이미 다른 유저가 사용 중인 이메일인지 중복 검사
+    // 이미 다른 유저가 사용 중인 이메일인지 중복 검사
     if (usersCollection) {
       const existingUser = await usersCollection.findOne({ email: email.trim() });
       if (existingUser) {
@@ -97,7 +97,7 @@ export async function PUT(req: Request) {
     const db = mongoose.connection.db;
     const usersCollection = db?.collection("users");
 
-    // 👈 2. 최종 등록 시점에도 중복 여부 재확인
+    // 최종 등록 시점에도 중복 여부 재확인
     if (usersCollection) {
       const existingUser = await usersCollection.findOne({ email: email.trim() });
       if (existingUser) {

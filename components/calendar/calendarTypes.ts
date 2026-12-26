@@ -63,7 +63,7 @@ export const DEFAULT_CATEGORIES: CalendarCategory[] = [
   { id: "project", label: "프로젝트", color: "#8b5cf6" }, // 바이올렛
 ];
 
-// 🌟 모던하고 세련된 캘린더 바 & 틴트 색상 스타일 헬퍼 (구글 캘린더 / 노션 캘린더 스타일)
+// 캘린더 바 & 틴트 색상 스타일 헬퍼
 export function getEventColorStyles(colorHex?: string, isDark: boolean = true) {
   const hex = (colorHex || "#d97706").toLowerCase();
 
@@ -227,7 +227,7 @@ export function getLocalTimeStr(dateInput: string | Date | undefined | null): st
 }
 
 /**
- * 🌟 일정의 시간 정보 문자열을 안전하게 반환
+ * 일정의 시간 정보 문자열을 안전하게 반환
  * - allDay === true -> { isAllDay: true, timeText: "종일" }
  * - allDay === false -> { isAllDay: false, timeText: "14:00" 또는 "14:00~15:30" }
  */

@@ -29,18 +29,20 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
 
   const isAdmin = session?.user?.role === "admin";
 
-  // 관리자 대기 중인 피드백 및 AI 채점 요청 카운트
+  // 관리자 대기 중인 피드백, AI 채점 요청 및 기출 접근 요청 카운트
   const [pendingFeedbackCount, setPendingFeedbackCount] = useState(0);
   const [pendingVocabOcrCount, setPendingVocabOcrCount] = useState(0);
+  const [pendingQuestionAccessCount, setPendingQuestionAccessCount] = useState(0);
 
   useEffect(() => {
     let ignore = false;
     async function loadPendingCount() {
       if (!isAdmin) return;
       try {
-        const [fbRes, ocrRes] = await Promise.all([
+        const [fbRes, ocrRes, qaRes] = await Promise.all([
           fetch("/api/feedback?limit=1", { cache: "no-store" }),
           fetch("/api/vocab/ocr-requests?mode=admin&countOnly=true", { cache: "no-store" }),
+          fetch("/api/questions/access?mode=admin&countOnly=true", { cache: "no-store" }),
         ]);
         if (fbRes.ok && !ignore) {
           const data = await fbRes.json();
@@ -54,6 +56,12 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
             setPendingVocabOcrCount(data.pendingCount);
           }
         }
+        if (qaRes.ok && !ignore) {
+          const data = await qaRes.json();
+          if (typeof data.pendingCount === "number") {
+            setPendingQuestionAccessCount(data.pendingCount);
+          }
+        }
       } catch {}
     }
     loadPendingCount();
@@ -63,11 +71,13 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
     window.addEventListener("daonq:notifications-updated", handleNotifUpdate);
     window.addEventListener("daonq:feedback-count-updated", handleNotifUpdate);
     window.addEventListener("daonq:vocab-ocr-updated", handleNotifUpdate);
+    window.addEventListener("daonq:question-access-updated", handleNotifUpdate);
     return () => {
       ignore = true;
       window.removeEventListener("daonq:notifications-updated", handleNotifUpdate);
       window.removeEventListener("daonq:feedback-count-updated", handleNotifUpdate);
       window.removeEventListener("daonq:vocab-ocr-updated", handleNotifUpdate);
+      window.removeEventListener("daonq:question-access-updated", handleNotifUpdate);
     };
   }, [isAdmin]);
 
@@ -161,7 +171,6 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
 
   return (
     <div className="w-full space-y-4">
-      {/* ================= 1. 최상단 플랫 헤더 ================= */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
         <div className="min-w-0 flex-1 w-full">
           <h1 className="ui-page-title text-on-surface break-keep">설정</h1>
@@ -221,9 +230,7 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
         ))}
       </div>
 
-      {/* ================= 2열 구조 (좌측 사이드 탭 + 우측 컨텐츠) ================= */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-        {/* ================= 좌측 세로 탭 메뉴 (데스크톱 전용) ================= */}
         <div className="hidden md:block md:col-span-3 space-y-0.5 bg-surface-container-lowest p-1.5 rounded-lg border border-outline-variant select-none">
           {/* 1. 일반 서비스 탭 */}
           {navTabs.map((tab) => {
@@ -264,7 +271,7 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
             );
           })}
 
-          {/* 🌟 3. 관리자 전용 섹션 (관리자 권한 보유 시에만 노출) */}
+          {/* 관리자 전용 섹션 */}
           {isAdmin && (
             <>
               <div className="h-px bg-outline-variant my-2 mx-1" />
@@ -297,7 +304,11 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
                       <span>{tab.label}</span>
                     </div>
 
-                    {tab.id === "questions" ? (
+                    {tab.id === "questions" && pendingQuestionAccessCount > 0 ? (
+                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-error text-on-error font-mono tabular-nums">
+                        {pendingQuestionAccessCount}
+                      </span>
+                    ) : tab.id === "questions" ? (
                       <ArrowRight
                         size={13}
                         className="text-on-surface-variant group-hover:text-primary group-hover:translate-x-0.5 transition-all"
@@ -320,7 +331,6 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
           )}
         </div>
 
-        {/* ================= 우측 상세 설정 컨텐츠 패널 ================= */}
         <div className="md:col-span-9 space-y-3.5">{children}</div>
       </div>
     </div>

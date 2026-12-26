@@ -177,7 +177,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         {/* settings 페이지와 동일한 2열 구조 (좌측 사이드 탭 + 우측 컨텐츠) */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-          {/* ================= 좌측 세로 관리자 탭 메뉴 (데스크톱 전용) ================= */}
+          {/* 좌측 탭 메뉴 */}
           <div className="hidden md:block md:col-span-3 space-y-0.5 bg-surface-container-lowest p-1.5 rounded-lg border border-outline-variant">
             {adminNav.map((item) => {
               const isActive =
@@ -219,7 +219,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </Link>
           </div>
 
-          {/* ================= 우측 상세 컨텐츠 영역 ================= */}
+          {/* 우측 컨텐츠 영역 */}
           <div className="md:col-span-9 min-w-0">{children}</div>
         </div>
       </div>

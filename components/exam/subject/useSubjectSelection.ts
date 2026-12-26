@@ -2,16 +2,45 @@
 
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { getQuestions, QuestionItem } from "@/lib/questionsClient";
+import { useSession } from "next-auth/react";
+import { getQuestions, invalidateQuestionsCache, QuestionItem } from "@/lib/questionsClient";
 import { alertModal } from "@/lib/alert";
 import type { ExamTypeSummary, SubjectSummary } from "./types";
+import type {
+  UserQuestionAccessRequest,
+  UserQuestionGrant,
+} from "./ExamAccessRequestPanel";
 
 export function useSubjectSelection() {
   const router = useRouter();
+  const { data: session } = useSession();
+  const userEmail = session?.user?.email || "";
   const [questions, setQuestions] = useState<QuestionItem[]>([]);
   const [selectedSubjects, setSelectedSubjects] = useState<string[]>([]);
   const [selectedExamTypes, setSelectedExamTypes] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [myGrant, setMyGrant] = useState<UserQuestionGrant | null>(null);
+  const [accessRequests, setAccessRequests] = useState<UserQuestionAccessRequest[]>([]);
+
+  const reloadAccess = useCallback(async () => {
+    try {
+      invalidateQuestionsCache();
+      const [accessRes, data] = await Promise.all([
+        fetch("/api/questions/access", { cache: "no-store" }),
+        getQuestions(true),
+      ]);
+      if (accessRes.ok) {
+        const accessData = await accessRes.json();
+        setIsAdmin(Boolean(accessData.isAdmin));
+        setMyGrant(accessData.grant || null);
+        setAccessRequests(Array.isArray(accessData.requests) ? accessData.requests : []);
+      }
+      setQuestions(data);
+    } catch (e) {
+      console.error(e);
+    }
+  }, []);
 
   // 네비게이션 메뉴 클릭 또는 외부 초기화 이벤트 수신 시 선택 상태 초기화
   useEffect(() => {
@@ -25,14 +54,24 @@ export function useSubjectSelection() {
     };
   }, []);
 
-  // 전체 기출문제 로드
+  // 계정별 권한 정보 및 허용된 기출문제 로드
   useEffect(() => {
     let ignore = false;
     async function fetchQuestions() {
       setIsLoading(true);
       try {
-        const data = await getQuestions();
+        invalidateQuestionsCache();
+        const [accessRes, data] = await Promise.all([
+          fetch("/api/questions/access", { cache: "no-store" }),
+          getQuestions(true),
+        ]);
         if (!ignore) {
+          if (accessRes.ok) {
+            const accessData = await accessRes.json();
+            setIsAdmin(Boolean(accessData.isAdmin));
+            setMyGrant(accessData.grant || null);
+            setAccessRequests(Array.isArray(accessData.requests) ? accessData.requests : []);
+          }
           setQuestions(data);
         }
       } catch (e) {
@@ -47,7 +86,7 @@ export function useSubjectSelection() {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [userEmail]);
 
   // 1. 활성화된(isActive !== false) 전체 문제 목록
   const activeQuestions = useMemo(() => {
@@ -208,6 +247,10 @@ export function useSubjectSelection() {
 
   return {
     isLoading,
+    isAdmin,
+    myGrant,
+    accessRequests,
+    reloadAccess,
     subjects,
     subjectSummaries,
     selectedSubjects,

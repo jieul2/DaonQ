@@ -13,6 +13,7 @@ interface SidebarFooterProps {
     name?: string | null;
     email?: string | null;
   } | null;
+  isAuthLoading?: boolean;
   onToggleTheme: () => void;
   onToggleNotifications: () => void;
   onCloseMobile: () => void;
@@ -25,6 +26,7 @@ export function SidebarFooter({
   isDark,
   totalAlarmCount,
   user,
+  isAuthLoading = false,
   onToggleTheme,
   onToggleNotifications,
   onCloseMobile,
@@ -94,7 +96,20 @@ export function SidebarFooter({
         </button>
       </div>
 
-      {user ? (
+      {isAuthLoading ? (
+        <div
+          className={`flex items-center py-2 ${isIconOnly ? "justify-center" : "gap-2 px-1"}`}
+          aria-hidden="true"
+        >
+          <div className="w-7 h-7 rounded-full bg-surface-container animate-pulse shrink-0" />
+          {!isIconOnly && (
+            <div className="flex-1 space-y-1.5 min-w-0">
+              <div className="h-3 w-16 rounded bg-surface-container animate-pulse" />
+              <div className="h-2.5 w-28 rounded bg-surface-container animate-pulse" />
+            </div>
+          )}
+        </div>
+      ) : user ? (
         <div className={`flex flex-col gap-1 py-1 group ${isIconOnly ? "items-center" : "px-1"}`}>
           <div className="flex items-center justify-between w-full">
             <div

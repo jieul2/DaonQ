@@ -104,6 +104,17 @@ export function GroupDetailView({ groupId }: { groupId: string }) {
     );
   }
 
+  const normalizedUserEmail = (userEmail || "").trim().toLowerCase();
+  const canManage = Boolean(
+    group &&
+      (group.ownerEmail?.toLowerCase() === normalizedUserEmail ||
+        isAdmin ||
+        group.members.some(
+          (m) => m.email?.toLowerCase() === normalizedUserEmail && m.role === "admin"
+        ))
+  );
+  const pendingJoinCount = (group?.joinRequests || []).filter((r) => r.status === "pending").length;
+
   return (
     <div className="w-full space-y-4">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
@@ -148,7 +159,7 @@ export function GroupDetailView({ groupId }: { groupId: string }) {
             <span>기능·자료 공유</span>
           </button>
 
-          {(group.ownerEmail === userEmail || isAdmin) && (
+          {(group.ownerEmail?.toLowerCase() === normalizedUserEmail || isAdmin) && (
             <button
               type="button"
               onClick={handleDeleteGroup}
@@ -206,6 +217,11 @@ export function GroupDetailView({ groupId }: { groupId: string }) {
           <span className="ui-badge px-1.5 py-0.5 rounded bg-surface-container-low text-on-surface-variant tabular-nums">
             {group.members.length}명
           </span>
+          {canManage && pendingJoinCount > 0 && (
+            <span className="ui-badge px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 font-bold tabular-nums">
+              대기 {pendingJoinCount}
+            </span>
+          )}
         </button>
       </div>
 
@@ -220,7 +236,15 @@ export function GroupDetailView({ groupId }: { groupId: string }) {
         />
       )}
 
-      {activeTab === "members" && <GroupMembersTab members={group.members} />}
+      {activeTab === "members" && (
+        <GroupMembersTab
+          groupId={groupId}
+          members={group.members}
+          joinRequests={group.joinRequests}
+          canManage={canManage}
+          onRefresh={refreshGroup}
+        />
+      )}
 
       <GroupShareModal
         isOpen={isShareModalOpen}

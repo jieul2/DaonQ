@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useSession } from "next-auth/react";
 import type { SaveStatus } from "@/components/common/SaveStatusIndicator";
 import { ContextMenu } from "@/components/common/ContextMenu";
+import { ShareResourceModal } from "@/components/common/ShareResourceModal";
 import { useContextMenu } from "@/lib/hooks/useContextMenu";
 import { DiaryHeader } from "./workspace/DiaryHeader";
 import { DiarySection } from "./workspace/DiarySection";
@@ -14,7 +15,7 @@ import { ImageLightboxModal } from "./workspace/modals/ImageLightboxModal";
 import { buildDiaryContextMenuView } from "./workspace/contextMenu";
 import { useDiaryController } from "./workspace/useDiaryController";
 import { useNotesController } from "./workspace/useNotesController";
-import type { DiaryContextMenuTarget, DiaryTab } from "./workspace/types";
+import type { DiaryContextMenuTarget, DiaryTab, NoteItem } from "./workspace/types";
 import { formatSavedTime } from "./workspace/utils";
 
 export function DiaryView({ initialTab = "diary" }: { initialTab?: DiaryTab }) {
@@ -22,6 +23,7 @@ export function DiaryView({ initialTab = "diary" }: { initialTab?: DiaryTab }) {
   const [activeTab, setActiveTab] = useState<DiaryTab>(initialTab);
   const [searchQuery, setSearchQuery] = useState("");
   const [viewingImage, setViewingImage] = useState<string | null>(null);
+  const [shareNoteTarget, setShareNoteTarget] = useState<NoteItem | null>(null);
 
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
   const [savedTimeStr, setSavedTimeStr] = useState<string>("");
@@ -107,6 +109,8 @@ export function DiaryView({ initialTab = "diary" }: { initialTab?: DiaryTab }) {
           onOpenCreateNote={notesCtrl.handleOpenCreateNoteModal}
           onOpenEditNote={notesCtrl.handleOpenEditNoteModal}
           onDeleteNote={notesCtrl.handleDeleteNote}
+          onShareNote={setShareNoteTarget}
+          onCloneNote={notesCtrl.handleCloneNote}
           onContextMenu={openContextMenu}
         />
       )}
@@ -187,6 +191,14 @@ export function DiaryView({ initialTab = "diary" }: { initialTab?: DiaryTab }) {
         onClose={closeContextMenu}
         header={contextMenuView.header}
         sections={contextMenuView.sections}
+      />
+
+      <ShareResourceModal
+        isOpen={Boolean(shareNoteTarget)}
+        resourceType="note"
+        resourceKey={shareNoteTarget?._id || ""}
+        resourceTitle={shareNoteTarget?.title || ""}
+        onClose={() => setShareNoteTarget(null)}
       />
     </div>
   );

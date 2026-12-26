@@ -73,6 +73,9 @@ function QuestionFormModalContent({
   defaultExamType,
   defaultQuestionNumber,
   feedbackId,
+  apiEndpoint = "/api/questions",
+  ownerEmail,
+  showRevisionOptions = true,
   onSuccess,
   onResolveFeedback,
 }: QuestionFormModalProps) {
@@ -215,19 +218,24 @@ function QuestionFormModalContent({
       options: formData.questionType === "multiple-choice" ? formData.options : [],
       correctAnswer: finalAnswers,
       explanation: formData.explanation,
+      ...(ownerEmail ? { ownerEmail } : {}),
       ...(editMode && submitId
         ? {
             _id: submitId,
-            revisionSummary: formData.revisionSummary,
-            revisionReason: formData.revisionReason,
-            publishToCommunity: formData.publishToCommunity,
+            ...(showRevisionOptions
+              ? {
+                  revisionSummary: formData.revisionSummary,
+                  revisionReason: formData.revisionReason,
+                  publishToCommunity: formData.publishToCommunity,
+                }
+              : {}),
           }
         : {}),
     };
 
     setIsSaving(true);
     try {
-      const res = await fetch("/api/questions", {
+      const res = await fetch(apiEndpoint, {
         method: editMode ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(submitData),
@@ -319,6 +327,7 @@ function QuestionFormModalContent({
                   <QuestionOptionalCards
                     formData={formData}
                     editMode={editMode}
+                    showRevisionOptions={showRevisionOptions}
                     onChange={handleChange}
                     onPatch={patchForm}
                     onPickImageFile={(picked) => {

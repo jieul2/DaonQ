@@ -18,7 +18,7 @@ const typeLabels: Record<string, string> = {
 };
 
 /**
- * 🌟 관리자에게 새로운 피드백/문의 접수 알림 이메일 전송
+ * 관리자에게 새로운 피드백/문의 접수 알림 이메일 전송
  */
 export async function sendFeedbackNotificationEmail(params: FeedbackEmailParams): Promise<boolean> {
   const { type, title, content, userEmail, userName, rating } = params;

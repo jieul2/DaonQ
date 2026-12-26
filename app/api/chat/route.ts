@@ -62,7 +62,7 @@ export async function POST(req: Request) {
       _id: String(newMsg._id),
     };
 
-    // 🌟 실시간 SSE 이벤트 브로드캐스트 (A PC -> B PC 즉시 동기화)
+    // 실시간 SSE 이벤트 브로드캐스트
     try {
       chatEmitter.emit("new_message", sanitizedMsg);
     } catch (emitterErr) {

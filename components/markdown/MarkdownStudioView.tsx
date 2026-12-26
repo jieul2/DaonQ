@@ -12,6 +12,8 @@ import { MarkdownDocsPanel } from "./MarkdownDocsPanel";
 import { MarkdownGallery } from "./MarkdownGallery";
 import { MarkdownStudioHeader } from "./MarkdownStudioHeader";
 import { MarkdownEditorPane } from "./MarkdownEditorPane";
+import { ShareResourceModal } from "@/components/common/ShareResourceModal";
+import { computeTabIndent, downloadMarkdownFile, formatNowTime } from "./editorHelpers";
 import type { SavedMarkdownDoc } from "./types";
 
 export function MarkdownStudioView() {
@@ -41,17 +43,13 @@ export function MarkdownStudioView() {
   const [selectedLang, setSelectedLang] = useState("typescript");
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
   const [savedAt, setSavedAt] = useState("준비됨");
+  const [accessRole, setAccessRole] = useState<"owner" | "editor" | "viewer">("owner");
+  const [isSharedWithMe, setIsSharedWithMe] = useState(false);
+  const [shareTarget, setShareTarget] = useState<SavedMarkdownDoc | null>(null);
 
   useEffect(() => {
     activeDocIdRef.current = docId;
   }, [docId]);
-
-  const formatNowTime = () => {
-    const now = new Date();
-    return `${String(now.getHours()).padStart(2, "0")}:${String(
-      now.getMinutes()
-    ).padStart(2, "0")}`;
-  };
 
   useEffect(() => {
     if (!userEmail) return;
@@ -98,6 +96,8 @@ export function MarkdownStudioView() {
         setContent(MARKDOWN_TEMPLATES[0].content);
         setSaveStatus("saved");
         setSavedAt("미저장");
+        setAccessRole("owner");
+        setIsSharedWithMe(false);
         setIsLoadingDoc(false);
       }, 0);
       return () => clearTimeout(timer);
@@ -121,6 +121,8 @@ export function MarkdownStudioView() {
           activeDocIdRef.current = data.doc._id;
           setDocTitle(data.doc.title || "제목 없는 문서");
           setContent(data.doc.content || "");
+          setAccessRole(data.doc.accessRole || "owner");
+          setIsSharedWithMe(Boolean(data.doc.isSharedWithMe));
           setSaveStatus("saved");
           setSavedAt("동기화됨");
         }
@@ -187,14 +189,14 @@ export function MarkdownStudioView() {
 
   const scheduleSave = useCallback(
     (nextTitle: string, nextContent: string) => {
-      if (!queryId) return;
+      if (!queryId || accessRole === "viewer") return;
       setSaveStatus("saving");
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       saveTimerRef.current = setTimeout(() => {
         saveToServer(nextTitle, nextContent, false);
       }, 700);
     },
-    [queryId, saveToServer]
+    [queryId, accessRole, saveToServer]
   );
 
   useEffect(() => {
@@ -291,15 +293,7 @@ export function MarkdownStudioView() {
   };
 
   const downloadMdFile = (title: string, body: string) => {
-    const fileName = `${(title.trim() || "markdown-doc").replace(/[\\/:*?"<>|]/g, "-")}.md`;
-    const blob = new Blob([body], { type: "text/markdown;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = fileName;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success(`${fileName} 파일로 저장했습니다.`);
+    downloadMarkdownFile(title, body);
   };
 
   const wrapSelection = (prefix: string, suffix = "", fallbackText = "", blockPrefix = false) => {
@@ -359,41 +353,16 @@ export function MarkdownStudioView() {
     if (e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
       const el = e.currentTarget;
-      const indent = "  ";
-      const start = el.selectionStart ?? 0;
-      const end = el.selectionEnd ?? 0;
-      if (start === end && !e.shiftKey) {
-        handleContentChange(content.slice(0, start) + indent + content.slice(end));
-        requestAnimationFrame(() => {
-          el.focus();
-          el.setSelectionRange(start + indent.length, start + indent.length);
-        });
-        return;
-      }
-      const lineStart = start === 0 ? 0 : content.lastIndexOf("\n", start - 1) + 1;
-      const rawLineEnd = content.indexOf("\n", end > start && content[end - 1] === "\n" ? end - 1 : end);
-      const lineEnd = rawLineEnd === -1 ? content.length : rawLineEnd;
-      let firstDelta = 0;
-      let totalDelta = 0;
-      const updated = content
-        .slice(lineStart, lineEnd)
-        .split("\n")
-        .map((line, idx) => {
-          if (e.shiftKey) {
-            const m = /^( {1,2}|\t)/.exec(line);
-            const removed = m ? m[1].length : 0;
-            if (idx === 0) firstDelta = -removed;
-            totalDelta -= removed;
-            return line.slice(removed);
-          }
-          if (idx === 0) firstDelta = indent.length;
-          totalDelta += indent.length;
-          return `${indent}${line}`;
-        });
-      handleContentChange(content.slice(0, lineStart) + updated.join("\n") + content.slice(lineEnd));
+      const { nextContent, selStart, selEnd } = computeTabIndent(
+        content,
+        el.selectionStart ?? 0,
+        el.selectionEnd ?? 0,
+        e.shiftKey
+      );
+      handleContentChange(nextContent);
       requestAnimationFrame(() => {
         el.focus();
-        el.setSelectionRange(Math.max(lineStart, start + firstDelta), Math.max(lineStart, end + totalDelta));
+        el.setSelectionRange(selStart, selEnd);
       });
     }
   };
@@ -412,21 +381,52 @@ export function MarkdownStudioView() {
     toast.success(`'${template.name}' 템플릿을 적용했습니다.`);
   };
 
+  const handleCloneCurrentDoc = async () => {
+    if (!docId) return;
+    try {
+      const res = await fetch("/api/markdown", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "clone", sourceId: docId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.doc) {
+        setDocs((prev) => [data.doc, ...prev]);
+        toast.success("내 문서함으로 복사했습니다.");
+        router.push(`/markdown?id=${data.doc._id}`);
+      } else {
+        toast.error(data.error || "복사에 실패했습니다.");
+      }
+    } catch {
+      toast.error("네트워크 오류");
+    }
+  };
+
   if (!queryId) {
     return (
-      <MarkdownGallery
-        docs={docs}
-        isLoading={isLoadingList}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onSelectDoc={(id) => router.push(`/markdown?id=${id}`)}
-        onCreateNew={() => router.push("/markdown?id=new")}
-        onDuplicateDoc={handleDuplicateDoc}
-        onDeleteDoc={handleDeleteDoc}
-        onDownloadDoc={(doc) => downloadMdFile(doc.title, doc.content || "")}
-        hasLocalDraft={hasLocalDraft}
-        onImportLocalDraft={handleImportLocalDraft}
-      />
+      <>
+        <MarkdownGallery
+          docs={docs}
+          isLoading={isLoadingList}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onSelectDoc={(id) => router.push(`/markdown?id=${id}`)}
+          onCreateNew={() => router.push("/markdown?id=new")}
+          onDuplicateDoc={handleDuplicateDoc}
+          onDeleteDoc={handleDeleteDoc}
+          onDownloadDoc={(doc) => downloadMdFile(doc.title, doc.content || "")}
+          onShareDoc={setShareTarget}
+          hasLocalDraft={hasLocalDraft}
+          onImportLocalDraft={handleImportLocalDraft}
+        />
+        <ShareResourceModal
+          isOpen={Boolean(shareTarget)}
+          resourceType="markdown"
+          resourceKey={shareTarget?._id || ""}
+          resourceTitle={shareTarget?.title || ""}
+          onClose={() => setShareTarget(null)}
+        />
+      </>
     );
   }
 
@@ -437,27 +437,24 @@ export function MarkdownStudioView() {
         saveStatus={saveStatus}
         savedAt={savedAt}
         showDocs={showDocs}
+        canShare={Boolean(docId && !isSharedWithMe)}
+        canEdit={accessRole !== "viewer"}
+        isSharedWithMe={isSharedWithMe}
         onBackToList={() => router.push("/markdown")}
         onTitleChange={handleTitleChange}
         onSave={handleManualSave}
         onToggleDocs={() => setShowDocs((v) => !v)}
+        onShare={() => {
+          if (docId) setShareTarget({ _id: docId, title: docTitle, content });
+        }}
+        onClone={handleCloneCurrentDoc}
         onReset={async () => {
-          const ok = await alertModal.confirm({
-            title: "초기화",
-            message: "작성 중인 내용을 모두 비우시겠습니까?",
-            confirmText: "비우기",
-            cancelText: "취소",
-            isDestructive: true,
-          });
+          const ok = await alertModal.confirm({ title: "초기화", message: "작성 중인 내용을 모두 비우시겠습니까?", confirmText: "비우기", cancelText: "취소", isDestructive: true });
           if (ok) handleContentChange("");
         }}
         onCopy={async () => {
-          try {
-            await navigator.clipboard.writeText(content);
-            toast.success("마크다운 원문을 복사했습니다.");
-          } catch {
-            toast.error("복사에 실패했습니다.");
-          }
+          try { await navigator.clipboard.writeText(content); toast.success("마크다운 원문을 복사했습니다."); }
+          catch { toast.error("복사에 실패했습니다."); }
         }}
         onDownload={() => downloadMdFile(docTitle, content)}
       />
@@ -489,6 +486,14 @@ export function MarkdownStudioView() {
           </div>
         )}
       </div>
+
+      <ShareResourceModal
+        isOpen={Boolean(shareTarget)}
+        resourceType="markdown"
+        resourceKey={shareTarget?._id || ""}
+        resourceTitle={shareTarget?.title || ""}
+        onClose={() => setShareTarget(null)}
+      />
     </div>
   );
 }

@@ -15,8 +15,7 @@ export interface ScrollAreaProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * 🌟 범용 커스텀 스크롤 모듈
- * 테마 색상과 반응형에 최적화된 얇고 세련된 스크롤바를 제공합니다.
+ * 범용 커스텀 스크롤 모듈
  */
 export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(
   (

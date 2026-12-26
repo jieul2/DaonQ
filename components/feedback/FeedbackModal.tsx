@@ -90,7 +90,7 @@ export function FeedbackModal() {
 
   return (
     <>
-      {/* 🌟 우측 하단 고정 플로팅 버튼 */}
+      {/* 우측 하단 고정 플로팅 버튼 */}
       <button
         onClick={() => setIsOpen(true)}
         className="fixed bottom-5 right-5 z-40 flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-primary text-on-primary font-semibold text-xs shadow-lg hover:opacity-90 active:scale-95 transition-all duration-200 cursor-pointer group"
@@ -100,7 +100,7 @@ export function FeedbackModal() {
         <span className="hidden sm:inline">피드백 & 제보</span>
       </button>
 
-      {/* 🌟 피드백 작성 모달 */}
+      {/* 피드백 작성 모달 */}
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-150">
           <div

@@ -7,7 +7,13 @@ export interface GroupMember {
   joinedAt: string;
 }
 
-export type SharedItemType = "quiz" | "note" | "calendar" | "canvas";
+export type SharedItemType =
+  | "quiz"
+  | "note"
+  | "calendar"
+  | "canvas"
+  | "vocab"
+  | "question_pack";
 
 export interface SharedItem {
   type: SharedItemType;
@@ -15,6 +21,15 @@ export interface SharedItem {
   link: string;
   sharedBy: string;
   createdAt: string;
+}
+
+export interface GroupJoinRequest {
+  email: string;
+  name: string;
+  message?: string;
+  status: "pending" | "approved" | "rejected";
+  requestedAt: string;
+  reviewedAt?: string;
 }
 
 export interface GroupDetail {
@@ -26,6 +41,7 @@ export interface GroupDetail {
   inviteCode: string;
   category: string;
   members: GroupMember[];
+  joinRequests?: GroupJoinRequest[];
   sharedItems: SharedItem[];
   channels: string[];
 }
@@ -45,4 +61,6 @@ export const SHARED_TYPE_LABELS: Record<SharedItemType, string> = {
   note: "지식노트",
   calendar: "캘린더 일정",
   canvas: "아이디어 캔버스",
+  vocab: "암기장",
+  question_pack: "공유 문제 세트",
 };

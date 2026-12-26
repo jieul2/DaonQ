@@ -10,8 +10,10 @@ import {
   FilePlus,
   Folder,
   Loader2,
+  Share2,
   Tag,
   Trash2,
+  Users,
 } from "lucide-react";
 import type { DiaryContextMenuTarget, NoteItem } from "./types";
 
@@ -30,6 +32,8 @@ interface NotesSectionProps {
   onOpenCreateNote: () => void;
   onOpenEditNote: (note: NoteItem) => void;
   onDeleteNote: (noteId: string) => void;
+  onShareNote?: (note: NoteItem) => void;
+  onCloneNote?: (note: NoteItem) => void;
   onContextMenu: (e: React.MouseEvent, target: DiaryContextMenuTarget) => void;
 }
 
@@ -48,6 +52,8 @@ export function NotesSection({
   onOpenCreateNote,
   onOpenEditNote,
   onDeleteNote,
+  onShareNote,
+  onCloneNote,
   onContextMenu,
 }: NotesSectionProps) {
   return (
@@ -144,6 +150,12 @@ export function NotesSection({
                       <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20 shrink-0">
                         {note.folder}
                       </span>
+                      {note.isSharedWithMe && (
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-surface-container text-primary border border-outline-variant shrink-0 flex items-center gap-0.5">
+                          <Users size={9} />
+                          <span>공유받음</span>
+                        </span>
+                      )}
                       {note.sourceDiaryId && (
                         <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-surface-container text-on-surface-variant border border-outline-variant shrink-0 flex items-center gap-1">
                           <BookCopy size={9} className="text-primary" />
@@ -240,24 +252,52 @@ export function NotesSection({
                   )}
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => onOpenEditNote(selectedNote)}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface text-xs font-medium border border-outline-variant transition-colors cursor-pointer"
-                  title="노트 수정"
-                >
-                  <Edit3 size={12} />
-                  <span>수정</span>
-                </button>
+                {!selectedNote.isSharedWithMe && onShareNote && (
+                  <button
+                    type="button"
+                    onClick={() => onShareNote(selectedNote)}
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface text-xs font-medium border border-outline-variant transition-colors cursor-pointer"
+                    title="노트 공유"
+                  >
+                    <Share2 size={12} className="text-primary" />
+                    <span>공유</span>
+                  </button>
+                )}
 
-                <button
-                  type="button"
-                  onClick={() => onDeleteNote(selectedNote._id)}
-                  className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-error/10 hover:bg-error/20 text-error text-xs font-medium border border-error/30 transition-colors cursor-pointer"
-                  title="노트 삭제"
-                >
-                  <Trash2 size={12} />
-                </button>
+                {selectedNote.isSharedWithMe && onCloneNote && (
+                  <button
+                    type="button"
+                    onClick={() => onCloneNote(selectedNote)}
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface text-xs font-medium border border-outline-variant transition-colors cursor-pointer"
+                    title="내 노트로 복사"
+                  >
+                    <Copy size={12} className="text-primary" />
+                    <span>내 노트로 복사</span>
+                  </button>
+                )}
+
+                {(!selectedNote.isSharedWithMe || selectedNote.accessRole === "editor") && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenEditNote(selectedNote)}
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface text-xs font-medium border border-outline-variant transition-colors cursor-pointer"
+                    title="노트 수정"
+                  >
+                    <Edit3 size={12} />
+                    <span>수정</span>
+                  </button>
+                )}
+
+                {!selectedNote.isSharedWithMe && (
+                  <button
+                    type="button"
+                    onClick={() => onDeleteNote(selectedNote._id)}
+                    className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-error/10 hover:bg-error/20 text-error text-xs font-medium border border-error/30 transition-colors cursor-pointer"
+                    title="노트 삭제"
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                )}
               </div>
             </div>
 

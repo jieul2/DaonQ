@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useSession, signOut } from "next-auth/react";
 import { useTheme } from "next-themes";
-import { Folder, RefreshCw, UserCheck, Mail, Globe2, Palette, Sun, Moon, LogOut, GraduationCap } from "lucide-react";
+import { Folder, RefreshCw, UserCheck, Mail, Globe2, Sun, Moon, LogOut, GraduationCap } from "lucide-react";
 import { SwitchToggle } from "../common/SwitchToggle";
 import { useSettings } from "../SettingsContext";
 import { toast } from "@/lib/toast";
@@ -40,7 +40,7 @@ export function GeneralSettingsModule() {
     return "ko";
   });
 
-  // 🌟 기출문제 풀이 기본 설정 (기본값 20문제)
+  // 기출문제 풀이 기본 설정 (기본값 20문제)
   const [defaultQuestionCount, setDefaultQuestionCount] = useState<string>(() => {
     if (typeof window !== "undefined") {
       return getDaonqStorage("daonq_default_question_count") || "20";

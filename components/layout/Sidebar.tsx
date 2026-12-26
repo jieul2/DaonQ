@@ -38,7 +38,7 @@ export function Sidebar({
   enableTransitions = true,
 }: SidebarProps) {
   const pathname = usePathname();
-  const { data: session } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
   const mounted = useMounted();
   const { theme, setTheme, resolvedTheme } = useTheme();
   const isDark = mounted && (resolvedTheme || theme) === "dark";
@@ -315,7 +315,8 @@ export function Sidebar({
           isIconOnly={isIconOnly}
           isDark={isDark}
           totalAlarmCount={totalAlarmCount}
-          user={session?.user}
+          user={mounted ? session?.user : null}
+          isAuthLoading={!mounted || sessionStatus === "loading"}
           onToggleTheme={() => setTheme(isDark ? "light" : "dark")}
           onToggleNotifications={() => {
             setIsNotifOpen((prev) => !prev);

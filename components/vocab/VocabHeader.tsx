@@ -1,16 +1,20 @@
 "use client";
 
 import React from "react";
-import { ArrowLeft, Pencil, List, Layers, ClipboardCheck } from "lucide-react";
+import { ArrowLeft, Copy, Pencil, List, Layers, ClipboardCheck, Share2 } from "lucide-react";
 import type { VocabSetItem, VocabStudyTab } from "./types";
 
 interface VocabHeaderProps {
   vocabSet: VocabSetItem;
   activeTab: VocabStudyTab;
   canEdit: boolean;
+  canShare?: boolean;
+  canClone?: boolean;
   onBack: () => void;
   onTabChange: (tab: VocabStudyTab) => void;
   onEditSet: () => void;
+  onShareSet?: () => void;
+  onCloneSet?: () => void;
 }
 
 const STUDY_TABS: { id: VocabStudyTab; label: string; icon: React.ComponentType<{ size?: number }> }[] = [
@@ -23,9 +27,13 @@ export function VocabHeader({
   vocabSet,
   activeTab,
   canEdit,
+  canShare = false,
+  canClone = false,
   onBack,
   onTabChange,
   onEditSet,
+  onShareSet,
+  onCloneSet,
 }: VocabHeaderProps) {
   return (
     <div className="space-y-3 pb-3 border-b border-outline-variant">
@@ -44,7 +52,12 @@ export function VocabHeader({
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="ui-page-title text-on-surface truncate">{vocabSet.title}</h1>
               <span className="ui-badge px-2 py-0.5 rounded bg-surface-container text-primary font-semibold">
-                {vocabSet.scope === "global" ? "공용" : "개인"} · {vocabSet.entries.length}개
+                {vocabSet.scope === "global"
+                  ? "공용"
+                  : vocabSet.isSharedWithMe
+                  ? "공유받음"
+                  : "개인"}{" "}
+                · {vocabSet.entries.length}개
               </span>
             </div>
             {vocabSet.description && (
@@ -55,16 +68,38 @@ export function VocabHeader({
           </div>
         </div>
 
-        {canEdit && (
-          <button
-            type="button"
-            onClick={onEditSet}
-            className="ui-button inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface cursor-pointer shrink-0 self-start md:self-auto"
-          >
-            <Pencil size={13} className="text-primary" />
-            <span>단어 편집</span>
-          </button>
-        )}
+        <div className="flex items-center gap-1.5 shrink-0 self-start md:self-auto flex-wrap">
+          {canShare && onShareSet && (
+            <button
+              type="button"
+              onClick={onShareSet}
+              className="ui-button inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface cursor-pointer"
+            >
+              <Share2 size={13} className="text-primary" />
+              <span>공유</span>
+            </button>
+          )}
+          {canClone && onCloneSet && (
+            <button
+              type="button"
+              onClick={onCloneSet}
+              className="ui-button inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface cursor-pointer"
+            >
+              <Copy size={13} className="text-primary" />
+              <span>내 단어장으로 복사</span>
+            </button>
+          )}
+          {canEdit && (
+            <button
+              type="button"
+              onClick={onEditSet}
+              className="ui-button inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface cursor-pointer"
+            >
+              <Pencil size={13} className="text-primary" />
+              <span>단어 편집</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* 학습 모드 탭 바 (단일 행 가로 스와이프) */}

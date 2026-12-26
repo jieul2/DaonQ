@@ -10,10 +10,6 @@ export interface PageHeaderProps {
   className?: string;
 }
 
-/**
- * 🌟 전역 공통 표준 페이지 헤더 컴포넌트
- * 모든 페이지에서 통일된 H1 타이틀, 뱃지, 액션 버튼 레이아웃을 제공합니다.
- */
 export function PageHeader({ title, badge, subtitle, actions, className = "" }: PageHeaderProps) {
   return (
     <div

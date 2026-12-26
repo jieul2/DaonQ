@@ -60,7 +60,6 @@ export function ErdHeader({
 }: ErdHeaderProps) {
   return (
     <div className="space-y-3 pb-3 border-b border-outline-variant">
-      {/* ================= 최상단 플랫 헤더 ================= */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
         {/* 프로젝트 타이틀 및 버전 메타 (목록으로 돌아가기 버튼 포함) */}
         <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
@@ -177,7 +176,6 @@ export function ErdHeader({
         </div>
       </div>
 
-      {/* ================= 탭 네비게이션 툴바 ================= */}
       <div className="flex items-center justify-between gap-3 pt-1">
         <div className="flex items-center gap-1.5 p-1 bg-surface-container-low rounded-xl border border-outline-variant/60 overflow-x-auto no-scrollbar scrollbar-none flex-nowrap max-w-full">
           <button

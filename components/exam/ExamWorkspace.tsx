@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, type ChangeEvent } from "react";
+import Link from "next/link";
 import { ArrowUp, ListOrdered } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useSearchParams } from "next/navigation";
@@ -43,6 +44,8 @@ export function ExamWorkspace() {
   const searchParams = useSearchParams();
   const paramSubject = searchParams.get("subject") || "All";
   const paramExamType = searchParams.get("examType") || "All";
+  const paramSource = searchParams.get("source") === "personal" ? "personal" : "official";
+  const paramOwner = searchParams.get("owner") || "";
   const { data: session, status: sessionStatus } = useSession();
   const userEmail = session?.user?.email;
 
@@ -123,7 +126,17 @@ export function ExamWorkspace() {
     async function loadData() {
       try {
         invalidateQuestionsCache();
-        const data = await getQuestions(true);
+        const data = await getQuestions(
+          true,
+          paramSource === "personal"
+            ? {
+                source: "personal",
+                subject: paramSubject,
+                examType: paramExamType,
+                owner: paramOwner || undefined,
+              }
+            : undefined
+        );
         if (!ignore) {
           setRawQuestions(data);
           applySelection(data, appliedSettings);
@@ -136,7 +149,7 @@ export function ExamWorkspace() {
     return () => {
       ignore = true;
     };
-  }, [applySelection, appliedSettings, userEmail]);
+  }, [applySelection, appliedSettings, paramExamType, paramOwner, paramSource, paramSubject, userEmail]);
 
   const hasSettingsChanged =
     pendingSettings.countMode !== appliedSettings.countMode ||
@@ -276,8 +289,16 @@ export function ExamWorkspace() {
         {/* 문제 카드 목록 */}
         <div className="space-y-6 pb-20">
           {displayQuestions.length === 0 ? (
-            <div className="text-center py-20 bg-surface-container-lowest border border-outline-variant rounded-2xl p-8 text-on-surface-variant text-sm">
-              해당 조건에 맞는 문제가 없습니다. 이전 단계에서 과목과 회차를 다시 선택해주세요.
+            <div className="text-center py-16 bg-surface-container-lowest border border-outline-variant rounded-xl p-8 space-y-3">
+              <p className="ui-body text-on-surface-variant">
+                접근 권한이 있는 문제가 없거나 선택한 조건에 해당하는 문제가 없습니다.
+              </p>
+              <Link
+                href="/exam/subject"
+                className="ui-button inline-flex items-center justify-center px-4 py-2 rounded-lg bg-primary text-on-primary hover:opacity-90 transition-opacity"
+              >
+                과목 선택 · 접근 권한 요청으로 이동
+              </Link>
             </div>
           ) : (
             displayQuestions.map((q, idx) => (

@@ -38,7 +38,23 @@ const CACHE_TTL_MS = 60 * 1000; // 60초 캐싱 (연속 페이지 이동 시 중
 /**
  * 기출문제 목록 조회 함수 (메모리 캐싱 및 In-Flight 프로미스 중복 호출 차단 적용)
  */
-export async function getQuestions(forceRefresh = false): Promise<QuestionItem[]> {
+export async function getQuestions(
+  forceRefresh = false,
+  options?: { source?: "official" | "personal"; subject?: string; examType?: string; owner?: string }
+): Promise<QuestionItem[]> {
+  if (options?.source === "personal") {
+    const params = new URLSearchParams({ source: "personal" });
+    if (options.subject) params.set("subject", options.subject);
+    if (options.examType) params.set("examType", options.examType);
+    if (options.owner) params.set("owner", options.owner);
+    const res = await fetch(`/api/questions?${params.toString()}`, { cache: "no-store" });
+    if (!res.ok) {
+      throw new Error(`Failed to fetch personal questions: ${res.statusText}`);
+    }
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  }
+
   const now = Date.now();
   if (!forceRefresh && cachedQuestions && now - lastFetchedAt < CACHE_TTL_MS) {
     return cachedQuestions;

@@ -47,10 +47,11 @@ export type { WidgetItem } from "./workspace/types";
 export function DashboardView() {
   const router = useRouter();
   const { data: session } = useSession();
-  const userName =
-    session?.user?.name ||
-    (session?.user?.email ? session.user.email.split("@")[0] : "게스트");
   const mounted = useMounted();
+  const userName = mounted
+    ? session?.user?.name ||
+      (session?.user?.email ? session.user.email.split("@")[0] : "게스트")
+    : "게스트";
 
   const {
     widgets,

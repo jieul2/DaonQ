@@ -11,7 +11,7 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
-// 🌟 클라이언트 전역 캐시 및 하이드레이션 상태 관리
+// 클라이언트 전역 캐시 및 하이드레이션 상태 관리
 // 1) hasAppHydrated: 최초 SSR 하이드레이션 일치 검증 통과 여부
 // 2) cachedSidebarMode: 페이지 간 이동(라우팅) 시 사이드바 모드가 "full"로 커졌다가 "icon"으로 줄어드는 깜빡임/시각적 지터 100% 방지
 let hasAppHydrated = false;
@@ -85,7 +85,7 @@ export function AppShell({ children }: AppShellProps) {
     };
   }, []);
 
-  // 🌟 전역 드래그 시작 시 기존 텍스트 선택(드래그) 영역 자동 해제 (잔상 방지)
+  // 전역 드래그 시작 시 기존 텍스트 선택 영역 자동 해제
   useEffect(() => {
     const handleGlobalDragStart = () => {
       if (typeof window !== "undefined") {
@@ -102,7 +102,7 @@ export function AppShell({ children }: AppShellProps) {
     };
   }, []);
 
-  // 🌟 화면 너비 반응형 자동 감지: 데스크톱에서 태블릿 폭(768px <= width < 1150px)으로 진입할 때만 자동 아이콘 축소
+  // 데스크톱에서 태블릿 폭(768px <= width < 1150px) 진입 시 자동 아이콘 축소
   // 사용자가 태블릿에서 직접 '글씨 포함/전체 열기'를 누른 경우에는 명시적 선택을 우선 존중
   const [isNarrowDesktop, setIsNarrowDesktop] = useState(false);
   const [forceFullOnNarrow, setForceFullOnNarrow] = useState(() =>

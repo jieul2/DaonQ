@@ -19,6 +19,7 @@ import { VocabFlashcardTab } from "./VocabFlashcardTab";
 import { VocabQuizTab } from "./VocabQuizTab";
 import { VocabWorksheetTab } from "./VocabWorksheetTab";
 import { VocabSetFormModal } from "./modals/VocabSetFormModal";
+import { ShareResourceModal } from "@/components/common/ShareResourceModal";
 
 export function VocabView() {
   const router = useRouter();
@@ -36,6 +37,7 @@ export function VocabView() {
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingSet, setEditingSet] = useState<VocabSetItem | null>(null);
+  const [shareTarget, setShareTarget] = useState<VocabSetItem | null>(null);
 
   useEffect(() => {
     if (!queryId) return;
@@ -179,10 +181,37 @@ export function VocabView() {
     }
   };
 
+  const handleCloneSet = async (target: VocabSetItem) => {
+    try {
+      const res = await fetch("/api/vocab/sets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "clone", sourceId: target._id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.set) {
+        toast.error(data.error || "복사에 실패했습니다.");
+        return;
+      }
+      setSets((prev) => [data.set, ...prev]);
+      toast.success(`'${target.title}' 단어장을 내 단어장으로 복사했습니다.`);
+      router.push(`/vocab?id=${data.set._id}`);
+    } catch {
+      toast.error("네트워크 오류");
+    }
+  };
+
   const canEditCurrent = Boolean(
     currentSet &&
-      ((currentSet.scope === "personal" && currentSet.ownerEmail === userEmail) ||
+      ((currentSet.scope === "personal" &&
+        (currentSet.ownerEmail === userEmail || currentSet.accessRole === "editor")) ||
         (currentSet.scope === "global" && isAdmin))
+  );
+  const canShareCurrent = Boolean(
+    currentSet && currentSet.scope === "personal" && currentSet.ownerEmail === userEmail
+  );
+  const canCloneCurrent = Boolean(
+    currentSet && (currentSet.scope === "global" || currentSet.isSharedWithMe)
   );
 
   return (
@@ -201,6 +230,7 @@ export function VocabView() {
           onCreatePersonal={handleOpenCreate}
           onEditSet={handleOpenEdit}
           onDeleteSet={handleDelete}
+          onShareSet={setShareTarget}
         />
       ) : isLoading && !currentSet ? (
         <div className="p-12 text-center bg-surface-container-lowest border border-outline-variant rounded-xl ui-caption text-on-surface-variant">
@@ -223,9 +253,13 @@ export function VocabView() {
             vocabSet={currentSet}
             activeTab={activeTab}
             canEdit={canEditCurrent}
+            canShare={canShareCurrent}
+            canClone={canCloneCurrent}
             onBack={() => router.push("/vocab")}
             onTabChange={setActiveTab}
             onEditSet={() => handleOpenEdit(currentSet)}
+            onShareSet={() => setShareTarget(currentSet)}
+            onCloneSet={() => handleCloneSet(currentSet)}
           />
 
           {activeTab === "list" && (
@@ -304,6 +338,14 @@ export function VocabView() {
           onSaved={handleSaved}
         />
       )}
+
+      <ShareResourceModal
+        isOpen={Boolean(shareTarget)}
+        resourceType="vocab"
+        resourceKey={shareTarget?._id || ""}
+        resourceTitle={shareTarget?.title || ""}
+        onClose={() => setShareTarget(null)}
+      />
     </div>
   );
 }

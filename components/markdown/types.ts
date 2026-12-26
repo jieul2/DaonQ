@@ -4,6 +4,8 @@ export interface SavedMarkdownDoc {
   title: string;
   content: string;
   tags?: string[];
+  accessRole?: "owner" | "editor" | "viewer";
+  isSharedWithMe?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }

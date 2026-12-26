@@ -9,6 +9,8 @@ import {
   Trash2,
   Globe,
   User,
+  Users,
+  Share2,
   FileSpreadsheet,
   List,
   Layers,
@@ -20,6 +22,7 @@ import {
   type ContextMenuSection,
 } from "@/components/common/ContextMenu";
 import { useContextMenu } from "@/lib/hooks/useContextMenu";
+import { PageHeader } from "@/components/common/PageHeader";
 import type { VocabExamMode, VocabSetItem, VocabStudyTab } from "./types";
 
 interface VocabGalleryProps {
@@ -31,6 +34,7 @@ interface VocabGalleryProps {
   onCreatePersonal: () => void;
   onEditSet: (set: VocabSetItem) => void;
   onDeleteSet: (set: VocabSetItem) => void;
+  onShareSet?: (set: VocabSetItem) => void;
 }
 
 export function VocabGallery({
@@ -42,16 +46,23 @@ export function VocabGallery({
   onCreatePersonal,
   onEditSet,
   onDeleteSet,
+  onShareSet,
 }: VocabGalleryProps) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [scopeFilter, setScopeFilter] = useState<"all" | "global" | "personal">("all");
+  const [scopeFilter, setScopeFilter] = useState<"all" | "global" | "personal" | "shared">("all");
   const { menuState, openContextMenu, closeContextMenu } =
     useContextMenu<VocabSetItem | null>();
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return sets.filter((s) => {
-      const matchScope = scopeFilter === "all" || s.scope === scopeFilter;
+      const matchScope =
+        scopeFilter === "all" ||
+        (scopeFilter === "shared"
+          ? Boolean(s.isSharedWithMe)
+          : scopeFilter === "personal"
+          ? s.scope === "personal" && !s.isSharedWithMe
+          : s.scope === scopeFilter);
       const matchQuery =
         !q ||
         s.title.toLowerCase().includes(q) ||
@@ -62,28 +73,25 @@ export function VocabGallery({
   }, [sets, searchQuery, scopeFilter]);
 
   const canManage = (s: VocabSetItem) =>
-    (s.scope === "personal" && s.ownerEmail === userEmail) ||
+    (s.scope === "personal" && !s.isSharedWithMe && s.ownerEmail === userEmail) ||
     (s.scope === "global" && isAdmin);
 
   return (
     <div className="w-full space-y-5 pb-12">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <h1 className="ui-page-title text-on-surface break-keep">암기장</h1>
-          <p className="ui-page-subtitle text-xs sm:text-sm text-on-surface-variant break-keep">
-            a=b 형식 단어장을 빈칸 채우기 워크시트(키보드·손글씨·PDF 재업로드 채점), 단어 카드, 4지선다 시험으로 학습하세요.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={onCreatePersonal}
-          className="ui-button inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-primary text-on-primary hover:opacity-90 cursor-pointer shrink-0 self-start md:self-auto"
-        >
-          <Plus size={14} />
-          <span>내 단어장 만들기</span>
-        </button>
-      </div>
+      <PageHeader
+        title="암기장"
+        subtitle="a=b 형식 단어장을 빈칸 채우기 워크시트(키보드·손글씨·PDF 재업로드 채점), 단어 카드, 4지선다 시험으로 학습하세요."
+        actions={
+          <button
+            type="button"
+            onClick={onCreatePersonal}
+            className="ui-button inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-primary text-on-primary hover:opacity-90 cursor-pointer shrink-0 whitespace-nowrap"
+          >
+            <Plus size={14} />
+            <span>내 단어장 만들기</span>
+          </button>
+        }
+      />
 
       {/* 필터 & 검색 */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl p-3">
@@ -92,11 +100,12 @@ export function VocabGallery({
             { id: "all", label: "전체" },
             { id: "global", label: "공용 단어장" },
             { id: "personal", label: "내 단어장" },
+            { id: "shared", label: "공유받은 단어장" },
           ].map((tab) => (
             <button
               key={tab.id}
               type="button"
-              onClick={() => setScopeFilter(tab.id as "all" | "global" | "personal")}
+              onClick={() => setScopeFilter(tab.id as "all" | "global" | "personal" | "shared")}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer shrink-0 whitespace-nowrap transition-colors ${
                 scopeFilter === tab.id
                   ? "bg-primary text-on-primary"
@@ -161,8 +170,16 @@ export function VocabGallery({
               <div className="space-y-2 min-w-0">
                 <div className="flex items-center justify-between gap-2">
                   <span className="ui-badge inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container text-primary font-semibold">
-                    {s.scope === "global" ? <Globe size={10} /> : <User size={10} />}
-                    <span>{s.scope === "global" ? "공용" : "개인"}</span>
+                    {s.scope === "global" ? (
+                      <Globe size={10} />
+                    ) : s.isSharedWithMe ? (
+                      <Users size={10} />
+                    ) : (
+                      <User size={10} />
+                    )}
+                    <span>
+                      {s.scope === "global" ? "공용" : s.isSharedWithMe ? "공유받음" : "개인"}
+                    </span>
                   </span>
                   <div className="flex items-center gap-1">
                     <span className="ui-caption text-on-surface-variant">{s.category}</span>
@@ -171,6 +188,16 @@ export function VocabGallery({
                         className="flex items-center gap-0.5 ml-1"
                         onClick={(e) => e.stopPropagation()}
                       >
+                        {s.scope === "personal" && onShareSet && (
+                          <button
+                            type="button"
+                            onClick={() => onShareSet(s)}
+                            className="p-1 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container cursor-pointer"
+                            title="단어장 공유"
+                          >
+                            <Share2 size={12} />
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => onEditSet(s)}

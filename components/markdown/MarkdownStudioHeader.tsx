@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ArrowLeft, Save, BookOpen, RotateCcw, Copy, Download } from "lucide-react";
+import { ArrowLeft, Save, BookOpen, RotateCcw, Copy, Download, Share2 } from "lucide-react";
 import { SaveStatusIndicator, type SaveStatus } from "@/components/common/SaveStatusIndicator";
 
 interface MarkdownStudioHeaderProps {
@@ -9,6 +9,9 @@ interface MarkdownStudioHeaderProps {
   saveStatus: SaveStatus;
   savedAt: string;
   showDocs: boolean;
+  canShare?: boolean;
+  canEdit?: boolean;
+  isSharedWithMe?: boolean;
   onBackToList: () => void;
   onTitleChange: (nextTitle: string) => void;
   onSave: () => void;
@@ -16,6 +19,8 @@ interface MarkdownStudioHeaderProps {
   onReset: () => void;
   onCopy: () => void;
   onDownload: () => void;
+  onShare?: () => void;
+  onClone?: () => void;
 }
 
 export function MarkdownStudioHeader({
@@ -23,6 +28,9 @@ export function MarkdownStudioHeader({
   saveStatus,
   savedAt,
   showDocs,
+  canShare = false,
+  canEdit = true,
+  isSharedWithMe = false,
   onBackToList,
   onTitleChange,
   onSave,
@@ -30,6 +38,8 @@ export function MarkdownStudioHeader({
   onReset,
   onCopy,
   onDownload,
+  onShare,
+  onClone,
 }: MarkdownStudioHeaderProps) {
   return (
     <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
@@ -61,14 +71,38 @@ export function MarkdownStudioHeader({
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scrollbar-none flex-nowrap py-1 max-w-full xl:shrink-0">
         <SaveStatusIndicator status={saveStatus} savedAt={savedAt} />
 
-        <button
-          type="button"
-          onClick={onSave}
-          className="ui-button px-3 py-1.5 rounded-md border border-primary/40 bg-primary/10 text-primary hover:bg-primary/15 flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
-        >
-          <Save size={14} />
-          <span>저장</span>
-        </button>
+        {canShare && onShare && (
+          <button
+            type="button"
+            onClick={onShare}
+            className="ui-button px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+          >
+            <Share2 size={14} className="text-primary" />
+            <span>공유</span>
+          </button>
+        )}
+
+        {isSharedWithMe && onClone && (
+          <button
+            type="button"
+            onClick={onClone}
+            className="ui-button px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+          >
+            <Copy size={14} className="text-primary" />
+            <span>내 문서로 복사</span>
+          </button>
+        )}
+
+        {canEdit && (
+          <button
+            type="button"
+            onClick={onSave}
+            className="ui-button px-3 py-1.5 rounded-md border border-primary/40 bg-primary/10 text-primary hover:bg-primary/15 flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+          >
+            <Save size={14} />
+            <span>저장</span>
+          </button>
+        )}
 
         <button
           type="button"

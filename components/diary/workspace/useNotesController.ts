@@ -231,6 +231,26 @@ export function useNotesController({
     }
   };
 
+  const handleCloneNote = async (target: NoteItem) => {
+    try {
+      const res = await fetch("/api/notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "clone", sourceId: target._id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.note) {
+        setNotes((prev) => [data.note, ...prev]);
+        setSelectedNote(data.note);
+        toast.success("내 지식노트로 복사했습니다.");
+      } else {
+        toast.error(data.error || "복사에 실패했습니다.");
+      }
+    } catch {
+      toast.error("통신 오류가 발생했습니다.");
+    }
+  };
+
   return {
     notes,
     isLoadingNotes,
@@ -263,6 +283,7 @@ export function useNotesController({
     handleCopyNote,
     handleSaveNote,
     handleDeleteNote,
+    handleCloneNote,
     handleExportDiaryToNote,
   };
 }

@@ -8,6 +8,9 @@ export interface IQuestionRevision {
 }
 
 export interface IQuestion extends Document {
+  scope?: "official" | "personal"; // official: 관리자 공식 기출 / personal: 사용자 개인 제작 문제
+  ownerEmail?: string; // personal 문제 소유자 이메일
+  ownerName?: string; // personal 문제 제작자 표시명
   subject?: string; // 과목명 (문자열 호환)
   subjectId?: mongoose.Types.ObjectId; // 분리된 과목 스키마 참조용 (선택)
   examType: string;
@@ -30,6 +33,9 @@ export interface IQuestion extends Document {
 }
 
 const QuestionSchema: Schema = new Schema({
+  scope: { type: String, enum: ["official", "personal"], default: "official", index: true },
+  ownerEmail: { type: String, required: false, lowercase: true, trim: true, index: true },
+  ownerName: { type: String, required: false },
   subject: { type: String, required: false },
   subjectId: { type: Schema.Types.ObjectId, ref: "Subject", required: false },
   examType: { type: String, required: true },
@@ -96,5 +102,9 @@ const QuestionSchema: Schema = new Schema({
     default: [],
   },
 });
+
+if (mongoose.models.Question && !mongoose.models.Question.schema.path("scope")) {
+  delete (mongoose.models as Record<string, unknown>).Question;
+}
 
 export default mongoose.models.Question || mongoose.model<IQuestion>("Question", QuestionSchema);

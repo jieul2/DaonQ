@@ -3,7 +3,7 @@ import mongoose, { Schema, Document } from "mongoose";
 export interface IDiaryItem {
   title: string;
   content: string;
-  images: string[]; // 👈 여러 개의 Cloudinary 이미지 URL을 담는 배열
+  images: string[];
 }
 
 export interface IDiary extends Document {
@@ -16,7 +16,7 @@ export interface IDiary extends Document {
 const DiaryItemSchema: Schema = new Schema({
   title: { type: String, required: true },
   content: { type: String, required: true },
-  images: { type: [String], default: [] }, // 👈 여러 개의 Cloudinary 이미지 URL을 담는 배열
+  images: { type: [String], default: [] },
 });
 
 const DiarySchema: Schema = new Schema({

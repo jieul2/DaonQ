@@ -25,6 +25,9 @@ export interface QuestionFormModalProps {
   defaultExamType?: string;
   defaultQuestionNumber?: number | string;
   feedbackId?: string | null;
+  apiEndpoint?: string;
+  ownerEmail?: string;
+  showRevisionOptions?: boolean;
   onSuccess?: (savedQuestion: QuestionData) => void;
   onResolveFeedback?: (feedbackId: string, replyMessage?: string) => Promise<void> | void;
 }

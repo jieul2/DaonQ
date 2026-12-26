@@ -408,7 +408,7 @@ export function FinanceView() {
         </>
       )}
 
-      {/* ================= 4. 월간 예산 설정 모달 ================= */}
+      {/* 월간 예산 설정 모달 */}
       {isBudgetModalOpen && (
         <div
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"

@@ -9,11 +9,21 @@ export interface IGroupMember {
 
 export interface ISharedItem {
   id?: string;
-  type: "quiz" | "note" | "calendar" | "canvas";
+  type: "quiz" | "note" | "calendar" | "canvas" | "vocab" | "question_pack";
   title: string;
   link: string;
   sharedBy: string;
+  shareRefId?: string;
   createdAt: Date;
+}
+
+export interface IGroupJoinRequest {
+  email: string;
+  name: string;
+  message?: string;
+  status: "pending" | "approved" | "rejected";
+  requestedAt: Date;
+  reviewedAt?: Date;
 }
 
 export interface IGroup extends Document {
@@ -24,6 +34,7 @@ export interface IGroup extends Document {
   inviteCode: string;
   category: "시험대비" | "자격증" | "코딩/개발" | "자율스터디";
   members: IGroupMember[];
+  joinRequests: IGroupJoinRequest[];
   sharedItems: ISharedItem[];
   channels: string[];
   createdAt: Date;
@@ -61,16 +72,31 @@ const GroupSchema: Schema = new Schema(
         joinedAt: { type: Date, default: Date.now },
       },
     ],
+    joinRequests: [
+      {
+        email: { type: String, required: true, lowercase: true, trim: true },
+        name: { type: String, default: "회원" },
+        message: { type: String, default: "", trim: true },
+        status: {
+          type: String,
+          enum: ["pending", "approved", "rejected"],
+          default: "pending",
+        },
+        requestedAt: { type: Date, default: Date.now },
+        reviewedAt: { type: Date },
+      },
+    ],
     sharedItems: [
       {
         type: {
           type: String,
-          enum: ["quiz", "note", "calendar", "canvas"],
+          enum: ["quiz", "note", "calendar", "canvas", "vocab", "question_pack"],
           required: true,
         },
         title: { type: String, required: true },
         link: { type: String, required: true },
         sharedBy: { type: String, default: "회원" },
+        shareRefId: { type: String },
         createdAt: { type: Date, default: Date.now },
       },
     ],
@@ -83,5 +109,19 @@ const GroupSchema: Schema = new Schema(
     timestamps: true,
   }
 );
+
+if (mongoose.models.Group) {
+  const path = mongoose.models.Group.schema.path("sharedItems.type") as unknown as
+    | { enumValues?: string[] }
+    | undefined;
+  const vals = path?.enumValues || [];
+  if (
+    !vals.includes("vocab") ||
+    !vals.includes("question_pack") ||
+    !mongoose.models.Group.schema.path("joinRequests")
+  ) {
+    delete (mongoose.models as Record<string, unknown>).Group;
+  }
+}
 
 export default mongoose.models.Group || mongoose.model<IGroup>("Group", GroupSchema);

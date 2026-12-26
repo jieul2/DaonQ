@@ -13,7 +13,7 @@ export interface INotification extends Document {
     | "collab_left"
     | "collab_role_changed"
     | "system";
-  moduleType: CollabModuleType;
+  moduleType: CollabModuleType | "questions" | "vocab" | "question_pack" | "markdown" | "note" | "group";
   targetId: string;
   targetTitle: string;
   inviteId?: string;
@@ -46,7 +46,20 @@ const NotificationSchema = new Schema<INotification>(
     },
     moduleType: {
       type: String,
-      enum: ["canvas", "roadmap", "backlog", "mindmap", "erd", "drawing"],
+      enum: [
+        "canvas",
+        "roadmap",
+        "backlog",
+        "mindmap",
+        "erd",
+        "drawing",
+        "questions",
+        "vocab",
+        "question_pack",
+        "markdown",
+        "note",
+        "group",
+      ],
       required: true,
     },
     targetId: { type: String, required: true },
@@ -66,6 +79,18 @@ const NotificationSchema = new Schema<INotification>(
 );
 
 NotificationSchema.index({ recipientEmail: 1, createdAt: -1 });
+
+const existingNotificationModel = mongoose.models.Notification as
+  | (Model<INotification> & { schema: Schema })
+  | undefined;
+if (existingNotificationModel) {
+  const enumVals =
+    (existingNotificationModel.schema.path("moduleType") as unknown as { enumValues?: string[] })
+      ?.enumValues || [];
+  if (!enumVals.includes("vocab") || !enumVals.includes("question_pack") || !enumVals.includes("markdown") || !enumVals.includes("note") || !enumVals.includes("group")) {
+    delete (mongoose.models as Record<string, unknown>).Notification;
+  }
+}
 
 const Notification: Model<INotification> =
   mongoose.models.Notification ||

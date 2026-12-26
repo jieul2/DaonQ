@@ -30,6 +30,7 @@ import {
   Users,
 } from "lucide-react";
 import type { CollectionMetadata } from "./types";
+import { EXTENDED_COLLECTIONS } from "./extendedCollectionMetadata";
 
 export const KNOWN_COLLECTIONS: Record<string, Omit<CollectionMetadata, "name">> = {
   // 1. 학습 & 기출
@@ -415,6 +416,7 @@ export const KNOWN_COLLECTIONS: Record<string, Omit<CollectionMetadata, "name">>
       },
     },
   },
+  ...EXTENDED_COLLECTIONS,
 };
 
 export function getCollectionMetadata(collectionName: string): CollectionMetadata {

@@ -2,33 +2,34 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { useSession } from "next-auth/react";
-import {
-  Users,
-  Plus,
-  KeyRound,
-  Search,
-  Share2,
-} from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Users, Plus, KeyRound, Search, Share2, Clock } from "lucide-react";
 import { toast } from "@/lib/toast";
+import { PageHeader } from "@/components/common/PageHeader";
+import { ApplyJoinModal, CreateGroupModal, JoinByCodeModal } from "./modals/GroupListModals";
 
-interface GroupData {
+interface GroupSummary {
   _id: string;
   name: string;
   description: string;
   category: string;
   ownerEmail: string;
   ownerName: string;
-  inviteCode: string;
-  members: Array<{ email: string; name: string; role: string }>;
-  sharedItems: Array<{ type: string; title: string; link: string; sharedBy: string }>;
+  inviteCode?: string;
+  memberCount?: number;
+  sharedCount?: number;
+  pendingRequestCount?: number;
+  isMember?: boolean;
+  myRequestStatus?: "pending" | "approved" | "rejected" | null;
+  members?: Array<{ email: string; name: string; role: string }>;
+  sharedItems?: Array<{ type: string; title: string; link: string; sharedBy: string }>;
   createdAt: string;
 }
 
 export function GroupListView() {
-  const { data: session } = useSession();
-  const [myGroups, setMyGroups] = useState<GroupData[]>([]);
-  const [publicGroups, setPublicGroups] = useState<GroupData[]>([]);
+  const router = useRouter();
+  const [myGroups, setMyGroups] = useState<GroupSummary[]>([]);
+  const [publicGroups, setPublicGroups] = useState<GroupSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -41,9 +42,13 @@ export function GroupListView() {
   const [isJoinOpen, setIsJoinOpen] = useState(false);
   const [inputInviteCode, setInputInviteCode] = useState("");
 
+  const [applyTarget, setApplyTarget] = useState<GroupSummary | null>(null);
+  const [applyMessage, setApplyMessage] = useState("");
+  const [isApplying, setIsApplying] = useState(false);
+
   const loadGroups = async () => {
     try {
-      const res = await fetch("/api/groups");
+      const res = await fetch("/api/groups", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         setMyGroups(data.myGroups || []);
@@ -60,7 +65,7 @@ export function GroupListView() {
     let ignore = false;
     async function load() {
       try {
-        const res = await fetch("/api/groups");
+        const res = await fetch("/api/groups", { cache: "no-store" });
         if (res.ok && !ignore) {
           const data = await res.json();
           setMyGroups(data.myGroups || []);
@@ -78,7 +83,6 @@ export function GroupListView() {
     };
   }, []);
 
-  // 새 그룹 만들기
   const handleCreateGroup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newGroupName.trim()) {
@@ -102,7 +106,7 @@ export function GroupListView() {
         setIsCreateOpen(false);
         setNewGroupName("");
         setNewGroupDesc("");
-        loadGroups();
+        await loadGroups();
       } else {
         const err = await res.json();
         toast.error(err.error || "그룹 생성에 실패했습니다.");
@@ -112,83 +116,103 @@ export function GroupListView() {
     }
   };
 
-  // 초대 코드로 가입
+  // 초대 코드 입력 시 즉시 그룹 참여
   const handleJoinByCode = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputInviteCode.trim()) {
+    const code = inputInviteCode.trim().toUpperCase();
+    if (!code) {
       toast.error("초대 코드를 입력해주세요.");
       return;
     }
 
-    // 대상 그룹 찾기
-    const targetGroup = [...publicGroups, ...myGroups].find(
-      (g) => g.inviteCode === inputInviteCode.trim().toUpperCase()
-    );
-
-    const targetId = targetGroup ? targetGroup._id : inputInviteCode.trim();
-
     try {
-      const res = await fetch(`/api/groups/${targetId}/join`, {
+      const res = await fetch("/api/groups/join-by-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ inviteCode: inputInviteCode.trim().toUpperCase() }),
+        body: JSON.stringify({ inviteCode: code }),
       });
-
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        toast.success("스터디 그룹에 가입되었습니다!");
+        toast.success(data.message || "스터디 그룹에 참여했습니다!");
         setIsJoinOpen(false);
         setInputInviteCode("");
-        loadGroups();
+        if (data.groupId) {
+          router.push(`/groups/${data.groupId}`);
+        } else {
+          await loadGroups();
+        }
       } else {
-        const err = await res.json();
-        toast.error(err.error || "초대 코드를 확인해주세요.");
+        toast.error(data.error || "초대 코드를 확인해주세요.");
       }
     } catch {
       toast.error("가입 처리 중 오류가 발생했습니다.");
     }
   };
 
-  const filteredMyGroups = myGroups.filter((g) =>
-    g.name.toLowerCase().includes(searchQuery.toLowerCase())
+  // 공개 그룹 가입 신청 (스터디장 승인 대기)
+  const handleApplyJoin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!applyTarget) return;
+    setIsApplying(true);
+    try {
+      const res = await fetch(`/api/groups/${applyTarget._id}/join`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: applyMessage.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        toast.success(data.message || "가입을 신청했습니다. 스터디장 승인 후 참여됩니다.");
+        setApplyTarget(null);
+        setApplyMessage("");
+        await loadGroups();
+      } else {
+        toast.error(data.error || "가입 신청에 실패했습니다.");
+      }
+    } catch {
+      toast.error("네트워크 오류가 발생했습니다.");
+    } finally {
+      setIsApplying(false);
+    }
+  };
+
+  const q = searchQuery.trim().toLowerCase();
+  const filteredMyGroups = myGroups.filter((g) => !q || g.name.toLowerCase().includes(q));
+  const filteredPublicGroups = publicGroups.filter(
+    (g) =>
+      !q ||
+      g.name.toLowerCase().includes(q) ||
+      (g.description || "").toLowerCase().includes(q)
   );
 
   return (
     <div className="w-full space-y-4">
-      {/* ================= 1. 상단 플랫 헤더 ================= */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
-        <div className="min-w-0 flex-1 w-full">
-          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-            <h1 className="ui-page-title text-on-surface break-keep">스터디 그룹 & 협업</h1>
-            <span className="ui-badge px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 flex items-center gap-1 font-semibold shrink-0">
-              <Users size={11} />
-              STUDY GROUP
-            </span>
-          </div>
-          <span className="ui-page-subtitle block mt-0.5 break-keep text-xs sm:text-sm text-on-surface-variant line-clamp-2 md:line-clamp-none">
-            동료 학습자들과 그룹을 맺어 기출 오답노트, 캘린더 스터디 일정, 아이디어 캔버스를 공유하고 전용 채널에서 채팅하세요.
-          </span>
-        </div>
+      <PageHeader
+        title="스터디 그룹"
+        subtitle="초대 코드로 바로 참여하거나 공개 그룹에 가입을 신청해 학습 자료와 채팅을 함께 사용하세요."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => setIsJoinOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface font-medium ui-button transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            >
+              <KeyRound size={13} className="text-primary" />
+              <span>초대코드 입력</span>
+            </button>
 
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scrollbar-none flex-nowrap py-1 max-w-full w-full md:w-auto md:shrink-0">
-          <button
-            onClick={() => setIsJoinOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface font-medium ui-button transition-colors cursor-pointer"
-          >
-            <KeyRound size={13} className="text-primary" />
-            <span>초대코드로 가입</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setIsCreateOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-on-primary font-medium ui-button hover:opacity-90 transition-all cursor-pointer shrink-0 whitespace-nowrap"
+            >
+              <Plus size={13} />
+              <span>그룹 만들기</span>
+            </button>
+          </>
+        }
+      />
 
-          <button
-            onClick={() => setIsCreateOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-on-primary font-medium ui-button hover:opacity-90 transition-all cursor-pointer shadow-xs"
-          >
-            <Plus size={13} />
-            <span>그룹 만들기</span>
-          </button>
-        </div>
-      </div>
-
-      {/* ================= 2. 검색 바 ================= */}
       <div className="relative">
         <Search
           size={14}
@@ -203,16 +227,13 @@ export function GroupListView() {
         />
       </div>
 
-      {/* ================= 3. 내가 참여 중인 그룹 ================= */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="ui-section-title flex items-center gap-2 text-on-surface">
-            <span>참여 중인 스터디 그룹</span>
-            <span className="ui-badge px-1.5 py-0.2 rounded-full bg-surface-container text-primary">
-              {filteredMyGroups.length}
-            </span>
-          </h2>
-        </div>
+        <h2 className="ui-section-title flex items-center gap-2 text-on-surface">
+          <span>참여 중인 스터디 그룹</span>
+          <span className="ui-badge px-1.5 py-0.5 rounded-full bg-surface-container text-primary tabular-nums">
+            {filteredMyGroups.length}
+          </span>
+        </h2>
 
         {isLoading ? (
           <div className="p-8 text-center bg-surface-container-lowest border border-outline-variant rounded-xl">
@@ -223,7 +244,7 @@ export function GroupListView() {
             <Users size={28} className="mx-auto text-on-surface-variant/50" />
             <p className="ui-body text-on-surface">아직 참여 중인 스터디 그룹이 없습니다.</p>
             <p className="ui-caption text-on-surface-variant">
-              새 그룹을 만들거나 팀원의 6자리 초대 코드를 입력하여 가입하세요!
+              새 그룹을 만들거나 초대 코드 입력, 또는 아래 공개 그룹에 가입을 신청해 보세요.
             </p>
           </div>
         ) : (
@@ -232,17 +253,26 @@ export function GroupListView() {
               <Link
                 key={grp._id}
                 href={`/groups/${grp._id}`}
-                className="group p-4 bg-surface-container-lowest hover:bg-surface-container-low border border-outline-variant hover:border-primary/50 rounded-xl transition-all shadow-xs flex flex-col justify-between"
+                className="group p-4 bg-surface-container-lowest hover:bg-surface-container-low border border-outline-variant hover:border-primary/50 rounded-xl transition-colors flex flex-col justify-between"
               >
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="ui-badge px-2 py-0.5 rounded bg-primary/10 text-primary font-bold">
-                      {grp.category}
-                    </span>
-                    <span className="text-[11px] font-mono text-on-surface-variant flex items-center gap-1">
-                      <KeyRound size={10} />
-                      {grp.inviteCode}
-                    </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className="ui-badge px-2 py-0.5 rounded bg-primary/10 text-primary font-semibold">
+                        {grp.category}
+                      </span>
+                      {(grp.pendingRequestCount || 0) > 0 && (
+                        <span className="ui-badge px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400 font-semibold tabular-nums">
+                          대기 {grp.pendingRequestCount}
+                        </span>
+                      )}
+                    </div>
+                    {grp.inviteCode && (
+                      <span className="text-[11px] font-mono text-on-surface-variant flex items-center gap-1">
+                        <KeyRound size={10} />
+                        {grp.inviteCode}
+                      </span>
+                    )}
                   </div>
 
                   <h3 className="ui-card-title text-on-surface group-hover:text-primary transition-colors">
@@ -257,11 +287,11 @@ export function GroupListView() {
                 <div className="pt-3 border-t border-outline-variant mt-3 flex items-center justify-between text-xs text-on-surface-variant">
                   <span className="flex items-center gap-1">
                     <Users size={12} />
-                    {grp.members.length}명 참여중
+                    {grp.memberCount ?? grp.members?.length ?? 0}명
                   </span>
                   <span className="flex items-center gap-1 text-primary font-medium">
                     <Share2 size={12} />
-                    자료 {grp.sharedItems?.length || 0}개 공유됨
+                    자료 {grp.sharedCount ?? grp.sharedItems?.length ?? 0}개
                   </span>
                 </div>
               </Link>
@@ -270,170 +300,103 @@ export function GroupListView() {
         )}
       </div>
 
-      {/* ================= 4. 공개 추천 스터디 그룹 ================= */}
       <div className="space-y-3 pt-3">
-        <h2 className="ui-section-title text-on-surface">추천 스터디 그룹 탐색</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {publicGroups.map((grp) => {
-            const isJoined = grp.members.some((m) => m.email === session?.user?.email);
-            return (
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="ui-section-title text-on-surface">개설된 스터디 그룹</h2>
+          <span className="ui-caption text-on-surface-variant">
+            초대 코드가 없으면 가입 신청 후 스터디장 승인 시 참여됩니다.
+          </span>
+        </div>
+
+        {filteredPublicGroups.length === 0 ? (
+          <div className="p-6 text-center bg-surface-container-lowest border border-outline-variant rounded-xl ui-caption text-on-surface-variant">
+            개설된 스터디 그룹이 없습니다.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {filteredPublicGroups.map((grp) => (
               <div
                 key={grp._id}
                 className="p-4 bg-surface-container-lowest border border-outline-variant rounded-xl flex flex-col justify-between space-y-3"
               >
                 <div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="ui-badge px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-semibold">
                       {grp.category}
                     </span>
-                    <span className="text-[11px] text-on-surface-variant">{grp.ownerName}</span>
+                    <span className="text-[11px] text-on-surface-variant truncate">
+                      {grp.ownerName}
+                    </span>
                   </div>
                   <h4 className="ui-card-title text-on-surface mt-1.5">{grp.name}</h4>
                   <p className="ui-caption text-on-surface-variant mt-1 line-clamp-2">
-                    {grp.description || "다온큐 학습자들의 자유 스터디 모임입니다."}
+                    {grp.description || "스터디 그룹입니다."}
                   </p>
                 </div>
 
                 <div className="flex items-center justify-between pt-2 border-t border-outline-variant">
-                  <span className="text-xs text-on-surface-variant">{grp.members.length}명 참여</span>
-                  {isJoined ? (
+                  <span className="text-xs text-on-surface-variant">
+                    {grp.memberCount ?? grp.members?.length ?? 0}명 참여
+                  </span>
+                  {grp.isMember ? (
                     <Link
                       href={`/groups/${grp._id}`}
                       className="px-2.5 py-1 rounded bg-surface-container text-primary font-semibold text-xs hover:bg-surface-container-high transition-colors"
                     >
-                      입장하기 →
+                      입장하기
                     </Link>
+                  ) : grp.myRequestStatus === "pending" ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-amber-500/12 text-amber-700 dark:text-amber-400 border border-amber-500/25 font-semibold text-xs">
+                      <Clock size={11} />
+                      승인 대기중
+                    </span>
                   ) : (
                     <button
+                      type="button"
                       onClick={() => {
-                        setInputInviteCode(grp.inviteCode);
-                        setIsJoinOpen(true);
+                        setApplyTarget(grp);
+                        setApplyMessage("");
                       }}
-                      className="px-2.5 py-1 rounded bg-primary text-on-primary font-semibold text-xs hover:opacity-90 transition-all cursor-pointer"
+                      className="px-2.5 py-1 rounded bg-primary text-on-primary font-semibold text-xs hover:opacity-90 transition-opacity cursor-pointer"
                     >
-                      가입하기
+                      {grp.myRequestStatus === "rejected" ? "다시 신청" : "가입 신청"}
                     </button>
                   )}
                 </div>
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* ================= 모달: 그룹 생성 ================= */}
-      {isCreateOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-2xl space-y-4">
-            <h3 className="ui-section-title text-on-surface">새 스터디 그룹 만들기</h3>
+      <CreateGroupModal
+        isOpen={isCreateOpen}
+        name={newGroupName}
+        desc={newGroupDesc}
+        category={newGroupCategory}
+        onNameChange={setNewGroupName}
+        onDescChange={setNewGroupDesc}
+        onCategoryChange={setNewGroupCategory}
+        onClose={() => setIsCreateOpen(false)}
+        onSubmit={handleCreateGroup}
+      />
 
-            <form onSubmit={handleCreateGroup} className="space-y-3">
-              <div>
-                <label className="block ui-caption font-semibold text-on-surface mb-1">
-                  그룹 이름 *
-                </label>
-                <input
-                  type="text"
-                  value={newGroupName}
-                  onChange={(e) => setNewGroupName(e.target.value)}
-                  placeholder="예: 2026 정보처리기사 실기 합격반"
-                  className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface outline-hidden focus:border-primary"
-                  required
-                />
-              </div>
+      <JoinByCodeModal
+        isOpen={isJoinOpen}
+        inviteCode={inputInviteCode}
+        onInviteCodeChange={setInputInviteCode}
+        onClose={() => setIsJoinOpen(false)}
+        onSubmit={handleJoinByCode}
+      />
 
-              <div>
-                <label className="block ui-caption font-semibold text-on-surface mb-1">
-                  카테고리
-                </label>
-                <select
-                  value={newGroupCategory}
-                  onChange={(e) => setNewGroupCategory(e.target.value)}
-                  className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface outline-hidden focus:border-primary"
-                >
-                  <option value="시험대비">시험대비</option>
-                  <option value="자격증">자격증</option>
-                  <option value="코딩/개발">코딩/개발</option>
-                  <option value="자율스터디">자율스터디</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block ui-caption font-semibold text-on-surface mb-1">
-                  그룹 소개
-                </label>
-                <textarea
-                  value={newGroupDesc}
-                  onChange={(e) => setNewGroupDesc(e.target.value)}
-                  placeholder="스터디 목표와 운영 방식을 간략히 소개해주세요."
-                  className="w-full px-3 py-2 h-20 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface outline-hidden focus:border-primary resize-none"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsCreateOpen(false)}
-                  className="px-3 py-1.5 rounded-md bg-surface-container text-on-surface-variant hover:bg-surface-container-high ui-button cursor-pointer"
-                >
-                  취소
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 rounded-md bg-primary text-on-primary font-medium ui-button hover:opacity-90 cursor-pointer"
-                >
-                  생성하기
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ================= 모달: 초대 코드로 가입 ================= */}
-      {isJoinOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="w-full max-w-sm bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-2xl space-y-4">
-            <h3 className="ui-section-title text-on-surface flex items-center gap-1.5">
-              <KeyRound size={16} className="text-primary" />
-              초대 코드로 그룹 가입
-            </h3>
-            <p className="ui-caption text-on-surface-variant">
-              스터디장에게 공유받은 6자리 영숫자 초대 코드를 입력하세요.
-            </p>
-
-            <form onSubmit={handleJoinByCode} className="space-y-3">
-              <div>
-                <input
-                  type="text"
-                  maxLength={6}
-                  value={inputInviteCode}
-                  onChange={(e) => setInputInviteCode(e.target.value.toUpperCase())}
-                  placeholder="예: 7G8X2K"
-                  className="w-full px-3 py-2.5 bg-surface-container-low border border-outline-variant rounded-md text-center font-mono font-bold text-sm tracking-widest text-on-surface outline-hidden focus:border-primary uppercase"
-                  required
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setIsJoinOpen(false)}
-                  className="px-3 py-1.5 rounded-md bg-surface-container text-on-surface-variant hover:bg-surface-container-high ui-button cursor-pointer"
-                >
-                  취소
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 rounded-md bg-primary text-on-primary font-medium ui-button hover:opacity-90 cursor-pointer"
-                >
-                  가입 완료
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <ApplyJoinModal
+        groupName={applyTarget?.name || null}
+        message={applyMessage}
+        isApplying={isApplying}
+        onMessageChange={setApplyMessage}
+        onClose={() => setApplyTarget(null)}
+        onSubmit={handleApplyJoin}
+      />
     </div>
   );
 }

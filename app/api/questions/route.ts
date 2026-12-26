@@ -7,6 +7,12 @@ import QuestionAttempt from '@/models/QuestionAttempt';
 import LearningLog from '@/models/LearningLog';
 import CommunityPost from '@/models/CommunityPost';
 import { withAudit } from '@/lib/withAudit';
+import {
+  buildAllowedQuestionsFilter,
+  canUserAccessQuestion,
+  checkIsQuestionAdmin,
+} from '@/lib/questions/access';
+import { buildQuestionPackKey, getSharedAccess } from '@/lib/sharing/access';
 
 function formatDate(d: Date): string {
   const y = d.getFullYear();
@@ -23,64 +29,105 @@ async function handleGet(req: Request) {
 
   const session = await getServerSession(authOptions);
   const userEmail = session?.user?.email;
+  const isAdmin = userEmail ? await checkIsQuestionAdmin(userEmail, session?.user?.role) : false;
 
-  // 특정 ID로 조회를 요청한 경우 단건 반환 (유저별 풀이 이력 매핑)
+  if (!userEmail) {
+    return NextResponse.json({ error: '인증이 필요합니다.' }, { status: 401 });
+  }
+
+  // 특정 ID로 조회를 요청한 경우 단건 반환 (유저별 권한 검사 + 독립 풀이 이력 매핑)
   if (id) {
     const question = await Question.findById(id).lean();
     if (!question) {
       return NextResponse.json({ error: '문제를 찾을 수 없습니다.' }, { status: 404 });
     }
-    if (userEmail) {
-      const userAttempts = await QuestionAttempt.find({ userEmail, questionId: id })
-        .sort({ timestamp: 1 })
-        .select('isCorrect timestamp')
-        .lean();
-      question.history = userAttempts;
-    } else {
-      question.history = [];
+    const allowed = isAdmin || (await canUserAccessQuestion(userEmail, session?.user?.role, question));
+    if (!allowed) {
+      return NextResponse.json({ error: '이 문항에 대한 접근 권한이 없습니다.' }, { status: 403 });
     }
+    const userAttempts = await QuestionAttempt.find({ userEmail, questionId: id })
+      .sort({ timestamp: 1 })
+      .select('isCorrect timestamp')
+      .lean();
+    question.history = userAttempts;
     return NextResponse.json([question], { status: 200 });
   }
 
   const pageParam = searchParams.get('page');
 
-  // 페이지네이션 파라미터가 없으면 수험자 모의고사 등 전체 조회 (유저별 독립 풀이 이력 매핑)
+  // 페이지네이션 파라미터가 없으면 수험자 모의고사 등 전체 조회 (official 또는 personal/shared 분리 조회)
   if (!pageParam) {
-    const questions = await Question.find({}).sort({ subject: 1, examType: 1, questionNumber: 1 }).lean();
+    const source = searchParams.get('source');
+    let queryFilter: Record<string, unknown> = {};
 
-    if (userEmail) {
-      // 로그인 사용자의 문제 풀이 기록만 가져와서 question.history에 매핑
-      const attempts = await QuestionAttempt.find({ userEmail })
-        .sort({ timestamp: 1 })
-        .select('questionId isCorrect timestamp')
-        .lean();
+    if (source === 'personal') {
+      const ownerParam = (searchParams.get('owner') || userEmail).trim().toLowerCase();
+      const subjectParam = (searchParams.get('subject') || '').trim();
+      const examTypeParam = (searchParams.get('examType') || '').trim();
+      const isMine = ownerParam === userEmail.trim().toLowerCase();
 
-      const userHistoryMap = new Map<string, { isCorrect: boolean; timestamp: Date }[]>();
-      attempts.forEach((att) => {
-        const qIdStr = att.questionId.toString();
-        if (!userHistoryMap.has(qIdStr)) {
-          userHistoryMap.set(qIdStr, []);
+      if (!isMine) {
+        if (!subjectParam || subjectParam === 'All' || !examTypeParam || examTypeParam === 'All') {
+          return NextResponse.json([]);
         }
-        userHistoryMap.get(qIdStr)!.push({
-          isCorrect: att.isCorrect,
-          timestamp: att.timestamp,
-        });
-      });
+        const packKey = buildQuestionPackKey(ownerParam, subjectParam, examTypeParam);
+        const access = await getSharedAccess('question_pack', packKey, userEmail);
+        if (!access.canRead) {
+          return NextResponse.json({ error: '공유받은 문제 세트가 아닙니다.' }, { status: 403 });
+        }
+      }
 
-      questions.forEach((q) => {
-        q.history = userHistoryMap.get(q._id.toString()) || [];
-      });
+      queryFilter = {
+        scope: 'personal',
+        ownerEmail: ownerParam,
+        isActive: { $ne: false },
+      };
+      if (subjectParam && subjectParam !== 'All') {
+        queryFilter.subject = subjectParam;
+      }
+      if (examTypeParam && examTypeParam !== 'All') {
+        queryFilter.examType = examTypeParam;
+      }
+    } else if (!isAdmin) {
+      const allowedFilter = await buildAllowedQuestionsFilter(userEmail);
+      if (!allowedFilter) {
+        return NextResponse.json([]);
+      }
+      queryFilter = allowedFilter;
     } else {
-      // 미로그인 게스트인 경우 다른 사람의 풀이 기록이 카운트되지 않도록 빈 배열 처리
-      questions.forEach((q) => {
-        q.history = [];
-      });
+      queryFilter = { scope: { $ne: 'personal' } };
     }
+
+    const questions = await Question.find(queryFilter).sort({ subject: 1, examType: 1, questionNumber: 1 }).lean();
+
+    const attempts = await QuestionAttempt.find({ userEmail })
+      .sort({ timestamp: 1 })
+      .select('questionId isCorrect timestamp')
+      .lean();
+
+    const userHistoryMap = new Map<string, { isCorrect: boolean; timestamp: Date }[]>();
+    attempts.forEach((att) => {
+      const qIdStr = att.questionId.toString();
+      if (!userHistoryMap.has(qIdStr)) {
+        userHistoryMap.set(qIdStr, []);
+      }
+      userHistoryMap.get(qIdStr)!.push({
+        isCorrect: att.isCorrect,
+        timestamp: att.timestamp,
+      });
+    });
+
+    questions.forEach((q) => {
+      q.history = userHistoryMap.get(q._id.toString()) || [];
+    });
 
     return NextResponse.json(questions);
   }
 
-  // 관리자용 서버 사이드 페이지네이션 및 필터링
+  // 관리자용 서버 사이드 페이지네이션 및 필터링 (관리자 전용)
+  if (!isAdmin) {
+    return NextResponse.json({ error: '관리자 권한이 필요합니다.' }, { status: 403 });
+  }
   const page = Math.max(1, parseInt(pageParam, 10) || 1);
   const limit = Math.max(1, parseInt(searchParams.get('limit') || '20', 10));
   const subject = searchParams.get('subject');
@@ -88,7 +135,7 @@ async function handleGet(req: Request) {
   const search = searchParams.get('search')?.trim();
   const sortBy = searchParams.get('sortBy') || 'default';
 
-  const filter: Record<string, unknown> = {};
+  const filter: Record<string, unknown> = { scope: { $ne: 'personal' } };
 
   if (subject && subject !== 'All') {
     filter.subject = subject;
@@ -196,8 +243,16 @@ async function handleGet(req: Request) {
   });
 }
 
-// 2. 새 문제 등록
+// 2. 새 문제 등록 (관리자 전용)
 async function handlePost(req: Request) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.email) {
+    return NextResponse.json({ error: '인증이 필요합니다.' }, { status: 401 });
+  }
+  const isAdmin = await checkIsQuestionAdmin(session.user.email, session.user.role);
+  if (!isAdmin) {
+    return NextResponse.json({ error: '관리자 권한이 필요합니다.' }, { status: 403 });
+  }
   await dbConnect();
   const body = await req.json();
   const newQuestion = await Question.create(body);
@@ -213,13 +268,13 @@ async function handleDelete(req: Request) {
   const deleteSubject = searchParams.get('deleteSubject');
   const deleteExamType = searchParams.get('deleteExamType');
 
+  const session = await getServerSession(authOptions);
+  const userEmail = session?.user?.email;
+  const isAdmin = userEmail ? await checkIsQuestionAdmin(userEmail, session?.user?.role) : false;
+
   // 전체 풀이 기록 초기화 요청 처리
   if (resetAll === 'true') {
-    const session = await getServerSession(authOptions);
-    const userRole = (session?.user as { role?: string })?.role;
-    const userEmail = session?.user?.email;
-
-    if (userRole === 'admin') {
+    if (isAdmin) {
       await Question.updateMany({}, { $set: { history: [] } });
       await QuestionAttempt.deleteMany({});
       return NextResponse.json({ success: true, message: 'All histories reset' }, { status: 200 });
@@ -233,6 +288,13 @@ async function handleDelete(req: Request) {
       return NextResponse.json({ success: true, message: 'My histories reset' }, { status: 200 });
     }
     return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  }
+
+  if (!userEmail) {
+    return NextResponse.json({ error: '인증이 필요합니다.' }, { status: 401 });
+  }
+  if (!isAdmin) {
+    return NextResponse.json({ error: '관리자 권한이 필요합니다.' }, { status: 403 });
   }
 
   // 과목 전체 일괄 삭제
@@ -266,8 +328,16 @@ async function handleDelete(req: Request) {
   return NextResponse.json({ success: true }, { status: 200 });
 }
 
-// 4. 문제 정보 수정 또는 과목/회차 단위 일괄 활성화/비활성화 (단일 및 다중 지원)
+// 4. 문제 정보 수정 또는 과목/회차 단위 일괄 활성화/비활성화 (관리자 전용)
 async function handlePut(req: Request) {
+  const authSession = await getServerSession(authOptions);
+  if (!authSession?.user?.email) {
+    return NextResponse.json({ error: '인증이 필요합니다.' }, { status: 401 });
+  }
+  const isAdmin = await checkIsQuestionAdmin(authSession.user.email, authSession.user.role);
+  if (!isAdmin) {
+    return NextResponse.json({ error: '관리자 권한이 필요합니다.' }, { status: 403 });
+  }
   await dbConnect();
   const body = await req.json();
 
@@ -406,16 +476,28 @@ async function handlePatch(req: Request) {
   await dbConnect();
   const session = await getServerSession(authOptions);
   const userEmail = session?.user?.email;
+  if (!userEmail) {
+    return NextResponse.json({ error: '인증이 필요합니다.' }, { status: 401 });
+  }
   const body = await req.json();
   const { _id, isCorrect, userAnswer = "" } = body;
   
   if (!_id) return NextResponse.json({ success: false, error: 'Question ID is required' }, { status: 400 });
 
+  const questionCheck = await Question.findById(_id).select("subject examType isActive title").lean();
+  if (!questionCheck) {
+    return NextResponse.json({ error: '존재하지 않는 문제입니다.' }, { status: 404 });
+  }
+  const allowed = await canUserAccessQuestion(userEmail, session?.user?.role, questionCheck);
+  if (!allowed) {
+    return NextResponse.json({ error: '이 문항에 대한 접근 권한이 없습니다.' }, { status: 403 });
+  }
+
   const now = new Date();
 
   // 로그인 사용자의 경우 독립 QuestionAttempt 컬렉션 및 러닝 로그 연동
   if (userEmail) {
-    const question = await Question.findById(_id).select("subject examType title").lean();
+    const question = questionCheck;
     if (question) {
       await QuestionAttempt.create({
         userEmail,

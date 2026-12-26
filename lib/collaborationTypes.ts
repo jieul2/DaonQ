@@ -17,7 +17,7 @@ export interface CollabMemberInfo {
 
 export interface CollabInviteInfo {
   _id: string;
-  moduleType: CollabModuleType;
+  moduleType: CollabModuleType | "questions" | "vocab" | "question_pack" | "markdown" | "note" | "group";
   targetId: string;
   targetTitle: string;
   role: CollabRole;
@@ -44,7 +44,7 @@ export interface NotificationItem {
     | "collab_left"
     | "collab_role_changed"
     | "system";
-  moduleType: CollabModuleType;
+  moduleType: CollabModuleType | "questions" | "vocab" | "question_pack" | "markdown" | "note" | "group";
   targetId: string;
   targetTitle: string;
   inviteId?: string;
@@ -69,9 +69,27 @@ export const COLLAB_MODULE_META: Record<
 };
 
 export function getCollabModuleHref(
-  moduleType: CollabModuleType,
+  moduleType: CollabModuleType | "questions" | "vocab" | "question_pack" | "markdown" | "note" | "group",
   targetId: string
 ): string {
+  if (moduleType === "group") {
+    return targetId ? `/groups/${encodeURIComponent(targetId)}` : "/groups";
+  }
+  if (moduleType === "questions") {
+    return targetId === "admin-access" ? "/settings/questions?tab=access" : "/exam/subject";
+  }
+  if (moduleType === "vocab") {
+    return `/vocab?id=${encodeURIComponent(targetId)}`;
+  }
+  if (moduleType === "markdown") {
+    return `/markdown?id=${encodeURIComponent(targetId)}`;
+  }
+  if (moduleType === "note") {
+    return `/diary`;
+  }
+  if (moduleType === "question_pack") {
+    return targetId.startsWith("/") ? targetId : "/exam/my";
+  }
   const base = COLLAB_MODULE_META[moduleType]?.route || "/";
   if (moduleType === "backlog") {
     return `${base}?workspace=${encodeURIComponent(targetId)}`;

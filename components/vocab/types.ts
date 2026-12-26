@@ -19,6 +19,8 @@ export interface VocabSetItem {
   ownerEmail: string;
   isPublished: boolean;
   entries: VocabEntry[];
+  accessRole?: "owner" | "editor" | "viewer" | "global";
+  isSharedWithMe?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }

@@ -16,6 +16,7 @@ import type { QuestionFormState } from "./types";
 interface QuestionOptionalCardsProps {
   formData: QuestionFormState;
   editMode: boolean;
+  showRevisionOptions?: boolean;
   onChange: (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
   ) => void;
@@ -26,6 +27,7 @@ interface QuestionOptionalCardsProps {
 export function QuestionOptionalCards({
   formData,
   editMode,
+  showRevisionOptions = true,
   onChange,
   onPatch,
   onPickImageFile,
@@ -148,7 +150,7 @@ export function QuestionOptionalCards({
         )}
       </div>
 
-      {editMode && (
+      {editMode && showRevisionOptions && (
         <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 overflow-hidden">
           <button
             type="button"

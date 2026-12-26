@@ -87,7 +87,6 @@ export function RoadmapHeader({
             )}
           </div>
           <p className="text-sm text-on-surface-variant font-normal mt-0.5 truncate">
-            {activeProject?.description ? `${activeProject.description} · ` : ""}
             기간: {roadmap.startDate} ~ {roadmap.endDate}
           </p>
         </div>

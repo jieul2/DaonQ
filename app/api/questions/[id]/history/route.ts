@@ -6,6 +6,7 @@ import Question from "@/models/Question";
 import QuestionAttempt from "@/models/QuestionAttempt";
 import LearningLog from "@/models/LearningLog";
 import { withAudit } from "@/lib/withAudit";
+import { canUserAccessQuestion } from "@/lib/questions/access";
 
 function formatDate(d: Date): string {
   const y = d.getFullYear();
@@ -42,10 +43,16 @@ async function handlePost(
 
     await dbConnect();
 
-    // 1. 문제 정보 확인
-    const question = await Question.findById(questionId).select("subject examType title").lean();
+    // 1. 문제 정보 및 접근 권한 확인
+    const question = await Question.findById(questionId)
+      .select("scope ownerEmail subject examType isActive title")
+      .lean();
     if (!question) {
       return NextResponse.json({ error: "존재하지 않는 문제입니다." }, { status: 404 });
+    }
+    const allowed = await canUserAccessQuestion(email, session.user.role, question);
+    if (!allowed) {
+      return NextResponse.json({ error: "이 문항에 대한 접근 권한이 없습니다." }, { status: 403 });
     }
 
     const now = new Date();

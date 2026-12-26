@@ -77,6 +77,13 @@ export function SubjectSelectionHeader({
         )}
 
         <Link
+          href="/exam/my"
+          className="px-3 py-2 rounded-xl border border-primary/40 bg-primary/10 hover:bg-primary/15 text-primary text-xs font-semibold transition-colors shrink-0 whitespace-nowrap"
+        >
+          내 문제 · 공유
+        </Link>
+
+        <Link
           href="/"
           className="px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface text-xs font-semibold transition-colors shrink-0 whitespace-nowrap"
         >

@@ -29,6 +29,15 @@ import {
 import { toast } from "@/lib/toast";
 import { useMounted } from "@/lib/hooks/useMounted";
 
+const EXTRA_MODULE_META: Record<string, { label: string; route: string }> = {
+  questions: { label: "기출문제", route: "/exam/subject" },
+  vocab: { label: "암기장", route: "/vocab" },
+  question_pack: { label: "공유 문제", route: "/exam/my" },
+  markdown: { label: "마크다운", route: "/markdown" },
+  note: { label: "지식노트", route: "/diary" },
+  group: { label: "스터디 그룹", route: "/groups" },
+};
+
 interface NotificationCenterWidgetProps {
   isOpen: boolean;
   onClose: () => void;
@@ -115,7 +124,9 @@ export function NotificationCenterWidget({
       setRejectReason("");
       await onRefresh();
       dispatchNotificationsUpdated();
-      dispatchCollabUpdated(notif.moduleType);
+      if (!(notif.moduleType in EXTRA_MODULE_META)) {
+        dispatchCollabUpdated(notif.moduleType as Parameters<typeof dispatchCollabUpdated>[0]);
+      }
     } catch {
       toast.error("네트워크 오류가 발생했습니다.");
     } finally {
@@ -272,7 +283,9 @@ export function NotificationCenterWidget({
             </div>
           ) : (
             filteredNotifications.map((notif) => {
-              const modMeta = COLLAB_MODULE_META[notif.moduleType];
+              const modMeta =
+                EXTRA_MODULE_META[notif.moduleType] ||
+                COLLAB_MODULE_META[notif.moduleType as keyof typeof COLLAB_MODULE_META];
               const isPendingInvite =
                 notif.type === "collab_invite" && notif.actionStatus === "pending";
               const isBusy = processingId === notif._id;
@@ -457,7 +470,7 @@ export function NotificationCenterWidget({
                           }}
                           className="ml-auto text-[11px] font-semibold text-primary hover:underline flex items-center gap-1 cursor-pointer"
                         >
-                          <span>모듈 열기</span>
+                          <span>{notif.moduleType in EXTRA_MODULE_META ? "바로 이동" : "모듈 열기"}</span>
                           <ArrowRight size={11} />
                         </button>
                       )}

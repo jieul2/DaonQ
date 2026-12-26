@@ -11,11 +11,8 @@ interface CustomScrollAreaProps {
 }
 
 /**
- * 🌟 우리가 직접 제작한 커스텀 오버레이 스크롤바 (CustomScrollArea)
- * 1. 브라우저/OS 기본 스크롤바(화살표, 회색 트랙 등)를 100% 제거하여 레이아웃 너비 잠식(16px 축소) 방지
- * 2. 아이콘 축소 모드(72px)에서도 아이콘이 잘리지 않고 완벽한 중앙 정렬을 유지
- * 3. 마우스 휠, 트랙패드, 스크롤바 썸 드래그 모두 부드럽게 지원 (60FPS)
- * 4. 테마 토큰(var(--outline-variant), var(--primary))과 완벽히 연동되는 미려한 디자인
+ * 커스텀 오버레이 스크롤바 (CustomScrollArea)
+ * 기본 브라우저 스크롤바 너비 잠식을 방지하고 마우스 휠·트랙패드·드래그를 지원합니다.
  */
 export function CustomScrollArea({
   children,
@@ -137,7 +134,7 @@ export function CustomScrollArea({
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      {/* 🌟 크로스 브라우저 기본 스크롤바 100% 강제 소멸 스타일 주입 */}
+      {/* 크로스 브라우저 기본 스크롤바 숨김 스타일 */}
       <style dangerouslySetInnerHTML={{
         __html: `
           [data-custom-scroll-viewport]::-webkit-scrollbar,
@@ -156,7 +153,7 @@ export function CustomScrollArea({
         `
       }} />
 
-      {/* 🌟 실제 스크롤되는 뷰포트 (브라우저 기본 스크롤바는 CSS/인라인으로 100% 숨김) */}
+      {/* 실제 스크롤 뷰포트 */}
       <div
         ref={containerRef}
         data-custom-scroll-viewport
@@ -172,7 +169,7 @@ export function CustomScrollArea({
         {children}
       </div>
 
-      {/* 🌟 우리가 직접 제작한 커스텀 오버레이 스크롤바 트랙 & 썸 */}
+      {/* 커스텀 오버레이 스크롤바 */}
       {canScroll && (
         <div
           ref={trackRef}

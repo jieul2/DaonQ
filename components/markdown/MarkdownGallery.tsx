@@ -10,6 +10,8 @@ import {
   Copy,
   ExternalLink,
   Clock,
+  Share2,
+  Users,
 } from "lucide-react";
 import { stripMarkdown } from "@/lib/markdown";
 import {
@@ -18,6 +20,7 @@ import {
   type ContextMenuSection,
 } from "@/components/common/ContextMenu";
 import { useContextMenu } from "@/lib/hooks/useContextMenu";
+import { PageHeader } from "@/components/common/PageHeader";
 import type { SavedMarkdownDoc } from "./types";
 
 interface MarkdownGalleryProps {
@@ -30,6 +33,7 @@ interface MarkdownGalleryProps {
   onDuplicateDoc: (doc: SavedMarkdownDoc) => void;
   onDeleteDoc: (doc: SavedMarkdownDoc) => void;
   onDownloadDoc: (doc: SavedMarkdownDoc) => void;
+  onShareDoc?: (doc: SavedMarkdownDoc) => void;
   hasLocalDraft?: boolean;
   onImportLocalDraft?: () => void;
 }
@@ -44,6 +48,7 @@ export function MarkdownGallery({
   onDuplicateDoc,
   onDeleteDoc,
   onDownloadDoc,
+  onShareDoc,
   hasLocalDraft,
   onImportLocalDraft,
 }: MarkdownGalleryProps) {
@@ -73,35 +78,31 @@ export function MarkdownGallery({
 
   return (
     <div className="w-full space-y-5 pb-12">
-      {/* 상단 플랫 헤더 */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <h1 className="ui-page-title text-on-surface break-keep">마크다운 스튜디오</h1>
-          <p className="ui-page-subtitle text-xs sm:text-sm text-on-surface-variant break-keep">
-            계정별로 안전하게 저장되는 마크다운 문서를 설계하고, 문법 Docs와 실시간 미리보기로 편집하세요.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0 self-start md:self-auto">
-          {hasLocalDraft && onImportLocalDraft && (
+      <PageHeader
+        title="마크다운 스튜디오"
+        subtitle="계정별로 안전하게 저장되는 마크다운 문서를 설계하고, 문법 Docs와 실시간 미리보기로 편집하세요."
+        actions={
+          <>
+            {hasLocalDraft && onImportLocalDraft && (
+              <button
+                type="button"
+                onClick={onImportLocalDraft}
+                className="ui-button px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface cursor-pointer shrink-0 whitespace-nowrap"
+              >
+                이전 임시 초안 가져오기
+              </button>
+            )}
             <button
               type="button"
-              onClick={onImportLocalDraft}
-              className="ui-button px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface cursor-pointer whitespace-nowrap"
+              onClick={onCreateNew}
+              className="ui-button flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-primary text-on-primary hover:opacity-90 cursor-pointer shrink-0 whitespace-nowrap"
             >
-              이전 임시 초안 가져오기
+              <Plus size={14} />
+              <span>새 문서</span>
             </button>
-          )}
-          <button
-            type="button"
-            onClick={onCreateNew}
-            className="ui-button flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-primary text-on-primary hover:opacity-90 cursor-pointer whitespace-nowrap"
-          >
-            <Plus size={14} />
-            <span>새 문서</span>
-          </button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* 검색 바 */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl p-3">
@@ -163,18 +164,41 @@ export function MarkdownGallery({
                       <h3 className="ui-card-title text-on-surface group-hover:text-primary transition-colors truncate">
                         {doc.title || "제목 없는 문서"}
                       </h3>
+                      {doc.isSharedWithMe && (
+                        <span className="ui-badge inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-primary/10 text-primary shrink-0">
+                          <Users size={10} />
+                          공유받음
+                        </span>
+                      )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDeleteDoc(doc);
-                      }}
-                      className="p-1 rounded text-on-surface-variant hover:text-destructive hover:bg-destructive/10 opacity-70 group-hover:opacity-100 cursor-pointer shrink-0 transition-colors"
-                      title="문서 삭제"
-                    >
-                      <Trash2 size={13} />
-                    </button>
+                    {!doc.isSharedWithMe && (
+                      <div className="flex items-center gap-0.5 shrink-0">
+                        {onShareDoc && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onShareDoc(doc);
+                            }}
+                            className="p-1 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container opacity-70 group-hover:opacity-100 cursor-pointer transition-colors"
+                            title="문서 공유"
+                          >
+                            <Share2 size={13} />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteDoc(doc);
+                          }}
+                          className="p-1 rounded text-on-surface-variant hover:text-destructive hover:bg-destructive/10 opacity-70 group-hover:opacity-100 cursor-pointer transition-colors"
+                          title="문서 삭제"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <p className="ui-caption text-on-surface-variant line-clamp-3 leading-relaxed break-words">

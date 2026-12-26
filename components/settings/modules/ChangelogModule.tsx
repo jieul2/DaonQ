@@ -16,7 +16,7 @@ export function ChangelogModule() {
   const [isLoading, setIsLoading] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState<"ALL" | ChangelogCategory>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
-  const [collapsedVersions, setCollapsedVersions] = useState<Record<string, boolean>>({});
+  const [expandedVersions, setExpandedVersions] = useState<Record<string, boolean>>({});
 
   const fetchChangelog = async (showToast = false) => {
     setIsLoading(true);
@@ -173,9 +173,9 @@ export function ChangelogModule() {
             <ChangelogReleaseCard
               key={release.version}
               release={release}
-              isExpanded={!collapsedVersions[release.version]}
+              isExpanded={Boolean(expandedVersions[release.version])}
               onToggle={() =>
-                setCollapsedVersions((prev) => ({
+                setExpandedVersions((prev) => ({
                   ...prev,
                   [release.version]: !prev[release.version],
                 }))
