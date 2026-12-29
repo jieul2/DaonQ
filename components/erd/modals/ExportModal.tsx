@@ -27,7 +27,7 @@ export function ExportModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl max-w-2xl w-full shadow-2xl p-5 space-y-4 animate-in fade-in-50 zoom-in-95 flex flex-col max-h-[85vh]">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg max-w-2xl w-full shadow-md p-5 space-y-4 animate-in fade-in-50 zoom-in-95 flex flex-col max-h-[85vh]">
         <div className="flex items-center justify-between pb-2 border-b border-outline-variant">
           <div className="flex items-center gap-2">
             <Code2 size={18} className="text-primary" />
@@ -47,7 +47,7 @@ export function ExportModal({
           <button
             type="button"
             onClick={() => onFormatChange("mermaid")}
-            className={`flex-1 py-1 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`flex-1 py-1 px-3 rounded-lg text-xs font-semibold transition-[color,background-color,border-color,opacity,transform] cursor-pointer ${
               format === "mermaid" ? "bg-primary text-on-primary shadow-xs" : "text-on-surface-variant"
             }`}
           >
@@ -56,7 +56,7 @@ export function ExportModal({
           <button
             type="button"
             onClick={() => onFormatChange("sql")}
-            className={`flex-1 py-1 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`flex-1 py-1 px-3 rounded-lg text-xs font-semibold transition-[color,background-color,border-color,opacity,transform] cursor-pointer ${
               format === "sql" ? "bg-primary text-on-primary shadow-xs" : "text-on-surface-variant"
             }`}
           >
@@ -65,7 +65,7 @@ export function ExportModal({
           <button
             type="button"
             onClick={() => onFormatChange("ts")}
-            className={`flex-1 py-1 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`flex-1 py-1 px-3 rounded-lg text-xs font-semibold transition-[color,background-color,border-color,opacity,transform] cursor-pointer ${
               format === "ts" ? "bg-primary text-on-primary shadow-xs" : "text-on-surface-variant"
             }`}
           >
@@ -74,7 +74,7 @@ export function ExportModal({
           <button
             type="button"
             onClick={() => onFormatChange("json")}
-            className={`flex-1 py-1 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`flex-1 py-1 px-3 rounded-lg text-xs font-semibold transition-[color,background-color,border-color,opacity,transform] cursor-pointer ${
               format === "json" ? "bg-primary text-on-primary shadow-xs" : "text-on-surface-variant"
             }`}
           >
@@ -88,7 +88,7 @@ export function ExportModal({
             readOnly
             value={code}
             rows={14}
-            className="w-full h-full p-4 font-mono text-xs text-on-surface bg-transparent focus:outline-none resize-none leading-relaxed"
+            className="w-full h-full p-4 font-mono text-xs text-on-surface bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 resize-none leading-relaxed"
           />
         </div>
 

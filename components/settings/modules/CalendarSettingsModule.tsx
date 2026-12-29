@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Calendar, RefreshCw, CheckCircle2, AlertCircle, ExternalLink, Unlink } from "lucide-react";
+import { RefreshCw, CheckCircle2, AlertCircle, ExternalLink, Unlink } from "lucide-react";
 import { SwitchToggle } from "../common/SwitchToggle";
 import { useSettings } from "../SettingsContext";
 import { toast } from "@/lib/toast";
@@ -133,71 +133,80 @@ export function CalendarSettingsModule() {
   };
 
   return (
-    <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 space-y-3">
-      <div className="flex items-center justify-between border-b border-outline-variant pb-2.5">
-        <div className="flex items-center gap-1.5">
-          <Calendar size={15} className="text-primary" />
-          <h2 className="ui-card-title text-on-surface">Google 캘린더 연동 설정</h2>
-        </div>
-        {!isLoading && (
-          <span className="inline-flex items-center gap-1.5 ui-caption font-medium">
-            {status?.connected ? (
-              <>
-                <CheckCircle2 size={13} className="text-emerald-500" />
-                <span className="text-on-surface">{status.googleEmail || "연결됨"}</span>
-              </>
-            ) : (
-              <>
-                <AlertCircle size={13} className="text-amber-500" />
-                <span>미연동</span>
-              </>
+    <div className="w-full divide-y divide-outline-variant">
+      <section className="pb-6 flex items-start justify-between gap-4">
+        <div className="space-y-0.5 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h2 className="ui-section-title text-on-surface">Google 캘린더 연동</h2>
+            {!isLoading && (
+              <span className="inline-flex items-center gap-1 ui-caption text-on-surface-variant">
+                {status?.connected ? (
+                  <>
+                    <CheckCircle2 size={13} className="text-emerald-500" />
+                    <span className="text-on-surface">{status.googleEmail || "연결됨"}</span>
+                  </>
+                ) : (
+                  <>
+                    <AlertCircle size={13} className="text-amber-500" />
+                    <span>미연동</span>
+                  </>
+                )}
+              </span>
             )}
-          </span>
-        )}
-      </div>
-
-      {!status?.connected ? (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-md bg-surface-container-low border border-outline-variant">
-          <div>
-            <p className="ui-card-title text-on-surface">Google 캘린더 연결</p>
-            <p className="ui-caption text-on-surface-variant font-light">
-              Google 계정을 연결하면 일정을 양방향으로 동기화합니다.
-            </p>
           </div>
+          <p className="ui-caption text-on-surface-variant">
+            Google 계정을 연결하면 일정을 양방향으로 동기화합니다.
+          </p>
+        </div>
+
+        {!status?.connected ? (
           <a
             href="/api/calendar/google/connect?returnTo=/settings/calendar"
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md bg-primary hover:opacity-90 text-on-primary ui-button shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-md bg-primary hover:opacity-90 text-on-primary ui-button shrink-0"
           >
-            <ExternalLink size={14} />
+            <ExternalLink size={13} />
             <span>Google 연결</span>
           </a>
-        </div>
-      ) : (
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between p-2.5 rounded-md bg-surface-container-low border border-outline-variant">
-            <div>
-              <p className="ui-card-title text-on-surface">일정 변경 시 Google 자동 반영</p>
-              <p className="ui-caption text-on-surface-variant font-light">
-                다온큐에서 일정 생성·수정·이동·삭제 시 Google 캘린더에도 즉시 반영합니다.
+        ) : (
+          <button
+            type="button"
+            onClick={handleDisconnect}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-outline-variant text-xs font-medium text-destructive hover:bg-destructive/10 cursor-pointer transition-colors shrink-0"
+          >
+            <Unlink size={13} />
+            <span>연동 해제</span>
+          </button>
+        )}
+      </section>
+
+      {status?.connected && (
+        <>
+          <section className="py-5 flex items-center justify-between gap-4">
+            <div className="space-y-0.5">
+              <p className="ui-card-title text-on-surface">일정 변경 시 자동 반영</p>
+              <p className="ui-caption text-on-surface-variant">
+                다온큐에서 일정을 만들거나 수정·삭제하면 Google 캘린더에도 바로 반영합니다.
               </p>
             </div>
             <SwitchToggle
+              ariaLabel="일정 변경 시 자동 반영"
               checked={status.autoSync}
               onChange={handleToggleAutoSync}
             />
-          </div>
+          </section>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-md bg-surface-container-low border border-outline-variant">
-            <div>
+          <section className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
               <p className="ui-card-title text-on-surface">대상 캘린더</p>
-              <p className="ui-caption text-on-surface-variant font-light">
+              <p className="ui-caption text-on-surface-variant">
                 동기화할 Google 캘린더를 선택합니다.
               </p>
             </div>
             <select
               value={status.calendarId || "primary"}
               onChange={(e) => handleChangeCalendarId(e.target.value)}
-              className="px-2.5 py-1.5 rounded-md bg-surface-container-lowest border border-outline-variant text-xs text-on-surface focus:outline-none focus:border-primary"
+              aria-label="대상 Google 캘린더"
+              className="px-2.5 py-1.5 rounded-md bg-surface-container-lowest border border-outline-variant text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               {(status.calendars || []).length === 0 ? (
                 <option value={status.calendarId || "primary"}>
@@ -211,28 +220,25 @@ export function CalendarSettingsModule() {
                 ))
               )}
             </select>
-          </div>
+          </section>
 
-          <div className="flex items-center justify-between pt-1">
-            <button
-              type="button"
-              onClick={handleDisconnect}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-outline-variant text-xs font-medium text-destructive hover:bg-destructive/10 cursor-pointer transition-colors"
-            >
-              <Unlink size={13} />
-              <span>연동 해제</span>
-            </button>
+          <section className="pt-5 flex items-center justify-between gap-4">
+            <p className="ui-caption text-on-surface-variant tabular-nums">
+              {status.lastSyncedAt
+                ? `최근 동기화: ${new Date(status.lastSyncedAt).toLocaleString("ko-KR")}`
+                : "아직 동기화 기록이 없습니다."}
+            </p>
             <button
               type="button"
               onClick={handleSyncNow}
               disabled={isSyncing}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-primary hover:opacity-90 text-on-primary ui-button cursor-pointer transition-opacity disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-primary hover:opacity-90 text-on-primary ui-button cursor-pointer transition-opacity disabled:opacity-60 shrink-0"
             >
               <RefreshCw size={13} className={isSyncing ? "animate-spin" : ""} />
               <span>{isSyncing ? "동기화 중..." : "지금 동기화"}</span>
             </button>
-          </div>
-        </div>
+          </section>
+        </>
       )}
     </div>
   );

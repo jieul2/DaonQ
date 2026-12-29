@@ -136,7 +136,7 @@ export function FinanceCalendarTab({
   return (
     <div className="space-y-4">
       {/* 캘린더 메인 컨테이너 */}
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 sm:p-5 shadow-xs space-y-3">
         {/* 헤더 */}
         <div className="flex items-center justify-between pb-2 border-b border-outline-variant">
           <div className="flex items-center gap-2">
@@ -179,7 +179,7 @@ export function FinanceCalendarTab({
               <div
                 key={cell.dateKey}
                 onClick={() => setSelectedDate(cell.dateKey)}
-                className={`min-h-[75px] sm:min-h-[90px] p-1.5 rounded-xl border transition-all flex flex-col justify-between cursor-pointer ${
+                className={`min-h-[75px] sm:min-h-[90px] p-1.5 rounded-xl border transition-[color,background-color,border-color,opacity,transform] flex flex-col justify-between cursor-pointer ${
                   isSelected
                     ? "border-primary bg-primary/5 ring-2 ring-primary/30"
                     : cell.isCurrentMonth
@@ -192,7 +192,7 @@ export function FinanceCalendarTab({
                   <span
                     className={`w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center rounded-lg text-xs font-bold leading-none ${
                       cell.isToday
-                        ? "bg-primary text-on-primary font-black shadow-xs"
+                        ? "bg-primary text-on-primary font-bold shadow-xs"
                         : cell.isSunday
                         ? "text-rose-500"
                         : cell.isSaturday
@@ -235,7 +235,7 @@ export function FinanceCalendarTab({
 
       {/* 날짜 선택 시 노출되는 일자별 상세 팝오버 패널 */}
       {selectedDate && (
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-4 sm:p-5 shadow-xs space-y-3 animate-in fade-in zoom-in-95 duration-150">
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 sm:p-5 shadow-xs space-y-3 animate-in fade-in zoom-in-95 duration-150">
           <div className="flex items-center justify-between pb-2 border-b border-outline-variant">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-primary shrink-0" />

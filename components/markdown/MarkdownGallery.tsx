@@ -1,17 +1,16 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Plus,
   Search,
-  FileText,
   Trash2,
   Download,
   Copy,
   ExternalLink,
-  Clock,
   Share2,
   Users,
+  X,
 } from "lucide-react";
 import { stripMarkdown } from "@/lib/markdown";
 import {
@@ -21,6 +20,7 @@ import {
 } from "@/components/common/ContextMenu";
 import { useContextMenu } from "@/lib/hooks/useContextMenu";
 import { PageHeader } from "@/components/common/PageHeader";
+import { Pagination } from "@/components/common/Pagination";
 import type { SavedMarkdownDoc } from "./types";
 
 interface MarkdownGalleryProps {
@@ -38,6 +38,22 @@ interface MarkdownGalleryProps {
   onImportLocalDraft?: () => void;
 }
 
+const PAGE_SIZE = 10;
+
+function DocThumbnail() {
+  return (
+    <div
+      aria-hidden="true"
+      className="w-14 h-11 rounded-md border border-outline-variant bg-surface-container-low p-2 flex flex-col justify-center gap-1 shrink-0"
+    >
+      <div className="h-1 w-6 rounded-full bg-primary/70" />
+      <div className="h-1 w-9 rounded-full bg-outline-variant" />
+      <div className="h-1 w-7 rounded-full bg-outline-variant/80" />
+      <div className="h-1 w-8 rounded-full bg-outline-variant/60" />
+    </div>
+  );
+}
+
 export function MarkdownGallery({
   docs,
   isLoading,
@@ -52,6 +68,7 @@ export function MarkdownGallery({
   hasLocalDraft,
   onImportLocalDraft,
 }: MarkdownGalleryProps) {
+  const [currentPage, setCurrentPage] = useState(1);
   const { menuState, openContextMenu, closeContextMenu } =
     useContextMenu<SavedMarkdownDoc>();
 
@@ -65,37 +82,71 @@ export function MarkdownGallery({
     );
   }, [docs, searchQuery]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredDocs.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const pagedDocs = useMemo(
+    () => filteredDocs.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filteredDocs, safePage]
+  );
+
+  const handleSearch = (value: string) => {
+    onSearchChange(value);
+    setCurrentPage(1);
+  };
+
   const formatDate = (iso?: string) => {
     if (!iso) return "";
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return "";
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(
       d.getDate()
-    ).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(
-      d.getMinutes()
     ).padStart(2, "0")}`;
   };
 
   return (
-    <div className="w-full space-y-5 pb-12">
+    <div className="w-full space-y-4 pb-12">
       <PageHeader
         title="마크다운 스튜디오"
-        subtitle="계정별로 안전하게 저장되는 마크다운 문서를 설계하고, 문법 Docs와 실시간 미리보기로 편집하세요."
+        badge={`${filteredDocs.length}개`}
         actions={
           <>
+            <div className="relative w-44 sm:w-56 shrink-0">
+              <Search
+                size={13}
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => handleSearch(e.target.value)}
+                placeholder="제목·내용 검색"
+                aria-label="문서 제목 또는 내용 검색"
+                className="w-full bg-surface-container-lowest border border-outline-variant rounded-md pl-8 pr-7 py-1.5 text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => handleSearch("")}
+                  aria-label="검색어 지우기"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface cursor-pointer"
+                >
+                  <X size={12} />
+                </button>
+              )}
+            </div>
             {hasLocalDraft && onImportLocalDraft && (
               <button
                 type="button"
                 onClick={onImportLocalDraft}
-                className="ui-button px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface cursor-pointer shrink-0 whitespace-nowrap"
+                className="ui-button px-2.5 py-1.5 rounded-md border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface cursor-pointer shrink-0 whitespace-nowrap"
               >
-                이전 임시 초안 가져오기
+                초안 가져오기
               </button>
             )}
             <button
               type="button"
               onClick={onCreateNew}
-              className="ui-button flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-primary text-on-primary hover:opacity-90 cursor-pointer shrink-0 whitespace-nowrap"
+              className="ui-button inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-on-primary hover:opacity-90 cursor-pointer shrink-0 whitespace-nowrap"
             >
               <Plus size={14} />
               <span>새 문서</span>
@@ -104,122 +155,114 @@ export function MarkdownGallery({
         }
       />
 
-      {/* 검색 바 */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-surface-container-lowest border border-outline-variant rounded-xl p-3">
-        <div className="relative flex-1 max-w-md">
-          <Search
-            size={14}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant"
-          />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="문서 제목 또는 내용 검색..."
-            className="w-full pl-9 pr-3 py-1.5 bg-surface-container-low border border-outline-variant rounded-lg text-xs text-on-surface outline-hidden focus:border-primary"
-          />
-        </div>
-        <span className="ui-caption text-on-surface-variant shrink-0">
-          내 저장 문서 {filteredDocs.length}개
-        </span>
-      </div>
-
-      {/* 문서 카드 그리드 */}
       {isLoading ? (
-        <div className="p-12 text-center bg-surface-container-lowest border border-outline-variant rounded-xl ui-caption text-on-surface-variant">
+        <div className="p-12 text-center bg-surface-container-lowest border border-outline-variant rounded-lg ui-caption text-on-surface-variant">
           문서 목록을 불러오는 중...
         </div>
+      ) : filteredDocs.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-outline-variant bg-surface-container-lowest px-6 py-16 text-center space-y-2">
+          <p className="text-sm font-medium text-on-surface">
+            {searchQuery.trim() ? "검색 결과가 없습니다." : "저장된 문서가 없습니다."}
+          </p>
+          {searchQuery.trim() ? (
+            <button
+              type="button"
+              onClick={() => handleSearch("")}
+              className="ui-button px-3 py-1.5 rounded-md border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low cursor-pointer"
+            >
+              검색 초기화
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onCreateNew}
+              className="ui-button inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-on-primary hover:opacity-90 cursor-pointer"
+            >
+              <Plus size={14} />
+              <span>첫 문서 만들기</span>
+            </button>
+          )}
+        </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {/* 새 문서 점선 카드 */}
-          <button
-            type="button"
-            onClick={onCreateNew}
-            className="min-h-[176px] p-5 rounded-xl border border-dashed border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low hover:border-primary/60 flex flex-col items-center justify-center gap-2 transition-colors cursor-pointer group"
-          >
-            <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center group-hover:bg-primary/10 transition-colors">
-              <Plus size={18} className="text-primary" />
-            </div>
-            <span className="ui-card-title text-on-surface group-hover:text-primary transition-colors">
-              새 마크다운 문서 만들기
-            </span>
-            <span className="ui-caption text-on-surface-variant">
-              문법 Docs · 실시간 미리보기
-            </span>
-          </button>
-
-          {filteredDocs.map((doc) => {
-            const preview = stripMarkdown(doc.content || "").slice(0, 120);
+        <div className="rounded-lg border border-outline-variant bg-surface-container-lowest divide-y divide-outline-variant overflow-hidden">
+          {pagedDocs.map((doc) => {
+            const preview = stripMarkdown(doc.content || "").slice(0, 110);
             return (
               <div
                 key={doc._id}
                 onClick={() => onSelectDoc(doc._id)}
                 onContextMenu={(e) => openContextMenu(e, doc)}
-                className="min-h-[176px] p-4 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low hover:border-primary/50 flex flex-col justify-between gap-3 transition-colors cursor-pointer group"
+                className="group flex items-center gap-3.5 px-4 py-3 hover:bg-surface-container-low transition-colors cursor-pointer"
               >
-                <div className="space-y-2 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <FileText size={14} className="text-primary shrink-0" />
-                      <h3 className="ui-card-title text-on-surface group-hover:text-primary transition-colors truncate">
-                        {doc.title || "제목 없는 문서"}
-                      </h3>
-                      {doc.isSharedWithMe && (
-                        <span className="ui-badge inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-primary/10 text-primary shrink-0">
-                          <Users size={10} />
-                          공유받음
-                        </span>
-                      )}
-                    </div>
-                    {!doc.isSharedWithMe && (
-                      <div className="flex items-center gap-0.5 shrink-0">
-                        {onShareDoc && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onShareDoc(doc);
-                            }}
-                            className="p-1 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container opacity-70 group-hover:opacity-100 cursor-pointer transition-colors"
-                            title="문서 공유"
-                          >
-                            <Share2 size={13} />
-                          </button>
-                        )}
+                <DocThumbnail />
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <h3 className="text-sm font-medium text-on-surface group-hover:text-primary truncate transition-colors">
+                      {doc.title || "제목 없는 문서"}
+                    </h3>
+                    {doc.isSharedWithMe && (
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[11px] shrink-0">
+                        <Users size={10} />
+                        공유받음
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-on-surface-variant truncate mt-0.5">
+                    {preview || "내용 없음"}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <span className="hidden sm:inline text-xs text-on-surface-variant tabular-nums">
+                    {(doc.content || "").length.toLocaleString()}자
+                  </span>
+                  <span className="hidden md:inline text-xs text-on-surface-variant tabular-nums">
+                    {formatDate(doc.updatedAt || doc.createdAt)}
+                  </span>
+                  {!doc.isSharedWithMe && (
+                    <div className="flex items-center gap-0.5">
+                      {onShareDoc && (
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            onDeleteDoc(doc);
+                            onShareDoc(doc);
                           }}
-                          className="p-1 rounded text-on-surface-variant hover:text-destructive hover:bg-destructive/10 opacity-70 group-hover:opacity-100 cursor-pointer transition-colors"
-                          title="문서 삭제"
+                          className="p-1.5 rounded-md text-on-surface-variant hover:text-primary hover:bg-surface-container cursor-pointer transition-colors"
+                          title="문서 공유"
+                          aria-label="문서 공유"
                         >
-                          <Trash2 size={13} />
+                          <Share2 size={14} />
                         </button>
-                      </div>
-                    )}
-                  </div>
-
-                  <p className="ui-caption text-on-surface-variant line-clamp-3 leading-relaxed break-words">
-                    {preview || "내용이 비어 있습니다."}
-                  </p>
-                </div>
-
-                <div className="pt-2.5 border-t border-outline-variant flex items-center justify-between gap-2 text-[11px] text-on-surface-variant">
-                  <span className="inline-flex items-center gap-1 font-mono truncate">
-                    <Clock size={11} />
-                    {formatDate(doc.updatedAt || doc.createdAt)}
-                  </span>
-                  <span className="font-mono tabular-nums shrink-0">
-                    {(doc.content || "").length}자
-                  </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteDoc(doc);
+                        }}
+                        className="p-1.5 rounded-md text-on-surface-variant hover:text-error hover:bg-error/10 cursor-pointer transition-colors"
+                        title="문서 삭제"
+                        aria-label="문서 삭제"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             );
           })}
         </div>
       )}
+
+      <Pagination
+        currentPage={safePage}
+        totalItems={filteredDocs.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setCurrentPage}
+      />
 
       <ContextMenu
         isOpen={Boolean(menuState)}

@@ -1,14 +1,23 @@
 "use client";
 
 import React, { useMemo } from "react";
+import dynamic from "next/dynamic";
 import { useTheme } from "next-themes";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
-import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
-import { atomDark, oneLight } from "react-syntax-highlighter/dist/cjs/styles/prism";
 import { getThemeById } from "@/lib/themes/themeList";
 import { useMounted } from "@/lib/hooks/useMounted";
+
+const MarkdownCodeBlock = dynamic(
+  () => import("./MarkdownCodeBlock").then((mod) => mod.MarkdownCodeBlock),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="font-mono text-xs text-on-surface-variant py-1">코드 불러오는 중...</div>
+    ),
+  }
+);
 
 export interface MarkdownRendererProps {
   /** 렌더링할 마크다운 원문 문자열 */
@@ -68,7 +77,7 @@ function omitExtraProps<T extends { node?: unknown; ref?: unknown }>(
 }
 
 /**
- * 24-테마 시맨틱 토큰과 GFM/개행/코드 하이라이팅을 지원하는 공통 마크다운 렌더러
+ * 라이트/다크 2종 시맨틱 토큰과 GFM/개행/코드 하이라이팅을 지원하는 공통 마크다운 렌더러
  */
 export function MarkdownRenderer({
   content,
@@ -79,25 +88,6 @@ export function MarkdownRenderer({
   const { theme: activeTheme } = useTheme();
   const resolvedThemeId = mounted ? (currentTheme ?? activeTheme ?? "light") : "light";
   const isDark = getThemeById(resolvedThemeId).type === "dark";
-
-  const cleanCodeStyle = useMemo(() => {
-    const baseStyle = isDark ? atomDark : oneLight;
-    const overridden: Record<string, React.CSSProperties> = {};
-    for (const key in baseStyle) {
-      if (Object.prototype.hasOwnProperty.call(baseStyle, key)) {
-        const entry = baseStyle[key];
-        overridden[key] = {
-          ...entry,
-          background: "transparent",
-          backgroundColor: "transparent",
-          ...(entry.fontFamily
-            ? { fontFamily: 'var(--font-mono, "D2Coding", monospace)' }
-            : {}),
-        };
-      }
-    }
-    return overridden;
-  }, [isDark]);
 
   const normalizedContent = useMemo(
     () => normalizeMarkdownContent(content),
@@ -276,27 +266,7 @@ export function MarkdownRenderer({
 
         if (match) {
           return (
-            <SyntaxHighlighter
-              style={cleanCodeStyle}
-              language={match[1]}
-              PreTag="div"
-              customStyle={{
-                background: "transparent",
-                backgroundColor: "transparent",
-                margin: 0,
-                padding: 0,
-                border: "none",
-              }}
-              codeTagProps={{
-                style: {
-                  background: "transparent",
-                  backgroundColor: "transparent",
-                  fontFamily: 'var(--font-mono, "D2Coding", ui-monospace, SFMono-Regular, monospace)',
-                },
-              }}
-            >
-              {strippedText}
-            </SyntaxHighlighter>
+            <MarkdownCodeBlock language={match[1]} code={strippedText} isDark={isDark} />
           );
         }
 
@@ -333,7 +303,7 @@ export function MarkdownRenderer({
       },
       table({ children, className: cls, ...props }) {
         return (
-          <div className="overflow-x-auto my-3 rounded-xl border border-outline-variant shadow-xs">
+          <div className="overflow-x-auto my-3 rounded-lg border border-outline-variant">
             <table
               className={`w-full border-collapse text-xs sm:text-sm ${cls || ""}`}
               {...omitExtraProps(props)}
@@ -397,7 +367,7 @@ export function MarkdownRenderer({
         );
       },
     }),
-    [cleanCodeStyle]
+    [isDark]
   );
 
   return (

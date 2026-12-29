@@ -33,7 +33,7 @@ export function ErdSpecsTab({
   return (
     <div className="space-y-6">
       {/* 시스템 아키텍처 개요 (마크다운) */}
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 shadow-xs space-y-3">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-5 shadow-xs space-y-3">
         <div className="flex items-center justify-between pb-2 border-b border-outline-variant/60">
           <div className="flex items-center gap-2">
             <FileText size={18} className="text-primary" />
@@ -47,12 +47,12 @@ export function ErdSpecsTab({
           onChange={onArchitectureMdChange}
           rows={10}
           minHeightClass="min-h-[260px]"
-          placeholder="시스템 설계 아키텍처, 디렉터리 구성, 기술 스택 등을 마크다운으로 자유롭게 작성하세요..."
+          placeholder="시스템 구조, 폴더 구성, 기술 스택을 마크다운으로 작성하세요."
         />
       </div>
 
       {/* 기능 명세서 (Functional Specs) */}
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 shadow-xs space-y-4">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-5 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-outline-variant/60">
           <div className="flex items-center gap-2">
             <Layers size={18} className="text-primary" />
@@ -89,7 +89,7 @@ export function ErdSpecsTab({
                       type="text"
                       value={item.module}
                       onChange={(e) => onUpdateFunctionalSpec(item.id, { module: e.target.value })}
-                      className="w-full bg-transparent font-semibold text-primary focus:outline-none"
+                      className="w-full bg-transparent font-semibold text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                     />
                   </td>
                   <td className="py-2 px-3 font-medium text-on-surface">
@@ -97,7 +97,7 @@ export function ErdSpecsTab({
                       type="text"
                       value={item.title}
                       onChange={(e) => onUpdateFunctionalSpec(item.id, { title: e.target.value })}
-                      className="w-full bg-transparent font-medium text-on-surface focus:outline-none"
+                      className="w-full bg-transparent font-medium text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                     />
                   </td>
                   <td className="py-2 px-3 text-on-surface-variant">
@@ -105,7 +105,7 @@ export function ErdSpecsTab({
                       type="text"
                       value={item.description}
                       onChange={(e) => onUpdateFunctionalSpec(item.id, { description: e.target.value })}
-                      className="w-full bg-transparent text-on-surface-variant focus:outline-none"
+                      className="w-full bg-transparent text-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                     />
                   </td>
                   <td className="py-2 px-3">
@@ -114,7 +114,7 @@ export function ErdSpecsTab({
                       onChange={(e) =>
                         onUpdateFunctionalSpec(item.id, { priority: e.target.value as FunctionalSpecItem["priority"] })
                       }
-                      className="text-[11px] font-semibold px-2 py-1 rounded bg-surface-container-low border border-outline-variant focus:outline-none"
+                      className="text-[11px] font-semibold px-2 py-1 rounded bg-surface-container-low border border-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                     >
                       <option value="high">상 (High)</option>
                       <option value="medium">중 (Med)</option>
@@ -127,7 +127,7 @@ export function ErdSpecsTab({
                       onChange={(e) =>
                         onUpdateFunctionalSpec(item.id, { status: e.target.value as FunctionalSpecItem["status"] })
                       }
-                      className="text-[11px] font-semibold px-2 py-1 rounded bg-surface-container-low border border-outline-variant focus:outline-none"
+                      className="text-[11px] font-semibold px-2 py-1 rounded bg-surface-container-low border border-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                     >
                       <option value="todo">대기</option>
                       <option value="in_progress">진행중</option>
@@ -139,7 +139,7 @@ export function ErdSpecsTab({
                       type="text"
                       value={item.assignee || ""}
                       onChange={(e) => onUpdateFunctionalSpec(item.id, { assignee: e.target.value })}
-                      className="w-full bg-transparent text-xs font-mono text-on-surface-variant focus:outline-none"
+                      className="w-full bg-transparent text-xs font-mono text-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                       placeholder="담당자"
                     />
                   </td>
@@ -160,7 +160,7 @@ export function ErdSpecsTab({
       </div>
 
       {/* API 엔드포인트 명세서 (API Specs) */}
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 shadow-xs space-y-4">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-5 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-outline-variant/60">
           <div className="flex items-center gap-2">
             <Code2 size={18} className="text-primary" />
@@ -181,7 +181,7 @@ export function ErdSpecsTab({
             <thead>
               <tr className="border-b border-outline-variant text-on-surface-variant font-semibold">
                 <th className="py-2.5 px-3 w-24">메서드</th>
-                <th className="py-2.5 px-3 w-60">경로 (Endpoint)</th>
+                <th className="py-2.5 px-3 w-60">요청 경로</th>
                 <th className="py-2.5 px-3">기능 설명</th>
                 <th className="py-2.5 px-3 w-40">파라미터 / 페이로드</th>
                 <th className="py-2.5 px-3 w-24">인증</th>
@@ -208,7 +208,7 @@ export function ErdSpecsTab({
                         onChange={(e) =>
                           onUpdateApiSpec(item.id, { method: e.target.value as ApiSpecItem["method"] })
                         }
-                        className={`text-[11px] font-bold px-2 py-0.5 rounded border focus:outline-none ${colorClass}`}
+                        className={`text-[11px] font-bold px-2 py-0.5 rounded border focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${colorClass}`}
                       >
                         <option value="GET">GET</option>
                         <option value="POST">POST</option>
@@ -222,7 +222,7 @@ export function ErdSpecsTab({
                         type="text"
                         value={item.endpoint}
                         onChange={(e) => onUpdateApiSpec(item.id, { endpoint: e.target.value })}
-                        className="w-full bg-transparent font-semibold text-on-surface focus:outline-none"
+                        className="w-full bg-transparent font-semibold text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                       />
                     </td>
                     <td className="py-2 px-3 font-sans text-on-surface-variant">
@@ -230,7 +230,7 @@ export function ErdSpecsTab({
                         type="text"
                         value={item.description}
                         onChange={(e) => onUpdateApiSpec(item.id, { description: e.target.value })}
-                        className="w-full bg-transparent text-on-surface-variant font-sans focus:outline-none"
+                        className="w-full bg-transparent text-on-surface-variant font-sans focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                       />
                     </td>
                     <td className="py-2 px-3 text-on-surface-variant text-[11px]">
@@ -238,7 +238,7 @@ export function ErdSpecsTab({
                         type="text"
                         value={item.requestParams || ""}
                         onChange={(e) => onUpdateApiSpec(item.id, { requestParams: e.target.value })}
-                        className="w-full bg-transparent text-on-surface-variant focus:outline-none"
+                        className="w-full bg-transparent text-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                         placeholder="파라미터/바디"
                       />
                     </td>
@@ -248,7 +248,7 @@ export function ErdSpecsTab({
                         onChange={(e) =>
                           onUpdateApiSpec(item.id, { authRequired: e.target.value as ApiSpecItem["authRequired"] })
                         }
-                        className="text-[11px] px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant focus:outline-none"
+                        className="text-[11px] px-2 py-0.5 rounded bg-surface-container-low border border-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                       >
                         <option value="none">Public</option>
                         <option value="user">User</option>
@@ -260,7 +260,7 @@ export function ErdSpecsTab({
                         type="text"
                         value={item.responseStatus}
                         onChange={(e) => onUpdateApiSpec(item.id, { responseStatus: e.target.value })}
-                        className="w-full bg-transparent text-emerald-600 dark:text-emerald-400 font-bold focus:outline-none"
+                        className="w-full bg-transparent text-emerald-600 dark:text-emerald-400 font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                       />
                     </td>
                     <td className="py-2 px-3 text-center">

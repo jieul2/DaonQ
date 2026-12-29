@@ -137,9 +137,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 Admin
               </span>
             </div>
-            <p className="ui-page-subtitle mt-0.5 break-keep text-xs sm:text-sm text-on-surface-variant">
-              다온큐 기출문제 및 출제 관리 워크스페이스
-            </p>
           </div>
 
           <Link

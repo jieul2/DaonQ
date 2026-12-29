@@ -65,7 +65,7 @@ export function AIImportInputSection({
         onChange={(e) => onRawTextChange(e.target.value)}
         placeholder={INPUT_PLACEHOLDER}
         rows={7}
-        className="w-full p-3 bg-surface-container-low border border-outline-variant rounded-xl text-xs font-mono text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary leading-relaxed resize-y"
+        className="w-full p-3 bg-surface-container-low border border-outline-variant rounded-xl text-xs font-mono text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary leading-relaxed resize-y"
       />
 
       <div className="flex justify-end pt-1">
@@ -73,7 +73,7 @@ export function AIImportInputSection({
           type="button"
           onClick={onParse}
           disabled={isAnalyzing || !rawText.trim()}
-          className="px-4 py-2 rounded-xl bg-primary hover:opacity-90 disabled:opacity-40 text-on-primary text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
+          className="px-4 py-2 rounded-xl bg-primary hover:opacity-90 disabled:opacity-40 text-on-primary text-xs font-bold transition-[color,background-color,border-color,opacity,transform] shadow-xs flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
         >
           {isAnalyzing ? (
             <>

@@ -140,7 +140,7 @@ export function ErdContextMenu({
     if (onAutoLayout) {
       canvasActions.push({
         id: "auto-layout",
-        label: "스마트 자동 정렬",
+        label: "자동 정렬",
         icon: <LayoutGrid size={13} className="text-secondary" />,
         onClick: onAutoLayout,
       });

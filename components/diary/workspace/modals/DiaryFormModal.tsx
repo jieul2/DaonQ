@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { Loader2, UploadCloud, X } from "lucide-react";
 import { WEATHER_OPTIONS } from "../constants";
 
@@ -40,42 +40,56 @@ export function DiaryFormModal({
 }: DiaryFormModalProps) {
   const isEdit = mode === "edit";
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
-      <div className="w-full max-w-lg bg-surface-container-lowest border border-outline-variant rounded-lg shadow-sm p-5 sm:p-6 flex flex-col gap-4 text-on-surface">
-        <div className="flex items-center justify-between border-b border-outline-variant pb-2.5">
-          <span className="font-semibold text-base text-on-surface">
-            {isEdit ? "오늘의 일기 수정" : "오늘의 일기 쓰기"}
-          </span>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-xl max-h-[88vh] bg-surface-container-lowest border border-outline-variant rounded-xl shadow-md p-5 flex flex-col gap-4 text-on-surface overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-outline-variant pb-3">
+          <h3 className="text-base font-semibold text-on-surface">
+            {isEdit ? "일기 수정" : "일기 쓰기"}
+          </h3>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-md hover:bg-surface-container text-on-surface-variant cursor-pointer transition-colors"
-            aria-label="모달 닫기"
+            className="p-1 rounded-md hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface cursor-pointer"
+            aria-label="닫기"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={onSubmit} className="flex flex-col gap-3.5 text-xs sm:text-sm">
+        <form onSubmit={onSubmit} className="flex flex-col gap-3.5 text-sm">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-on-surface-variant text-xs">
-              {isEdit ? "날씨:" : "오늘의 날씨:"}
-            </span>
-            <div className="flex items-center gap-1.5">
+            <span className="text-xs font-medium text-on-surface-variant">날씨</span>
+            <div className="flex items-center gap-1">
               {WEATHER_OPTIONS.map((w) => {
                 const Icon = w.icon;
+                const active = weather === w.id;
                 return (
                   <button
                     key={w.id}
                     type="button"
                     onClick={() => onWeatherChange(w.id)}
-                    className={`p-1.5 rounded-md border transition-colors cursor-pointer ${
-                      weather === w.id
-                        ? "border-primary bg-primary/10 text-primary font-semibold shadow-xs"
-                        : "border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface"
-                    }`}
                     title={w.label}
+                    aria-label={w.label}
+                    className={`p-1.5 rounded-md border transition-colors cursor-pointer ${
+                      active
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface-variant"
+                    }`}
                   >
                     <Icon className="w-4 h-4" />
                   </button>
@@ -84,47 +98,51 @@ export function DiaryFormModal({
             </div>
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label className="font-semibold text-on-surface text-xs">
-              일기 제목 {!isEdit && <span className="text-destructive">*</span>}
+          <div>
+            <label
+              htmlFor="diary-title"
+              className="block text-xs font-medium text-on-surface-variant mb-1"
+            >
+              제목
             </label>
             <input
+              id="diary-title"
               type="text"
               required
-              placeholder={isEdit ? undefined : "예: 오늘 하루의 소중한 순간과 생각"}
+              autoFocus
+              placeholder="오늘의 제목"
               value={title}
               onChange={(e) => onTitleChange(e.target.value)}
-              className="bg-surface-container-low p-2 rounded-md border border-outline-variant text-on-surface focus:outline-none focus:border-primary font-medium text-xs sm:text-sm"
+              className="w-full px-3 py-2 bg-surface-container-low rounded-md border border-outline-variant text-sm text-on-surface focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
             />
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label className="font-semibold text-on-surface text-xs">
-              {isEdit ? "일기 내용" : "오늘의 일기 내용"}{" "}
-              {!isEdit && <span className="text-destructive">*</span>}
+          <div>
+            <label
+              htmlFor="diary-content"
+              className="block text-xs font-medium text-on-surface-variant mb-1"
+            >
+              내용
             </label>
             <textarea
+              id="diary-content"
               required
-              rows={4}
-              placeholder={
-                isEdit
-                  ? undefined
-                  : "오늘 하루 있었던 일, 생각과 느낌, 기록하고 싶은 순간을 자유롭게 적어보세요..."
-              }
+              rows={7}
+              placeholder="오늘 있었던 일이나 생각"
               value={content}
               onChange={(e) => onContentChange(e.target.value)}
-              className="bg-surface-container-low p-2 rounded-md border border-outline-variant text-on-surface focus:outline-none focus:border-primary resize-none font-normal leading-relaxed text-xs sm:text-sm"
+              className="w-full px-3 py-2 bg-surface-container-low rounded-md border border-outline-variant text-sm text-on-surface leading-7 focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30 resize-y"
             />
           </div>
 
-          <div className="space-y-2 pt-1 border-t border-outline-variant/60">
+          <div className="space-y-2 pt-2 border-t border-outline-variant">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-on-surface text-xs">
-                {isEdit ? `첨부 사진 (${images.length})` : "사진 첨부"}
+              <span className="text-xs font-medium text-on-surface-variant">
+                사진 {images.length > 0 ? `(${images.length})` : ""}
               </span>
-              <label className="flex items-center gap-1.5 px-2.5 py-1.5 bg-surface-container-low hover:bg-surface-container text-on-surface border border-outline-variant rounded-md text-xs font-medium transition-colors cursor-pointer">
-                <UploadCloud size={13} className="text-primary" />
-                <span>사진 추가 (Cloudinary)</span>
+              <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface rounded-md text-xs font-medium transition-colors cursor-pointer">
+                <UploadCloud size={13} className="text-on-surface-variant" />
+                <span>사진 추가</span>
                 <input
                   type="file"
                   accept="image/*"
@@ -137,13 +155,9 @@ export function DiaryFormModal({
             </div>
 
             {isUploading && (
-              <div className="flex items-center gap-2 p-2 rounded-md bg-primary/10 text-primary text-xs font-medium animate-pulse">
+              <div className="flex items-center gap-2 text-xs text-primary">
                 <Loader2 size={13} className="animate-spin" />
-                <span>
-                  {isEdit
-                    ? "새 사진을 업로드하고 있습니다..."
-                    : "Cloudinary로 사진을 안전하게 업로드하는 중입니다..."}
-                </span>
+                <span>업로드 중...</span>
               </div>
             )}
 
@@ -152,18 +166,14 @@ export function DiaryFormModal({
                 {images.map((imgUrl, idx) => (
                   <div
                     key={`${imgUrl}-${idx}`}
-                    className="relative w-14 h-14 rounded-md overflow-hidden border border-outline-variant bg-surface-container group shadow-2xs"
+                    className="relative w-16 h-16 rounded-md overflow-hidden border border-outline-variant bg-surface-container group"
                   >
-                    <img
-                      src={imgUrl}
-                      alt={isEdit ? "첨부 이미지" : "업로드 이미지"}
-                      className="w-full h-full object-cover"
-                    />
+                    <img src={imgUrl} alt={`첨부 사진 ${idx + 1}`} className="w-full h-full object-cover" />
                     <button
                       type="button"
                       onClick={() => onRemoveImage(idx)}
+                      aria-label="사진 삭제"
                       className="absolute top-1 right-1 bg-black/70 hover:bg-black text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                      title="사진 삭제"
                     >
                       <X size={11} />
                     </button>
@@ -177,22 +187,16 @@ export function DiaryFormModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded-md text-on-surface-variant hover:bg-surface-container font-medium text-xs cursor-pointer"
+              className="ui-button px-3.5 py-2 rounded-md border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface cursor-pointer"
             >
               취소
             </button>
             <button
               type="submit"
               disabled={isSubmitting || isUploading}
-              className="px-4 py-1.5 rounded-md bg-primary text-on-primary font-bold text-xs hover:opacity-90 disabled:opacity-50 shadow-xs cursor-pointer"
+              className="ui-button px-4 py-2 rounded-md bg-primary text-on-primary hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
-              {isEdit
-                ? isSubmitting
-                  ? "수정 중..."
-                  : "수정 완료"
-                : isSubmitting
-                ? "저장 중..."
-                : "등록하기"}
+              {isSubmitting ? "저장 중..." : isEdit ? "수정 완료" : "등록"}
             </button>
           </div>
         </form>

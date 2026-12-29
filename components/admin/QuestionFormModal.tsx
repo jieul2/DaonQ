@@ -394,7 +394,7 @@ function QuestionFormModalContent({
                       onChange={handleChange}
                       rows={4}
                       placeholder="해설 내용을 입력하세요 (마크다운 지원)..."
-                      className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-xs sm:text-sm focus:border-primary focus:outline-none text-on-surface placeholder:text-on-surface-variant/50 leading-relaxed"
+                      className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-xs sm:text-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 text-on-surface placeholder:text-on-surface-variant/50 leading-relaxed"
                     />
                   </div>
 

@@ -38,29 +38,34 @@ export function ChatView() {
     <div className="w-full space-y-4">
       <ChatHeader />
 
-      <ChatMobileChannelBar
-        activeChannel={activeChannel}
-        onSelectChannel={handleSelectChannel}
-      />
-
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 h-[520px] md:h-[580px]">
-        <ChatSidebar
+      <div className="rounded-lg border border-outline-variant bg-surface-container-lowest overflow-hidden flex flex-col h-[calc(100vh-170px)] min-h-[520px]">
+        <ChatMobileChannelBar
           activeChannel={activeChannel}
-          myGroups={myGroups}
           onSelectChannel={handleSelectChannel}
         />
 
-        <ChatMessagePanel
-          activeChannel={activeChannel}
-          messages={uniqueMessages}
-          isLoadingMessages={isLoadingMessages}
-          userEmail={userEmail}
-          inputText={inputText}
-          onInputChange={setInputText}
-          onSend={handleSend}
-          onOpenContextMenu={openContextMenu}
-          onToggleReaction={handleToggleReaction}
-        />
+        <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[224px_1fr] md:divide-x md:divide-outline-variant">
+          <ChatSidebar
+            activeChannel={activeChannel}
+            myGroups={myGroups}
+            onSelectChannel={handleSelectChannel}
+          />
+
+          <ChatMessagePanel
+            activeChannel={activeChannel}
+            messages={uniqueMessages}
+            isLoadingMessages={isLoadingMessages}
+            userEmail={userEmail}
+            isAdmin={isAdmin}
+            inputText={inputText}
+            onInputChange={setInputText}
+            onSend={handleSend}
+            onOpenContextMenu={openContextMenu}
+            onToggleReaction={handleToggleReaction}
+            onCopyContent={handleCopyContent}
+            onDeleteMessage={handleDeleteMessage}
+          />
+        </div>
       </div>
 
       <ChatMessageContextMenu

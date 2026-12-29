@@ -2,57 +2,64 @@
 
 import React, { useMemo } from "react";
 import Link from "next/link";
-import { GraduationCap, ArrowRight } from "lucide-react";
+import { BookOpen, GraduationCap } from "lucide-react";
 import { CalendarEvent, getLocalDateKey, getLocalTimeStr } from "@/components/calendar/calendarTypes";
 import { CustomScrollArea } from "@/components/common/CustomScrollArea";
 
-// 오늘 일정 위젯 (DB 연동)
+// 오늘 일정 위젯
 export function TodayScheduleWidget({ events }: { events: CalendarEvent[] }) {
   if (!events || events.length === 0) {
     return (
-      <div className="h-full flex items-center justify-center ui-empty-state">
-        오늘 일정이 없습니다.
+      <div className="h-full flex flex-col items-center justify-center ui-empty-state gap-2">
+        <span>오늘 등록된 일정이 없습니다.</span>
+        <Link
+          href="/calendar"
+          className="text-xs font-semibold text-primary hover:underline"
+        >
+          일정 추가하기
+        </Link>
       </div>
     );
   }
 
   return (
-    <CustomScrollArea className="h-full flex-1" viewportClassName="space-y-1.5 pr-1.5">
+    <CustomScrollArea className="h-full flex-1" viewportClassName="divide-y divide-outline-variant/50 pr-1.5">
       {events.map((item, idx) => {
         const isAllDay = Boolean(item?.allDay);
         const startKey = getLocalDateKey(item?.startDate);
         const endKey = getLocalDateKey(item?.endDate);
         const startTime = getLocalTimeStr(item?.startDate);
         const endTime = getLocalTimeStr(item?.endDate);
-        const timeStr = isAllDay ? "종일" : startTime || "시간 미정";
+        const timeStr = isAllDay ? "종일" : startTime || "미정";
         const tagStr = isAllDay
           ? startKey && endKey && startKey !== endKey
-            ? `${typeof startKey === "string" ? startKey.slice(5) : ""}~${typeof endKey === "string" ? endKey.slice(5) : ""}`
+            ? `${startKey.slice(5)}~${endKey.slice(5)}`
             : ""
           : endTime
           ? `~${endTime}`
           : "";
 
         return (
-          <div
+          <Link
             key={item?._id || idx}
-            className="flex items-center justify-between py-2 border-b border-outline-variant/40 last:border-b-0 text-xs sm:text-sm"
+            href="/calendar"
+            className="flex items-center justify-between gap-3 py-2.5 hover:bg-surface-container-low/60 -mx-1.5 px-1.5 rounded-md transition-colors text-sm"
           >
-            <div className="flex items-center gap-2 min-w-0 flex-1">
-              <span className="font-mono text-on-surface-variant text-[11px] w-9 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <span className="w-1 h-4 rounded-full bg-primary/80 shrink-0" />
+              <span className="tabular-nums text-on-surface-variant text-xs w-10 shrink-0">
                 {timeStr}
               </span>
-              <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
               <span className="truncate text-on-surface font-medium">
                 {item?.title || "무제 일정"}
               </span>
             </div>
             {tagStr && (
-              <span className="text-[11px] font-mono text-on-surface-variant shrink-0 ml-1.5">
+              <span className="text-[11px] tabular-nums text-on-surface-variant shrink-0">
                 {tagStr}
               </span>
             )}
-          </div>
+          </Link>
         );
       })}
     </CustomScrollArea>
@@ -64,53 +71,52 @@ export function UpcomingScheduleWidget({ events }: { events: CalendarEvent[] }) 
   if (!events || events.length === 0) {
     return (
       <div className="h-full flex items-center justify-center ui-empty-state">
-        다가오는 일정이 없습니다.
+        예정된 일정이 없습니다.
       </div>
     );
   }
 
   return (
-    <CustomScrollArea className="h-full flex-1" viewportClassName="space-y-1.5 pr-1.5">
+    <CustomScrollArea className="h-full flex-1" viewportClassName="divide-y divide-outline-variant/50 pr-1.5">
       {events.map((evt, idx) => {
         const startKey = getLocalDateKey(evt?.startDate);
         return (
-          <div
-            key={idx}
-            className="flex items-center justify-between text-xs sm:text-sm py-2 border-b border-outline-variant/30 last:border-b-0"
+          <Link
+            key={evt._id || idx}
+            href="/calendar"
+            className="flex items-center justify-between gap-2 text-sm py-2 hover:bg-surface-container-low/60 -mx-1.5 px-1.5 rounded-md transition-colors"
           >
-            <div className="flex items-center gap-2 truncate">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
-              <span className="truncate text-on-surface font-medium">
-                {evt?.title || "무제 일정"}
-              </span>
-            </div>
-            {startKey && typeof startKey === "string" && (
-              <span className="text-[11px] font-mono text-on-surface-variant shrink-0">
+            <span className="truncate text-on-surface font-medium">
+              {evt?.title || "무제 일정"}
+            </span>
+            {startKey && (
+              <span className="text-[11px] tabular-nums text-on-surface-variant shrink-0">
                 {startKey.slice(5)}
               </span>
             )}
-          </div>
+          </Link>
         );
       })}
     </CustomScrollArea>
   );
 }
 
-// D-day 위젯 (실제 캘린더 일정 및 시험/프로젝트 D-day 실시간 연동)
+// D-day 위젯 (실제 캘린더 일정 기반)
 export function DdayWidget({ events = [] }: { events?: CalendarEvent[] }) {
   const ddays = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    const list: { title: string; dateStr: string; diffDays: number }[] = [];
+    const list: { id?: string; title: string; dateStr: string; diffDays: number }[] = [];
 
     events.forEach((evt) => {
       const target = new Date(evt.startDate);
       target.setHours(0, 0, 0, 0);
       const diffTime = target.getTime() - today.getTime();
       const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      if (diffDays >= -7) {
+      if (diffDays >= 0) {
         list.push({
+          id: evt._id,
           title: evt.title,
           dateStr: getLocalDateKey(evt.startDate),
           diffDays,
@@ -118,45 +124,44 @@ export function DdayWidget({ events = [] }: { events?: CalendarEvent[] }) {
       }
     });
 
-    if (list.length === 0) {
-      list.push(
-        { title: "2026 정보처리기사 실기시험", dateStr: "2026-11-28", diffDays: 20 },
-        { title: "DaonQ 2.0 정식 릴리즈", dateStr: "2026-11-30", diffDays: 22 }
-      );
-    }
-
-    return list.sort((a, b) => a.diffDays - b.diffDays).slice(0, 20);
+    return list.sort((a, b) => a.diffDays - b.diffDays).slice(0, 12);
   }, [events]);
 
-  return (
-    <CustomScrollArea className="h-full flex-1" viewportClassName="space-y-1.5 pr-1.5">
-      {ddays.map((item, idx) => {
-        const isDDay = item.diffDays === 0;
-        const isPast = item.diffDays < 0;
-        const badgeText = isDDay
-          ? "D-DAY"
-          : isPast
-          ? `D+${Math.abs(item.diffDays)}`
-          : `D-${item.diffDays}`;
-        const badgeColor = isDDay
-          ? "bg-rose-500 text-white font-bold"
-          : isPast
-          ? "bg-surface-container-high text-on-surface-variant font-mono"
-          : "bg-primary text-on-primary font-mono font-bold";
+  if (ddays.length === 0) {
+    return (
+      <div className="h-full flex flex-col items-center justify-center ui-empty-state gap-2">
+        <span>다가오는 일정이 없습니다.</span>
+        <Link href="/calendar" className="text-xs font-semibold text-primary hover:underline">
+          캘린더에 일정 등록
+        </Link>
+      </div>
+    );
+  }
 
+  return (
+    <CustomScrollArea className="h-full flex-1" viewportClassName="divide-y divide-outline-variant/50 pr-1.5">
+      {ddays.map((item, idx) => {
+        const isToday = item.diffDays === 0;
+        const badgeText = isToday ? "D-DAY" : `D-${item.diffDays}`;
         return (
           <div
-            key={idx}
-            className="flex items-center justify-between py-2 border-b border-outline-variant/40 last:border-b-0 text-xs sm:text-sm"
+            key={item.id || idx}
+            className="flex items-center justify-between gap-2 py-2 text-sm"
           >
-            <div className="flex items-center gap-2 min-w-0 flex-1">
-              <span className={`px-2 py-0.5 rounded-lg text-xs leading-none shrink-0 ${badgeColor}`}>
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <span
+                className={`px-1.5 py-0.5 rounded-sm text-[11px] font-semibold tabular-nums shrink-0 ${
+                  isToday
+                    ? "bg-error-container text-error"
+                    : "bg-primary-container text-on-primary-container"
+                }`}
+              >
                 {badgeText}
               </span>
-              <span className="truncate text-on-surface font-semibold">{item.title}</span>
+              <span className="truncate text-on-surface font-medium">{item.title}</span>
             </div>
-            <span className="text-[11px] font-mono text-on-surface-variant shrink-0 ml-1.5">
-              {typeof item.dateStr === "string" ? item.dateStr.slice(5) : ""}
+            <span className="text-[11px] tabular-nums text-on-surface-variant shrink-0">
+              {item.dateStr.slice(5)}
             </span>
           </div>
         );
@@ -165,38 +170,39 @@ export function DdayWidget({ events = [] }: { events?: CalendarEvent[] }) {
   );
 }
 
-// 퀵 기출문제 풀이 위젯
+// 빠른 학습 이동 위젯
 export function QuickExamWidget() {
   return (
-    <div className="h-full flex flex-col justify-between py-1">
-      <div>
-        <div className="font-bold text-sm text-on-surface">정보처리기사 실전 모의고사</div>
-        <p className="text-xs text-on-surface-variant mt-1 font-light">
-          최근 자주 틀린 오답 노트와 핵심 기출을 바로 풀어보세요.
-        </p>
-      </div>
+    <div className="h-full flex flex-col justify-between gap-3">
+      <p className="text-xs text-on-surface-variant leading-relaxed">
+        허용된 과목·회차 기출문제나 개인 단어장 학습으로 바로 이동합니다.
+      </p>
 
-      <div className="grid grid-cols-2 gap-2 my-2 text-center">
-        <div className="bg-surface-container-low border border-outline-variant/60 rounded-xl p-2.5">
-          <div className="text-[11px] text-on-surface-variant font-medium">실전 대비</div>
-          <div className="text-sm font-bold text-primary font-mono mt-0.5">기출 100제</div>
-        </div>
-        <div className="bg-surface-container-low border border-outline-variant/60 rounded-xl p-2.5">
-          <div className="text-[11px] text-on-surface-variant font-medium">목표 합격선</div>
-          <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400 font-mono mt-0.5">
-            80점 이상
-          </div>
+      <div className="space-y-2">
+        <Link
+          href="/exam/subject"
+          className="w-full py-2.5 px-3 bg-primary text-on-primary font-semibold rounded-md text-xs flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity"
+        >
+          <GraduationCap size={14} />
+          <span>기출문제 풀기</span>
+        </Link>
+
+        <div className="grid grid-cols-2 gap-2">
+          <Link
+            href="/exam/my"
+            className="py-2 px-2.5 rounded-md border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-xs font-medium text-on-surface text-center transition-colors"
+          >
+            내 문제 · 공유
+          </Link>
+          <Link
+            href="/vocab"
+            className="py-2 px-2.5 rounded-md border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-xs font-medium text-on-surface inline-flex items-center justify-center gap-1 transition-colors"
+          >
+            <BookOpen size={12} className="text-on-surface-variant" />
+            <span>암기장</span>
+          </Link>
         </div>
       </div>
-
-      <Link
-        href="/exam/subject"
-        className="w-full py-2 bg-primary text-on-primary font-bold rounded-lg text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:opacity-90 shadow-xs transition-opacity"
-      >
-        <GraduationCap size={15} />
-        <span>바로 문제 풀기</span>
-        <ArrowRight size={13} />
-      </Link>
     </div>
   );
 }

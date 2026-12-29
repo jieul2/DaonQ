@@ -8,7 +8,8 @@ import {
   TransactionType,
 } from "./types";
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from "./defaultCategories";
-import { Camera, Plus, Receipt, Search, Tag } from "lucide-react";
+import { Camera, Plus, Receipt, Search, X } from "lucide-react";
+import { Pagination } from "@/components/common/Pagination";
 import { FinanceTransactionRow } from "./FinanceTransactionRow";
 import { FinanceReceiptZoomModal } from "./modals/FinanceReceiptZoomModal";
 import { FinanceOcrModal, type OcrReceiptType } from "./modals/FinanceOcrModal";
@@ -52,6 +53,8 @@ export function FinanceTransactionsTab({
   const [typeFilter, setTypeFilter] = useState<"all" | TransactionType>("all");
   const [recurringFilter, setRecurringFilter] = useState<"all" | "fixed" | "variable">("all");
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 20;
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<FinanceTransaction | null>(null);
@@ -67,9 +70,7 @@ export function FinanceTransactionsTab({
   const allTags = useMemo(() => {
     const tagSet = new Set<string>();
     transactions.forEach((tx) => {
-      if (Array.isArray(tx.tags)) {
-        tx.tags.forEach((t: string) => tagSet.add(t));
-      }
+      if (Array.isArray(tx.tags)) tx.tags.forEach((t: string) => tagSet.add(t));
     });
     return Array.from(tagSet);
   }, [transactions]);
@@ -80,8 +81,9 @@ export function FinanceTransactionsTab({
   const filteredTransactions = useMemo(() => {
     return transactions.filter((tx) => {
       if (typeFilter !== "all" && tx.type !== typeFilter) return false;
-      if (recurringFilter === "fixed" && !tx.isFixed) return false;
-      if (recurringFilter === "variable" && tx.isFixed) return false;
+      const isFixed = Boolean(tx.isFixed || tx.isRecurring);
+      if (recurringFilter === "fixed" && !isFixed) return false;
+      if (recurringFilter === "variable" && isFixed) return false;
       if (selectedTag && (!Array.isArray(tx.tags) || !tx.tags.includes(selectedTag))) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -95,12 +97,18 @@ export function FinanceTransactionsTab({
     });
   }, [transactions, typeFilter, recurringFilter, selectedTag, searchQuery]);
 
+  const safePage = Math.min(page, Math.max(1, Math.ceil(filteredTransactions.length / PAGE_SIZE)));
+  const pagedTransactions = filteredTransactions.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE
+  );
+
   const handleOpenAdd = () => {
     setEditingTx(null);
     setForm({
       ...createInitialForm(monthKey),
       date: new Date().toISOString().slice(0, 10),
-      tags: ["식비"],
+      tags: [],
     });
     setIsModalOpen(true);
   };
@@ -113,7 +121,7 @@ export function FinanceTransactionsTab({
       amount: String(tx.amount),
       category: tx.category,
       date: tx.date.slice(0, 10),
-      isFixed: Boolean(tx.isFixed),
+      isFixed: Boolean(tx.isFixed || tx.isRecurring),
       paymentMethod: tx.paymentMethod || "신용카드",
       tags: Array.isArray(tx.tags) ? tx.tags : [],
       tagInput: "",
@@ -124,10 +132,9 @@ export function FinanceTransactionsTab({
   };
 
   const handleAddTag = () => {
-    const trimmed = form.tagInput.trim().replace(/^#/, "");
-    if (trimmed && !form.tags.includes(trimmed)) {
-      patchForm({ tags: [...form.tags, trimmed], tagInput: "" });
-    }
+    const clean = form.tagInput.trim().replace(/^#/, "");
+    if (!clean || form.tags.includes(clean)) return;
+    patchForm({ tags: [...form.tags, clean], tagInput: "" });
   };
 
   const handleRemoveTag = (tag: string) => {
@@ -137,8 +144,8 @@ export function FinanceTransactionsTab({
   const handleSubmitForm = async (e: React.FormEvent) => {
     e.preventDefault();
     const amountNum = Number(form.amount);
-    if (!form.title.trim() || isNaN(amountNum) || amountNum <= 0) {
-      toast.error("올바른 내용과 금액을 입력해주세요.");
+    if (!form.title.trim() || Number.isNaN(amountNum) || amountNum <= 0) {
+      toast.error("내역 이름과 올바른 금액을 입력해 주세요.");
       return;
     }
 
@@ -149,17 +156,20 @@ export function FinanceTransactionsTab({
       category: form.category,
       date: form.date,
       isFixed: form.isFixed,
+      isRecurring: form.isFixed,
       paymentMethod: form.paymentMethod,
       tags: form.tags,
       memo: form.memo.trim(),
-      receiptImage: form.receiptUrl,
+      receiptImage: form.receiptUrl || undefined,
       scope,
     };
 
     if (editingTx?._id) {
       await onUpdateTransaction(editingTx._id, payload);
+      toast.success("내역을 수정했습니다.");
     } else {
       await onAddTransaction(payload);
+      toast.success("내역을 추가했습니다.");
     }
     setIsModalOpen(false);
   };
@@ -172,25 +182,16 @@ export function FinanceTransactionsTab({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ receiptType }),
       });
-      if (res.ok) {
-        const result = await res.json();
-        const ocr = result.ocrResult || result.extracted || result.data || result;
-        if (!ocr) {
-          toast.error("영수증 분석 결과를 불러오지 못했습니다.");
-          return;
-        }
 
-        const merchantName = ocr.merchant || ocr.name || "영수증 지출";
-        const totalAmountNum = Number(ocr.totalAmount ?? ocr.amount ?? 0);
+      if (res.ok) {
+        const ocr = await res.json();
+        const merchantName = ocr.merchant || "영수증 결제";
+        const totalAmountNum = Number(ocr.totalAmount) || 0;
         const parsedDate = ocr.date || new Date().toISOString().slice(0, 10);
         const parsedCategory = ocr.category || "식비";
-        const parsedTags = Array.isArray(ocr.tags) && ocr.tags.length > 0 ? ocr.tags : ["영수증인식"];
-
+        const parsedTags = Array.isArray(ocr.tags) ? ocr.tags : [];
         const itemsList = Array.isArray(ocr.items)
-          ? (ocr.items as Array<string | { name?: string; item?: string }>)
-              .map((it) => (typeof it === "string" ? it : it.name || it.item || String(it)))
-              .filter(Boolean)
-              .join(", ")
+          ? ocr.items.map((it: { name: string }) => it.name).join(", ")
           : "";
 
         setEditingTx(null);
@@ -204,7 +205,7 @@ export function FinanceTransactionsTab({
           paymentMethod: ocr.paymentMethod || "카드",
           tags: parsedTags,
           tagInput: "",
-          memo: itemsList ? `[OCR 분석] 품목: ${itemsList}` : `[OCR 분석] ${merchantName}`,
+          memo: itemsList ? `[OCR] 품목: ${itemsList}` : `[OCR] ${merchantName}`,
           receiptUrl:
             ocr.imageUrl ||
             (receiptType === "cafe"
@@ -213,13 +214,13 @@ export function FinanceTransactionsTab({
         });
         setIsOcrModalOpen(false);
         setIsModalOpen(true);
-        toast.success(`'${merchantName}' 영수증 분석 완료: ₩${totalAmountNum.toLocaleString()}`);
+        toast.success(`'${merchantName}' 분석 완료: ₩${totalAmountNum.toLocaleString()}`);
       } else {
         const errData = await res.json().catch(() => ({}));
-        toast.error(errData.error || "영수증 OCR 분석에 실패했습니다.");
+        toast.error(errData.error || "영수증 분석에 실패했습니다.");
       }
     } catch {
-      toast.error("OCR 영수증 분석 중 오류가 발생했습니다.");
+      toast.error("영수증 분석 중 오류가 발생했습니다.");
     } finally {
       setIsOcrProcessing(false);
     }
@@ -227,160 +228,153 @@ export function FinanceTransactionsTab({
 
   return (
     <div className="space-y-4">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-3">
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-          <div className="relative flex-1">
+      {/* 오픈 검색·필터 툴바 */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+          <div className="relative w-full sm:w-64">
             <Search
-              size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant/70"
+              size={14}
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant/70"
             />
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="내역, 카테고리, 메모, #태그 검색..."
-              className="w-full pl-9 pr-3 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-xs sm:text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-hidden focus:border-primary"
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setPage(1);
+              }}
+              placeholder="항목, 분류, 메모, 태그 검색"
+              className="w-full pl-8 pr-3 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-md text-xs sm:text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             />
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 overflow-x-auto no-scrollbar scrollbar-none flex-nowrap py-0.5">
-            <button
-              type="button"
-              onClick={() => setIsOcrModalOpen(true)}
-              className="ui-button flex items-center gap-1.5 px-3 py-2 rounded-lg bg-surface-container-low text-on-surface border border-outline-variant hover:bg-surface-container transition-colors text-xs cursor-pointer shrink-0 whitespace-nowrap"
-              title="영수증 사진을 분석하여 자동 입력합니다"
-            >
-              <Camera size={14} className="shrink-0 text-primary" />
-              <span>영수증 OCR 인식</span>
-            </button>
+          <select
+            value={typeFilter}
+            onChange={(e) => {
+              setTypeFilter(e.target.value as "all" | TransactionType);
+              setPage(1);
+            }}
+            aria-label="거래 유형 필터"
+            className="px-2.5 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
+          >
+            <option value="all">전체 유형</option>
+            <option value="expense">지출</option>
+            <option value="income">수입</option>
+            <option value="transfer">이체</option>
+          </select>
 
+          <select
+            value={recurringFilter}
+            onChange={(e) => {
+              setRecurringFilter(e.target.value as "all" | "fixed" | "variable");
+              setPage(1);
+            }}
+            aria-label="고정 여부 필터"
+            className="px-2.5 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
+          >
+            <option value="all">고정·변동 전체</option>
+            <option value="fixed">고정비</option>
+            <option value="variable">변동비</option>
+          </select>
+
+          {selectedTag && (
             <button
               type="button"
-              onClick={handleOpenAdd}
-              className="ui-button flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary text-xs hover:opacity-90 transition-opacity cursor-pointer shrink-0 whitespace-nowrap"
+              onClick={() => setSelectedTag(null)}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-primary-container text-on-primary-container text-xs font-medium cursor-pointer"
             >
-              <Plus size={15} className="shrink-0" />
-              <span>내역 추가</span>
+              <span>#{selectedTag}</span>
+              <X size={12} />
             </button>
-          </div>
+          )}
         </div>
 
-        <div className="flex items-center gap-2 pt-2 border-t border-outline-variant/50 text-xs overflow-x-auto no-scrollbar scrollbar-none flex-nowrap sm:flex-wrap py-1 max-w-full">
-          <div className="flex items-center gap-1 bg-surface-container-low p-1 rounded-lg border border-outline-variant/60 shrink-0">
-            {(
-              [
-                { id: "all", label: "전체", active: "bg-surface-container-lowest text-on-surface" },
-                { id: "expense", label: "지출만", active: "bg-rose-500 text-white" },
-                { id: "income", label: "수입만", active: "bg-emerald-500 text-white" },
-                { id: "transfer", label: "이체", active: "bg-sky-500 text-white" },
-              ] as const
-            ).map((btn) => (
-              <button
-                key={btn.id}
-                type="button"
-                onClick={() => setTypeFilter(btn.id)}
-                className={`px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
-                  typeFilter === btn.id
-                    ? btn.active
-                    : "text-on-surface-variant hover:text-on-surface"
-                }`}
-              >
-                {btn.label}
-              </button>
-            ))}
-          </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsOcrModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors text-xs font-medium cursor-pointer whitespace-nowrap"
+          >
+            <Camera size={13} className="text-on-surface-variant" />
+            <span>영수증 스캔</span>
+          </button>
 
-          <div className="flex items-center gap-1 bg-surface-container-low p-1 rounded-lg border border-outline-variant/60 shrink-0">
-            {(
-              [
-                { id: "all", label: "모든 지출" },
-                { id: "fixed", label: "정기 고정비" },
-                { id: "variable", label: "변동 지출" },
-              ] as const
-            ).map((btn) => (
-              <button
-                key={btn.id}
-                type="button"
-                onClick={() => setRecurringFilter(btn.id)}
-                className={`px-2 py-1 rounded-md font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
-                  recurringFilter === btn.id
-                    ? "bg-primary text-on-primary"
-                    : "text-on-surface-variant hover:text-on-surface"
-                }`}
-              >
-                {btn.label}
-              </button>
-            ))}
-          </div>
-
-          {allTags.length > 0 && (
-            <div className="flex items-center gap-1 overflow-x-auto py-0.5 max-w-full">
-              <span className="text-[11px] text-on-surface-variant flex items-center gap-1 shrink-0">
-                <Tag size={11} /> 태그:
-              </span>
-              {selectedTag && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedTag(null)}
-                  className="px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-500 font-semibold hover:bg-rose-500/20 text-[11px] shrink-0 cursor-pointer"
-                >
-                  초기화
-                </button>
-              )}
-              {allTags.slice(0, 8).map((tg) => (
-                <button
-                  key={tg}
-                  type="button"
-                  onClick={() => setSelectedTag(selectedTag === tg ? null : tg)}
-                  className={`px-2 py-0.5 rounded-md text-[11px] font-mono shrink-0 cursor-pointer transition-colors ${
-                    selectedTag === tg
-                      ? "bg-primary text-on-primary font-semibold"
-                      : "bg-surface-container text-on-surface-variant hover:bg-surface-container-high"
-                  }`}
-                >
-                  #{tg}
-                </button>
-              ))}
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={handleOpenAdd}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-on-primary text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap"
+          >
+            <Plus size={14} />
+            <span>내역 추가</span>
+          </button>
         </div>
       </div>
 
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-5 space-y-3">
-        <div className="flex items-center justify-between pb-2 border-b border-outline-variant/40">
-          <div className="flex items-center gap-2">
-            <h3 className="ui-section-title text-on-surface">{monthKey} 가계 내역</h3>
-            <span className="ui-caption text-on-surface-variant font-mono">
-              {filteredTransactions.length}건
-            </span>
-          </div>
-          <span className="text-xs text-on-surface-variant">최신 등록순</span>
+      {/* 태그 빠른 필터 */}
+      {allTags.length > 0 && (
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          {allTags.slice(0, 10).map((tg) => (
+            <button
+              key={tg}
+              type="button"
+              onClick={() => setSelectedTag(selectedTag === tg ? null : tg)}
+              className={`px-2 py-0.5 rounded-sm text-[11px] shrink-0 cursor-pointer transition-colors border ${
+                selectedTag === tg
+                  ? "bg-primary-container text-on-primary-container border-primary/30 font-medium"
+                  : "bg-transparent text-on-surface-variant border-outline-variant hover:bg-surface-container-low"
+              }`}
+            >
+              #{tg}
+            </button>
+          ))}
         </div>
+      )}
 
+      {/* 은행 내역형 단일 테이블 */}
+      <div className="border border-outline-variant rounded-lg bg-surface-container-lowest overflow-x-auto">
         {filteredTransactions.length === 0 ? (
-          <div className="py-16 text-center space-y-2">
-            <Receipt className="w-10 h-10 text-on-surface-variant/40 mx-auto" />
-            <p className="ui-card-title text-sm text-on-surface-variant">
-              등록된 가계 내역이 없습니다.
+          <div className="py-16 px-4 text-center space-y-2">
+            <Receipt className="w-7 h-7 text-on-surface-variant/40 mx-auto" />
+            <p className="text-sm font-medium text-on-surface">
+              {monthKey} 거래 내역이 없습니다
             </p>
-            <p className="ui-caption text-xs text-on-surface-variant/70">
-              상단의 [내역 추가] 또는 [영수증 OCR 인식] 버튼을 눌러 기록을 추가해보세요.
+            <p className="text-xs text-on-surface-variant">
+              내역 추가 또는 영수증 스캔으로 거래를 등록하세요.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-outline-variant/30">
-            {filteredTransactions.map((tx) => (
-              <FinanceTransactionRow
-                key={tx._id}
-                tx={tx}
-                onZoomReceipt={(url) => setZoomReceiptUrl(url || null)}
-                onEdit={handleOpenEdit}
-                onDelete={onDeleteTransaction}
-              />
-            ))}
-          </div>
+          <table className="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-outline-variant bg-surface-container-low/50 text-xs text-on-surface-variant font-medium">
+                <th className="py-2.5 px-3 w-24">날짜</th>
+                <th className="py-2.5 px-3">항목</th>
+                <th className="py-2.5 px-3 w-28 hidden sm:table-cell">분류</th>
+                <th className="py-2.5 px-3 w-24 hidden md:table-cell">결제</th>
+                <th className="py-2.5 px-3 w-32 text-right">금액</th>
+                <th className="py-2.5 px-3 w-20 text-right">작업</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-outline-variant/60">
+              {pagedTransactions.map((tx) => (
+                <FinanceTransactionRow
+                  key={tx._id}
+                  tx={tx}
+                  onZoomReceipt={(url) => setZoomReceiptUrl(url || null)}
+                  onEdit={handleOpenEdit}
+                  onDelete={onDeleteTransaction}
+                />
+              ))}
+            </tbody>
+          </table>
         )}
       </div>
+
+      <Pagination
+        currentPage={safePage}
+        totalItems={filteredTransactions.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+      />
 
       <FinanceReceiptZoomModal
         receiptUrl={zoomReceiptUrl}

@@ -56,7 +56,7 @@ export function QuestionBasicFields({
             value={formData.subject}
             onChange={onChange}
             placeholder="예: 컴퓨터구조, 소프트웨어공학"
-            className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-xs sm:text-sm focus:border-primary focus:outline-none text-on-surface placeholder:text-on-surface-variant/50"
+            className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-xs sm:text-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 text-on-surface placeholder:text-on-surface-variant/50"
           />
         </div>
         <div>
@@ -70,7 +70,7 @@ export function QuestionBasicFields({
             value={formData.examType}
             onChange={onChange}
             placeholder="예: [기출문제] 2026년 1회"
-            className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-xs sm:text-sm focus:border-primary focus:outline-none text-on-surface placeholder:text-on-surface-variant/50"
+            className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-xs sm:text-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 text-on-surface placeholder:text-on-surface-variant/50"
           />
         </div>
       </div>
@@ -86,7 +86,7 @@ export function QuestionBasicFields({
           value={formData.questionNumber}
           onChange={onChange}
           placeholder="1"
-          className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-xs sm:text-sm focus:border-primary focus:outline-none text-on-surface"
+          className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-xs sm:text-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 text-on-surface"
         />
       </div>
 
@@ -101,7 +101,7 @@ export function QuestionBasicFields({
           onChange={onChange}
           rows={3}
           placeholder="문제 지문을 입력하세요 (마크다운 지원)..."
-          className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-xs sm:text-sm focus:border-primary focus:outline-none text-on-surface placeholder:text-on-surface-variant/50 leading-relaxed"
+          className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-xs sm:text-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 text-on-surface placeholder:text-on-surface-variant/50 leading-relaxed"
         />
       </div>
     </>

@@ -76,7 +76,7 @@ export function MindmapHeader({
             </span>
           </div>
           <p className="ui-page-subtitle break-keep text-xs sm:text-sm text-on-surface-variant line-clamp-2 md:line-clamp-none">
-            노드를 자유롭게 드래그하고, <strong>우클릭</strong>으로 가지 추가/수정/삭제/색상을 변경하세요.
+            노드를 드래그해 이동하고 <strong>우클릭</strong>으로 가지 추가·수정·삭제·색상을 변경합니다.
           </p>
         </div>
       </div>
@@ -121,7 +121,7 @@ export function MindmapHeader({
           <button
             type="button"
             onClick={onSelectMode}
-            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-[color,background-color,border-color,opacity,transform] cursor-pointer shrink-0 whitespace-nowrap ${
               !isHandActive
                 ? "bg-primary text-on-primary font-bold"
                 : "text-on-surface-variant hover:text-on-surface"
@@ -134,7 +134,7 @@ export function MindmapHeader({
           <button
             type="button"
             onClick={onToggleHandMode}
-            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-[color,background-color,border-color,opacity,transform] cursor-pointer shrink-0 whitespace-nowrap ${
               isHandActive
                 ? "bg-primary text-on-primary font-bold"
                 : "text-on-surface-variant hover:text-on-surface"
@@ -149,7 +149,7 @@ export function MindmapHeader({
         <button
           type="button"
           onClick={onAutoLayout}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container border border-outline-variant hover:bg-surface-container-high text-on-surface text-xs font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container border border-outline-variant hover:bg-surface-container-high text-on-surface text-xs font-semibold transition-[color,background-color,border-color,opacity,transform] cursor-pointer shrink-0 whitespace-nowrap"
           title="마인드맵 가지를 트리 계층 구조로 자동 정렬"
         >
           <LayoutGrid size={14} className="text-secondary" />
@@ -159,7 +159,7 @@ export function MindmapHeader({
         <button
           type="button"
           onClick={onAddRootNode}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container border border-outline-variant hover:border-primary text-on-surface text-xs font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container border border-outline-variant hover:border-primary text-on-surface text-xs font-semibold transition-[color,background-color,border-color,opacity,transform] cursor-pointer shrink-0 whitespace-nowrap"
         >
           <Plus size={14} className="text-primary" />
           <span>새 노드</span>
@@ -168,7 +168,7 @@ export function MindmapHeader({
         <button
           type="button"
           onClick={onOpenShareModal}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/30 hover:bg-primary/20 text-primary text-xs font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/30 hover:bg-primary/20 text-primary text-xs font-bold transition-[color,background-color,border-color,opacity,transform] cursor-pointer shrink-0 whitespace-nowrap"
           title="회원 이메일을 입력하여 이 마인드맵 협업 공유"
         >
           <Share2 size={14} />

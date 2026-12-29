@@ -287,7 +287,7 @@ export function DashboardView() {
         onMoveWidgetInAll={handleMoveWidgetInAll}
       />
 
-      {/* 반응형 Flat 3열 그리드 (모바일 1열, 태블릿 2열, PC 최대 3열) */}
+      {/* 정렬이 깨지지 않는 균형 3열 그리드 (사용자 커스텀 위젯 순서와 호환) */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
         {visibleWidgets.map((widget, widgetIdx) => {
           const isDragging = draggingWidgetId === widget.id;
@@ -321,11 +321,10 @@ export function DashboardView() {
         })}
       </div>
 
-      {/* 하단 안내 문구 */}
-      <div className="text-xs sm:text-sm text-on-surface-variant font-light pt-2">
-        ※ 위젯 상단 헤더를 드래그하거나 화살표(▲/▼)·우클릭 메뉴로 순서를 바꾸고, &quot;위젯&quot;
-        버튼이나 x 로 추가·제거하세요. 본문 내용은 자유롭게 선택 및 복사할 수 있습니다.
-      </div>
+      {/* 하단 간결 안내 */}
+      <p className="text-[11px] text-on-surface-variant pt-1">
+        위젯 제목 영역을 드래그하거나 우클릭 메뉴로 순서를 바꿀 수 있습니다.
+      </p>
 
       {/* 대시보드 위젯 & 항목 우클릭 컨텍스트 메뉴 */}
       <ContextMenu

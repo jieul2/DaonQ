@@ -4,7 +4,6 @@
 import React from "react";
 import {
   BookCopy,
-  Calendar,
   ChevronDown,
   ChevronUp,
   Edit3,
@@ -49,127 +48,71 @@ export function DiaryCard({
   const primaryItem = itemsList[0];
   const totalImageCount = itemsList.reduce((acc, it) => acc + (it.images?.length || 0), 0);
 
-  if (!isExpanded) {
-    return (
-      <div
-        onClick={() => onToggleExpand(diary._id)}
-        onContextMenu={(e) => onContextMenu(e, { kind: "diary", diary, expanded: false })}
-        className="h-[156px] p-3 rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col justify-between hover:border-primary/50 transition-colors cursor-pointer group shadow-2xs"
-        title="클릭하여 일기 상세 내용 열기"
-      >
-        <div className="flex items-center justify-between border-b border-outline-variant/60 pb-2 gap-1.5">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <Calendar className="w-3.5 h-3.5 text-primary shrink-0" />
-            <span className="font-semibold text-xs text-on-surface truncate">{dateFormatted}</span>
-            {isToday && (
-              <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20 shrink-0">
-                오늘
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1 shrink-0">
-            <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container text-[11px] font-medium text-on-surface-variant border border-outline-variant">
-              <WeatherIcon className="w-3 h-3 text-primary" />
-              <span>{weatherObj?.label || "맑음"}</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex-1 my-1.5 overflow-hidden">
-          <h4 className="font-semibold text-xs sm:text-sm text-on-surface truncate group-hover:text-primary transition-colors">
-            {primaryItem.title}
-          </h4>
-          <p className="text-[11px] text-on-surface-variant font-light line-clamp-2 leading-relaxed mt-1">
-            {primaryItem.content || "기록된 회고 내용이 없습니다."}
-          </p>
-        </div>
-
-        <div className="flex items-center justify-between pt-2 border-t border-outline-variant/60 text-xs text-on-surface-variant">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {totalImageCount > 0 && (
-              <span className="flex items-center gap-1 text-[10px] bg-surface-container border border-outline-variant px-1.5 py-0.5 rounded font-medium text-on-surface-variant">
-                <ImageIcon size={11} className="text-primary" />
-                <span>사진 {totalImageCount}장</span>
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onExportToNote(diary);
-              }}
-              className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container hover:bg-primary/10 text-on-surface-variant hover:text-primary text-[10px] font-medium border border-outline-variant hover:border-primary/30 transition-colors cursor-pointer"
-              title="이 일기를 지식노트로 복사/내보내기"
-            >
-              <BookCopy size={10} />
-              <span>노트로 복사</span>
-            </button>
-            {isToday && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onEdit(diary);
-                }}
-                className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface text-[10px] font-medium border border-outline-variant transition-colors cursor-pointer"
-                title="오늘 일기 수정"
-              >
-                <Edit3 size={10} />
-                <span>수정</span>
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-0.5 text-[11px] text-primary font-medium group-hover:underline">
-            <span>열기</span>
-            <ChevronDown size={13} />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div
-      onContextMenu={(e) => onContextMenu(e, { kind: "diary", diary, expanded: true })}
-      className="min-h-[156px] p-3.5 sm:p-4 rounded-lg bg-surface-container-lowest border border-primary/50 ring-1 ring-primary/20 flex flex-col justify-between transition-all gap-3 shadow-sm"
+    <article
+      onContextMenu={(e) => onContextMenu(e, { kind: "diary", diary, expanded: isExpanded })}
+      className="py-3.5 group"
     >
-      <div className="flex items-center justify-between border-b border-outline-variant/60 pb-2.5 gap-2 flex-wrap">
-        <div className="flex items-center gap-1.5">
-          <Calendar className="w-3.5 h-3.5 text-primary" />
-          <span className="font-semibold text-xs sm:text-sm text-on-surface">{dateFormatted}</span>
+      {/* 행 전체 클릭 시 펼치기 / 접기 토글 (접힌 상태에서는 제목만 노출) */}
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => onToggleExpand(diary._id)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onToggleExpand(diary._id);
+          }
+        }}
+        className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer rounded-md px-2 py-1 -mx-2 hover:bg-surface-container-low/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      >
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <time className="text-xs text-on-surface-variant tabular-nums shrink-0 w-[132px]">
+            {dateFormatted}
+          </time>
+          <span className="text-sm font-semibold text-on-surface truncate group-hover:text-primary transition-colors">
+            {primaryItem.title}
+          </span>
           {isToday && (
-            <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20">
+            <span className="px-1.5 py-0.5 rounded-sm text-[11px] font-medium bg-primary-container text-on-primary-container shrink-0">
               오늘
+            </span>
+          )}
+          {totalImageCount > 0 && (
+            <span className="inline-flex items-center gap-1 text-[11px] text-on-surface-variant tabular-nums shrink-0">
+              <ImageIcon size={12} />
+              {totalImageCount}
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div
+          className="flex items-center gap-1.5 shrink-0"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span className="inline-flex items-center gap-1 text-xs text-on-surface-variant pr-1">
+            <WeatherIcon className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{weatherObj?.label || "맑음"}</span>
+          </span>
+
           <button
             type="button"
             onClick={() => onExportToNote(diary)}
-            className="flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container hover:bg-primary/10 text-on-surface-variant hover:text-primary text-[11px] font-medium border border-outline-variant hover:border-primary/30 transition-colors cursor-pointer"
-            title="이 일기를 지식노트로 복사/내보내기"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors cursor-pointer"
+            title="지식노트로 복사"
           >
-            <BookCopy size={11} />
-            <span>지식노트로 내보내기</span>
+            <BookCopy size={12} />
+            <span>노트 복사</span>
           </button>
-
-          <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container text-[11px] font-medium text-on-surface-variant border border-outline-variant">
-            <WeatherIcon className="w-3 h-3 text-primary" />
-            <span>{weatherObj?.label || "맑음"}</span>
-          </div>
 
           {isToday && (
             <button
               type="button"
               onClick={() => onEdit(diary)}
-              className="flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface text-[11px] font-medium border border-outline-variant transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
               title="오늘 일기 수정"
             >
-              <Edit3 size={11} />
+              <Edit3 size={12} />
               <span>수정</span>
             </button>
           )}
@@ -177,65 +120,60 @@ export function DiaryCard({
           <button
             type="button"
             onClick={() => onToggleExpand(diary._id)}
-            className="flex items-center gap-0.5 px-2 py-0.5 rounded bg-surface-container-low hover:bg-surface-container text-on-surface-variant text-[11px] font-medium border border-outline-variant transition-colors cursor-pointer"
-            title="카드 접기"
+            aria-label={isExpanded ? "접기" : "펼치기"}
+            className="p-1 rounded-md text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors cursor-pointer"
           >
-            <ChevronUp size={12} />
-            <span>접기</span>
+            {isExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
           </button>
         </div>
       </div>
 
-      <div className="space-y-3">
-        {itemsList.map((item, idx) => (
-          <div key={item._id || idx} className="flex flex-col gap-1.5">
-            <h4 className="font-semibold text-sm sm:text-base text-on-surface leading-snug">
-              {item.title}
-            </h4>
-            <p className="text-xs sm:text-sm text-on-surface-variant font-light whitespace-pre-wrap leading-relaxed">
-              {item.content}
-            </p>
+      {/* 펼쳤을 때만 본문·사진 표시 */}
+      {isExpanded && (
+        <div
+          onClick={() => onToggleExpand(diary._id)}
+          className="mt-3 pt-3 pl-2 sm:pl-[142px] pr-2 border-t border-outline-variant/50 space-y-5 cursor-pointer"
+          title="클릭하여 접기"
+        >
+          {itemsList.map((item, idx) => (
+            <div key={item._id || idx} className="space-y-2">
+              {idx > 0 && (
+                <h3 className="text-sm font-bold text-on-surface leading-snug">
+                  {item.title}
+                </h3>
+              )}
+              <p className="text-sm text-on-surface/90 whitespace-pre-wrap leading-7 max-w-3xl">
+                {item.content}
+              </p>
 
-            {item.images && item.images.length > 0 && (
-              <div className="pt-2">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant mb-1.5">
-                  <ImageIcon size={13} className="text-primary" />
-                  <span>첨부된 사진 ({item.images.length}장)</span>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {item.images && item.images.length > 0 && (
+                <div
+                  className="pt-1 grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-w-3xl"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   {item.images.map((imgUrl, imgIdx) => (
-                    <div
+                    <button
+                      type="button"
                       key={`${imgUrl}-${imgIdx}`}
                       onClick={() => onViewImage(imgUrl)}
-                      className="relative aspect-video rounded-md overflow-hidden border border-outline-variant bg-surface-container-low cursor-pointer group shadow-2xs hover:border-primary transition-all"
+                      className="relative aspect-video rounded-md overflow-hidden border border-outline-variant bg-surface-container-low cursor-pointer group/img hover:border-primary/60 transition-colors"
                     >
                       <img
                         src={imgUrl}
                         alt={`첨부 사진 ${imgIdx + 1}`}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        className="w-full h-full object-cover"
                       />
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                      <span className="absolute inset-0 bg-black/35 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center text-white">
                         <Maximize2 size={15} />
-                      </div>
-                    </div>
+                      </span>
+                    </button>
                   ))}
                 </div>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-
-      <div className="flex items-center justify-end pt-2 border-t border-outline-variant/60">
-        <button
-          type="button"
-          onClick={() => onToggleExpand(diary._id)}
-          className="flex items-center gap-1 text-[11px] text-on-surface-variant hover:text-on-surface font-medium cursor-pointer"
-        >
-          <span>접기</span>
-          <ChevronUp size={13} />
-        </button>
-      </div>
-    </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </article>
   );
 }

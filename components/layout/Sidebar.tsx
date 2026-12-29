@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useTheme } from "next-themes";
@@ -136,11 +137,13 @@ export function Sidebar({
                 className="flex items-center justify-center group"
                 title="다온큐 홈으로 이동"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src="/favicon.ico"
                   alt="다온큐 로고"
-                  className="w-9 h-9 object-contain rounded-xl shrink-0 group-hover:scale-105 transition-transform"
+                  width={36}
+                  height={36}
+                  unoptimized
+                  className="w-9 h-9 object-contain rounded-lg shrink-0 group-hover:scale-105 transition-transform"
                 />
               </Link>
             </div>
@@ -152,11 +155,13 @@ export function Sidebar({
                 className="flex items-center gap-2.5 min-w-0 flex-1 group"
                 title="다온큐 홈으로 이동"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src="/favicon.ico"
                   alt="다온큐 로고"
-                  className="w-9 h-9 object-contain rounded-xl shrink-0 group-hover:scale-105 transition-transform"
+                  width={36}
+                  height={36}
+                  unoptimized
+                  className="w-9 h-9 object-contain rounded-lg shrink-0 group-hover:scale-105 transition-transform"
                 />
 
                 <div data-sidebar-full-only="true" className="flex flex-col min-w-0 overflow-hidden">
@@ -232,7 +237,7 @@ export function Sidebar({
                 placeholder="메뉴 검색..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-surface-container-low pl-8 pr-3 py-2 rounded-lg text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary transition-colors border border-transparent"
+                className="w-full bg-surface-container-low pl-8 pr-3 py-2 rounded-lg text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary transition-colors border border-transparent"
               />
             </div>
           )}

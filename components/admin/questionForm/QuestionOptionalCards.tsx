@@ -65,7 +65,7 @@ export function QuestionOptionalCards({
               onChange={onChange}
               rows={4}
               placeholder="소스코드 또는 알고리즘 입력 (```java, ```css 마크다운 지원)..."
-              className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-xs sm:text-sm focus:border-primary focus:outline-none text-on-surface placeholder:text-on-surface-variant/50 font-mono"
+              className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-xs sm:text-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 text-on-surface placeholder:text-on-surface-variant/50 font-mono"
             />
           </div>
         )}
@@ -193,7 +193,7 @@ export function QuestionOptionalCards({
                   value={formData.revisionSummary}
                   onChange={onChange}
                   placeholder="예: 보기 2번 오탈자 수정 및 정답 정정"
-                  className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-xs sm:text-sm focus:border-primary focus:outline-none text-on-surface placeholder:text-on-surface-variant/50"
+                  className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-xs sm:text-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 text-on-surface placeholder:text-on-surface-variant/50"
                 />
               </div>
 
@@ -207,7 +207,7 @@ export function QuestionOptionalCards({
                   onChange={onChange}
                   rows={2}
                   placeholder="예: 기존 보기에 모호한 표현이 있어 실제 기출문제 기준으로 명확하게 수정했습니다."
-                  className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-xs sm:text-sm focus:border-primary focus:outline-none text-on-surface placeholder:text-on-surface-variant/50 leading-relaxed"
+                  className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 text-xs sm:text-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 text-on-surface placeholder:text-on-surface-variant/50 leading-relaxed"
                 />
               </div>
 

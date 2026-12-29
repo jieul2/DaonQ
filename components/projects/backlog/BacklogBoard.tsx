@@ -14,14 +14,13 @@ interface BacklogBoardProps {
   draggingItem: BacklogItem | null;
   dragOverCol: BacklogItem["status"] | null;
   dragOverTargetIndex: number | null;
-  expandedCardIds: Set<string>;
   onColDragOver: (e: React.DragEvent, colId: BacklogItem["status"], fallbackIndex: number) => void;
   onCardDragOver: (e: React.DragEvent, colId: BacklogItem["status"], index: number) => void;
   onDragStart: (e: React.DragEvent, id: string) => void;
   onDragEnd: () => void;
   onDrop: (e: React.DragEvent, targetCol: BacklogItem["status"]) => void;
-  onToggleExpand: (id: string) => void;
   onOpenCreateModal: (colId: BacklogItem["status"]) => void;
+  onViewClick: (item: BacklogItem) => void;
   onShareClick: (id: string) => void;
   onEditClick: (item: BacklogItem) => void;
   onDeleteClick: (id: string) => void;
@@ -37,14 +36,13 @@ export function BacklogBoard({
   draggingItem,
   dragOverCol,
   dragOverTargetIndex,
-  expandedCardIds,
   onColDragOver,
   onCardDragOver,
   onDragStart,
   onDragEnd,
   onDrop,
-  onToggleExpand,
   onOpenCreateModal,
+  onViewClick,
   onShareClick,
   onEditClick,
   onDeleteClick,
@@ -53,7 +51,7 @@ export function BacklogBoard({
   onOpenContextMenu,
 }: BacklogBoardProps) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 items-start">
       {columns.map((col) => {
         const colItems = kanbanBacklogs.filter((b) => b.status === col.id);
         const isOver = dragOverCol === col.id;
@@ -67,56 +65,46 @@ export function BacklogBoard({
             onContextMenu={(e) =>
               onOpenContextMenu(e, { kind: "column", col, count: colItems.length })
             }
-            className={`flex flex-col bg-surface-container-lowest border rounded-lg p-3 transition-colors min-h-[560px] ${
+            className={`flex flex-col bg-surface-container-lowest border rounded-lg p-2.5 transition-colors min-h-[480px] ${
               isOver
-                ? "border-on-surface-variant/45 bg-surface-container-low/50"
+                ? "border-primary/60 bg-primary/[0.02]"
                 : "border-outline-variant"
             }`}
           >
-            <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-outline-variant">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-primary" />
-                <div>
-                  <h3 className="font-semibold text-sm text-on-surface leading-tight">
-                    {col.label}
-                  </h3>
-                  <p className="text-xs text-on-surface-variant font-light leading-tight">
-                    {col.subLabel}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1">
-                <span className="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant text-xs font-mono font-medium">
+            <div className="flex items-center justify-between px-1 pb-2 mb-2 border-b border-outline-variant">
+              <div className="flex items-center gap-2 min-w-0">
+                <h3 className="text-sm font-semibold text-on-surface truncate">
+                  {col.label}
+                </h3>
+                <span className="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant text-[11px] tabular-nums shrink-0">
                   {colItems.length}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => onOpenCreateModal(col.id)}
-                  className="p-1 rounded text-on-surface-variant hover:text-on-surface cursor-pointer"
-                  title="이 컬럼에 백로그 추가"
-                >
-                  <Plus size={14} />
-                </button>
               </div>
+
+              <button
+                type="button"
+                onClick={() => onOpenCreateModal(col.id)}
+                className="p-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer"
+                title="항목 추가"
+                aria-label={`${col.label}에 항목 추가`}
+              >
+                <Plus size={14} />
+              </button>
             </div>
 
             <ScrollArea
               orientation="vertical"
               maxHeight="calc(100vh - 280px)"
-              className="flex-1 space-y-2.5 pr-1"
+              className="flex-1 space-y-2 pr-0.5"
             >
               {colItems.length === 0 && (!isOver || dragOverTargetIndex !== 0) ? (
-                <div className="py-14 text-center text-on-surface-variant text-sm border border-dashed border-outline-variant rounded-md font-light">
-                  비어 있음
-                  <br />
-                  <span className="text-xs opacity-75">+ 로 추가 또는 여기로 드래그</span>
+                <div className="py-10 text-center text-on-surface-variant text-xs border border-dashed border-outline-variant rounded-md">
+                  항목 없음
                 </div>
               ) : (
                 colItems.map((item, idx) => {
                   const isGhostHere =
                     isOver && dragOverTargetIndex === idx && draggingItemId !== item.id;
-                  const isExpanded = expandedCardIds.has(item.id);
 
                   return (
                     <React.Fragment key={item.id}>
@@ -127,10 +115,9 @@ export function BacklogBoard({
                         colId={col.id}
                         index={idx}
                         isDragging={draggingItemId === item.id}
-                        isExpanded={isExpanded}
                         onDragStart={onDragStart}
                         onDragOver={onCardDragOver}
-                        onToggleExpand={onToggleExpand}
+                        onViewClick={onViewClick}
                         onShareClick={onShareClick}
                         onEditClick={onEditClick}
                         onDeleteClick={onDeleteClick}
@@ -155,10 +142,10 @@ export function BacklogBoard({
             <button
               type="button"
               onClick={() => onOpenCreateModal(col.id)}
-              className="mt-2.5 w-full py-2 bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface text-sm font-medium rounded-md border border-dashed border-outline-variant transition-colors flex items-center justify-center gap-1 cursor-pointer"
+              className="mt-2 w-full py-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-1 cursor-pointer"
             >
-              <Plus size={14} />
-              <span>항목 추가</span>
+              <Plus size={13} />
+              <span>추가</span>
             </button>
           </div>
         );

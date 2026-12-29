@@ -31,7 +31,7 @@ export function ProjectListModal({
       onClick={onClose}
     >
       <div
-        className="bg-surface-container-lowest border border-outline-variant rounded-2xl max-w-lg w-full shadow-2xl p-5 space-y-4 animate-in fade-in zoom-in-95"
+        className="bg-surface-container-lowest border border-outline-variant rounded-lg max-w-lg w-full shadow-md p-5 space-y-4 animate-in fade-in zoom-in-95"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between pb-2 border-b border-outline-variant">
@@ -62,7 +62,7 @@ export function ProjectListModal({
                 <div
                   key={p._id}
                   onClick={() => onSelectProject(p._id)}
-                  className={`p-3 rounded-xl border flex items-center justify-between gap-3 cursor-pointer transition-all ${
+                  className={`p-3 rounded-xl border flex items-center justify-between gap-3 cursor-pointer transition-[color,background-color,border-color,opacity,transform] ${
                     isCurrent
                       ? "bg-primary/10 border-primary ring-1 ring-primary/30"
                       : "bg-surface-container-low border-outline-variant/60 hover:bg-surface-container hover:border-primary/40"

@@ -1,28 +1,23 @@
 "use client";
 
-import React, { useState } from "react";
-import {
-  CheckSquare,
-  Square,
-  Clock,
-  Edit3,
-  Trash2,
-  ChevronDown,
-  ChevronUp,
-  Maximize2,
-} from "lucide-react";
-import { MarkdownRenderer } from "@/components/common/MarkdownRenderer";
-import { stripMarkdown } from "@/lib/markdown";
+import React from "react";
+import { CheckSquare, Clock, Edit3, FileText, Square, Trash2 } from "lucide-react";
 import type { TaskItem } from "./types";
+
+function getTodayStr(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate()
+  ).padStart(2, "0")}`;
+}
 
 export function GhostTaskCard({ task }: { task: TaskItem }) {
   return (
-    <div className="bg-surface-container-low/70 border border-dashed border-outline-variant p-3 rounded-lg opacity-80 space-y-1 select-none pointer-events-none transition-colors">
+    <div className="bg-primary/5 border border-dashed border-primary/60 px-3 py-2 rounded-md opacity-90 select-none pointer-events-none">
       <div className="flex items-center gap-2">
-        <Square size={16} className="text-on-surface-variant/60 shrink-0" />
-        <p className="text-sm font-semibold text-on-surface truncate">{task.title}</p>
+        <Square size={14} className="text-primary/70 shrink-0" />
+        <p className="text-sm font-medium text-on-surface truncate">{task.title}</p>
       </div>
-      <p className="text-xs text-on-surface-variant font-light pl-6">여기로 이동 예정</p>
     </div>
   );
 }
@@ -49,130 +44,90 @@ export function TaskCard({
   onContextMenu,
   isDragging,
 }: TaskCardProps) {
-  const [isMemoExpanded, setIsMemoExpanded] = useState(false);
-
   const hasMemo = Boolean(task.memo && task.memo.trim());
-  const isLongMemo = Boolean(
-    task.memo && (task.memo.length > 60 || task.memo.includes("\n"))
-  );
+  const isOverdue = Boolean(!task.completed && task.dueDate && task.dueDate < getTodayStr());
 
   return (
     <div
       draggable
       onDragStart={(e) => onDragStart(e, task.id)}
+      onClick={() => onViewTask?.(task)}
       onContextMenu={(e) => onContextMenu?.(e, task)}
-      className={`group relative bg-surface-container-low hover:bg-surface-container border border-outline-variant p-3.5 rounded-lg transition-all cursor-grab active:cursor-grabbing select-none ${
+      className={`group relative bg-surface-container-low/70 hover:bg-surface-container-low border border-outline-variant hover:border-primary/40 px-3 py-2.5 rounded-md transition-colors cursor-pointer select-none ${
         task.completed ? "opacity-60" : ""
-      } ${isDragging ? "opacity-25 scale-95" : "opacity-100"}`}
+      } ${isDragging ? "opacity-30 border-dashed" : ""}`}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-2.5">
         <button
           type="button"
-          onClick={() => onToggleTask(task.id)}
-          className="mt-0.5 text-primary hover:opacity-80 transition-colors cursor-pointer shrink-0"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleTask(task.id);
+          }}
+          className="mt-0.5 text-on-surface-variant hover:text-primary transition-colors cursor-pointer shrink-0"
           aria-label={task.completed ? "미완료로 변경" : "완료로 변경"}
         >
           {task.completed ? (
-            <CheckSquare size={17} className="text-primary" />
+            <CheckSquare size={15} className="text-primary" />
           ) : (
-            <Square size={17} className="text-on-surface-variant hover:text-on-surface" />
+            <Square size={15} />
           )}
         </button>
 
         <div className="flex-1 min-w-0 space-y-1.5">
           <p
-            onClick={() => onViewTask?.(task)}
-            className={`text-sm font-semibold text-on-surface break-words leading-tight ${
-              onViewTask ? "cursor-pointer hover:text-primary transition-colors" : ""
-            } ${task.completed ? "line-through text-on-surface-variant font-light" : ""}`}
-            title={onViewTask ? "클릭하여 상세 메모 보기" : undefined}
+            className={`text-sm font-medium leading-snug line-clamp-2 break-words ${
+              task.completed
+                ? "line-through text-on-surface-variant"
+                : "text-on-surface group-hover:text-primary transition-colors"
+            }`}
           >
             {task.title}
           </p>
 
-          {hasMemo && (
-            <div className="space-y-1">
-              {isMemoExpanded ? (
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="p-2.5 rounded-md bg-surface-container-lowest border border-outline-variant text-xs text-on-surface select-text cursor-text max-h-60 overflow-y-auto"
-                >
-                  <MarkdownRenderer content={task.memo || ""} className="text-xs leading-relaxed" />
-                </div>
-              ) : (
-                <p
-                  onClick={() => onViewTask?.(task)}
-                  className={`text-xs text-on-surface-variant font-light line-clamp-2 break-words ${
-                    onViewTask ? "cursor-pointer hover:text-on-surface transition-colors" : ""
+          {(task.dueDate || hasMemo) && (
+            <div className="flex items-center gap-2.5 text-[11px] text-on-surface-variant">
+              {task.dueDate && (
+                <span
+                  className={`inline-flex items-center gap-1 tabular-nums ${
+                    isOverdue ? "text-error font-medium" : ""
                   }`}
                 >
-                  {stripMarkdown(task.memo || "")}
-                </p>
+                  <Clock size={11} />
+                  <span>{task.dueDate.slice(5)}</span>
+                </span>
               )}
-
-              {(isLongMemo || onViewTask) && (
-                <div
-                  className="flex items-center gap-2 pt-0.5"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {isLongMemo && (
-                    <button
-                      type="button"
-                      onClick={() => setIsMemoExpanded((v) => !v)}
-                      className="inline-flex items-center gap-0.5 text-[11px] font-medium text-primary hover:underline cursor-pointer"
-                    >
-                      {isMemoExpanded ? (
-                        <>
-                          <ChevronUp size={12} />
-                          <span>메모 접기</span>
-                        </>
-                      ) : (
-                        <>
-                          <ChevronDown size={12} />
-                          <span>메모 펼치기</span>
-                        </>
-                      )}
-                    </button>
-                  )}
-                  {onViewTask && (
-                    <button
-                      type="button"
-                      onClick={() => onViewTask(task)}
-                      className="inline-flex items-center gap-0.5 text-[11px] font-medium text-on-surface-variant hover:text-primary cursor-pointer"
-                    >
-                      <Maximize2 size={10} />
-                      <span>상세 보기</span>
-                    </button>
-                  )}
-                </div>
+              {hasMemo && (
+                <span className="inline-flex items-center gap-0.5" title="메모 있음">
+                  <FileText size={11} />
+                  <span>메모</span>
+                </span>
               )}
             </div>
           )}
-
-          <div className="flex items-center gap-2 pt-0.5 text-xs text-on-surface-variant font-light">
-            <span className="flex items-center gap-1 font-mono">
-              <Clock size={11} />
-              <span>{task.dueDate ? task.dueDate : "기한 없음"}</span>
-            </span>
-          </div>
         </div>
 
-        <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 shrink-0">
+        <div
+          className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex items-center gap-0.5 shrink-0"
+          onClick={(e) => e.stopPropagation()}
+        >
           <button
             type="button"
             onClick={() => onEditTask(task)}
             className="p-1 text-on-surface-variant hover:text-on-surface rounded cursor-pointer"
             title="수정"
+            aria-label="할일 수정"
           >
-            <Edit3 size={14} />
+            <Edit3 size={12} />
           </button>
           <button
             type="button"
             onClick={() => onDeleteTask(task.id)}
-            className="p-1 text-on-surface-variant hover:text-destructive rounded cursor-pointer"
+            className="p-1 text-on-surface-variant hover:text-error rounded cursor-pointer"
             title="삭제"
+            aria-label="할일 삭제"
           >
-            <Trash2 size={14} />
+            <Trash2 size={12} />
           </button>
         </div>
       </div>

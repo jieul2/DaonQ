@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownLeft, ArrowUpRight, Edit2, Receipt, RefreshCw, Trash2 } from "lucide-react";
+import { Edit2, Receipt, Trash2 } from "lucide-react";
 import { alertModal } from "@/lib/alert";
 import type { FinanceTransaction } from "./types";
 
@@ -19,115 +19,98 @@ export function FinanceTransactionRow({
 }: FinanceTransactionRowProps) {
   const isExpense = tx.type === "expense";
   const isIncome = tx.type === "income";
+  const isFixed = Boolean(tx.isFixed || tx.isRecurring);
 
   return (
-    <div className="py-3 px-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-lg hover:bg-surface-container-low transition-colors group">
-      <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
-        <div
-          className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
-            isExpense
-              ? "bg-rose-500/10 text-rose-500 border-rose-500/20"
-              : isIncome
-              ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
-              : "bg-sky-500/10 text-sky-500 border-sky-500/20"
-          }`}
-        >
-          {isExpense ? (
-            <ArrowUpRight size={16} />
-          ) : isIncome ? (
-            <ArrowDownLeft size={16} />
-          ) : (
-            <RefreshCw size={14} />
+    <tr className="hover:bg-surface-container-low/60 transition-colors group">
+      <td className="py-2.5 px-3 text-xs text-on-surface-variant tabular-nums whitespace-nowrap">
+        {tx.date.slice(0, 10)}
+      </td>
+
+      <td className="py-2.5 px-3 min-w-0">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-medium text-on-surface text-sm">{tx.title}</span>
+          {isFixed && (
+            <span className="text-[11px] px-1.5 py-0.5 rounded-sm bg-surface-container-low text-on-surface-variant border border-outline-variant/60">
+              고정
+            </span>
+          )}
+          {tx.receiptImage && (
+            <button
+              type="button"
+              onClick={() => onZoomReceipt(tx.receiptImage || "")}
+              className="inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-sm bg-primary-container text-on-primary-container hover:opacity-85 cursor-pointer"
+              title="영수증 보기"
+            >
+              <Receipt size={11} />
+              <span>영수증</span>
+            </button>
           )}
         </div>
-
-        <div className="space-y-1 min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-sm text-on-surface truncate">{tx.title}</span>
-            <span className="text-[11px] px-2 py-0.5 rounded bg-surface-container text-on-surface-variant">
-              {tx.category}
-            </span>
-            {tx.isFixed && (
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-semibold">
-                고정비
-              </span>
-            )}
-            {tx.receiptImage && (
-              <button
-                type="button"
-                onClick={() => onZoomReceipt(tx.receiptImage || "")}
-                className="inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 font-semibold hover:bg-amber-500/20 cursor-pointer"
-                title="영수증 사진 확대 보기"
-              >
-                <Receipt size={11} /> 영수증
-              </button>
-            )}
+        {(tx.memo || (Array.isArray(tx.tags) && tx.tags.length > 0)) && (
+          <div className="flex flex-wrap items-center gap-2 mt-0.5 text-[11px] text-on-surface-variant">
+            {tx.memo && <span className="truncate max-w-sm">{tx.memo}</span>}
+            {Array.isArray(tx.tags) &&
+              tx.tags.map((t) => (
+                <span key={t} className="text-primary/80">
+                  #{t}
+                </span>
+              ))}
           </div>
+        )}
+      </td>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs text-on-surface-variant">
-            <span className="font-mono text-[11px]">{tx.date.slice(0, 10)}</span>
-            <span>·</span>
-            <span>{tx.paymentMethod || "카드"}</span>
-            {Array.isArray(tx.tags) && tx.tags.length > 0 && (
-              <div className="flex items-center gap-1">
-                {tx.tags.map((t: string) => (
-                  <span
-                    key={t}
-                    className="text-[10px] font-mono text-primary bg-primary/5 px-1.5 rounded"
-                  >
-                    #{t}
-                  </span>
-                ))}
-              </div>
-            )}
-            {tx.memo && (
-              <span className="text-[11px] text-on-surface-variant/80 truncate max-w-xs">
-                ({tx.memo})
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
+      <td className="py-2.5 px-3 text-xs text-on-surface-variant hidden sm:table-cell whitespace-nowrap">
+        {tx.category}
+      </td>
 
-      <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-1 sm:pt-0">
-        <div
-          className={`text-sm font-bold font-mono tabular-nums ${
-            isExpense ? "text-rose-500" : isIncome ? "text-emerald-500" : "text-sky-500"
-          }`}
-        >
-          {isExpense ? "-" : isIncome ? "+" : ""}₩{tx.amount.toLocaleString()}
-        </div>
+      <td className="py-2.5 px-3 text-xs text-on-surface-variant hidden md:table-cell whitespace-nowrap">
+        {tx.paymentMethod || "카드"}
+      </td>
 
-        <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
+      <td
+        className={`py-2.5 px-3 text-sm font-semibold tabular-nums text-right whitespace-nowrap ${
+          isExpense
+            ? "text-rose-700 dark:text-rose-400"
+            : isIncome
+            ? "text-emerald-700 dark:text-emerald-400"
+            : "text-on-surface-variant"
+        }`}
+      >
+        {isExpense ? "-" : isIncome ? "+" : ""}₩{tx.amount.toLocaleString()}
+      </td>
+
+      <td className="py-2.5 px-3 text-right whitespace-nowrap">
+        <div className="inline-flex items-center gap-0.5">
           <button
             type="button"
             onClick={() => onEdit(tx)}
-            className="p-1.5 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors cursor-pointer"
+            className="p-1.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
             title="수정"
+            aria-label={`${tx.title} 수정`}
           >
-            <Edit2 size={14} />
+            <Edit2 size={13} />
           </button>
           <button
             type="button"
             onClick={async () => {
               const confirmed = await alertModal.confirm({
-                title: "가계 내역 삭제",
+                title: "내역 삭제",
                 message: `"${tx.title}" 내역을 삭제하시겠습니까?`,
                 confirmText: "삭제",
                 cancelText: "취소",
                 isDestructive: true,
               });
-              if (confirmed) {
-                onDelete(tx._id);
-              }
+              if (confirmed) onDelete(tx._id);
             }}
-            className="p-1.5 rounded-lg text-on-surface-variant hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+            className="p-1.5 rounded-md text-on-surface-variant hover:text-error hover:bg-error-container/60 transition-colors cursor-pointer"
             title="삭제"
+            aria-label={`${tx.title} 삭제`}
           >
-            <Trash2 size={14} />
+            <Trash2 size={13} />
           </button>
         </div>
-      </div>
-    </div>
+      </td>
+    </tr>
   );
 }

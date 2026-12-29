@@ -79,7 +79,7 @@ export function AIParsedPreviewList({ parsedQuestions }: AIParsedPreviewListProp
                   return (
                     <div
                       key={optIdx}
-                      className={`p-2.5 rounded-lg border flex items-center justify-between gap-2 transition-all ${
+                      className={`p-2.5 rounded-lg border flex items-center justify-between gap-2 transition-[color,background-color,border-color,opacity,transform] ${
                         isCorrect
                           ? "bg-primary/10 border-primary text-primary font-bold shadow-2xs"
                           : "bg-surface-container-lowest border-outline-variant/60 text-on-surface"

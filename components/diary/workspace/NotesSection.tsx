@@ -59,10 +59,10 @@ export function NotesSection({
   return (
     <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
       <div className="md:col-span-5 flex flex-col gap-3">
-        <div className="p-3 bg-surface-container-lowest rounded-xl border border-outline-variant shadow-2xs">
+        <div className="pb-3 border-b border-outline-variant">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-on-surface-variant">폴더 선택</span>
-            <span className="text-[11px] text-on-surface-variant">총 {notes.length}개의 노트</span>
+            <span className="text-xs font-semibold text-on-surface-variant">폴더</span>
+            <span className="text-[11px] text-on-surface-variant tabular-nums">총 {notes.length}개</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {folders.map((folderName) => {
@@ -76,21 +76,15 @@ export function NotesSection({
                   key={folderName}
                   type="button"
                   onClick={() => onSelectFolder(folderName)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer border ${
                     isSelected
-                      ? "bg-primary text-on-primary shadow-xs font-bold"
-                      : "bg-surface-container-low text-on-surface-variant hover:bg-surface-container border border-outline-variant/60"
+                      ? "bg-primary-container text-on-primary-container border-primary/30 font-semibold"
+                      : "bg-transparent text-on-surface-variant hover:bg-surface-container-low border-outline-variant"
                   }`}
                 >
                   <Folder className="w-3 h-3" />
                   <span>{folderName}</span>
-                  <span
-                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                      isSelected
-                        ? "bg-on-primary/20 text-on-primary"
-                        : "bg-surface-container-high text-on-surface-variant"
-                    }`}
-                  >
+                  <span className="text-[11px] tabular-nums opacity-75">
                     {count}
                   </span>
                 </button>
@@ -139,7 +133,7 @@ export function NotesSection({
                   key={note._id}
                   onClick={() => onSelectNote(note)}
                   onContextMenu={(e) => onContextMenu(e, { kind: "note", note })}
-                  className={`p-3 rounded-xl border transition-all cursor-pointer flex flex-col gap-1.5 group ${
+                  className={`p-3 rounded-xl border transition-[color,background-color,border-color,opacity,transform] cursor-pointer flex flex-col gap-1.5 group ${
                     isSelected
                       ? "bg-surface-container-low border-primary ring-1 ring-primary/30 shadow-xs"
                       : "bg-surface-container-lowest border-outline-variant hover:border-primary/40 hover:bg-surface-container-lowest/80"

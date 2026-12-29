@@ -32,7 +32,7 @@ export default function CalendarPage() {
     return (
       <AppShell>
         <div className="min-h-[70vh] flex items-center justify-center p-4">
-          <div className="bg-surface-container-lowest p-6 sm:p-8 rounded-lg shadow-xl border border-outline-variant w-full max-w-sm text-center space-y-5">
+          <div className="bg-surface-container-lowest p-6 sm:p-8 rounded-lg shadow-md border border-outline-variant w-full max-w-sm text-center space-y-5">
             <div className="w-12 h-12 mx-auto rounded-md bg-amber-500/10 text-amber-500 flex items-center justify-center">
               <Lock size={24} />
             </div>
@@ -44,7 +44,7 @@ export default function CalendarPage() {
             </div>
             <button
               onClick={() => signIn()}
-              className="w-full bg-primary hover:opacity-90 text-on-primary font-semibold py-2.5 px-4 rounded-md transition-all text-xs cursor-pointer"
+              className="w-full bg-primary hover:opacity-90 text-on-primary font-semibold py-2.5 px-4 rounded-md transition-[color,background-color,border-color,opacity,transform] text-xs cursor-pointer"
             >
               로그인하기
             </button>

@@ -89,7 +89,7 @@ export function FinanceOcrModal({
                 </div>
                 <div className="text-[11px] text-on-surface-variant">{sample.detail}</div>
               </div>
-              <span className="text-xs font-semibold text-primary shrink-0">스캔하기 →</span>
+              <span className="text-xs font-semibold text-primary shrink-0">스캔하기</span>
             </button>
           ))}
         </div>

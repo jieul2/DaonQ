@@ -207,13 +207,13 @@ export function AppShell({ children }: AppShellProps) {
         >
           <button
             onClick={() => setIsMobileNavOpen(true)}
-            className="relative flex items-center gap-1.5 px-3.5 py-2.5 bg-surface-container-lowest/95 backdrop-blur-md border border-outline-variant rounded-xl shadow-md text-on-surface hover:text-primary active:scale-95 transition-all cursor-pointer"
+            className="relative flex items-center gap-1.5 px-3.5 py-2.5 bg-surface-container-lowest/95 backdrop-blur-md border border-outline-variant rounded-xl shadow-md text-on-surface hover:text-primary active:scale-95 transition-[color,background-color,border-color,opacity,transform] cursor-pointer"
             title="사이드바 메뉴 열기"
           >
             <Menu size={18} className="text-primary shrink-0" />
             <span className="text-xs font-bold text-on-surface">메뉴</span>
             {navAlarmCount > 0 && (
-              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-error text-on-error text-[10px] font-extrabold flex items-center justify-center leading-none tabular-nums">
+              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-error text-on-error text-[10px] font-bold flex items-center justify-center leading-none tabular-nums">
                 {navAlarmCount > 99 ? "99+" : navAlarmCount}
               </span>
             )}
@@ -244,7 +244,7 @@ export function AppShell({ children }: AppShellProps) {
             <button
               type="button"
               onClick={() => handleChangeSidebarMode("full")}
-              className="flex items-center gap-1 px-2 py-1 rounded-lg bg-error/10 text-error text-[11px] font-extrabold cursor-pointer tabular-nums"
+              className="flex items-center gap-1 px-2 py-1 rounded-lg bg-error/10 text-error text-[11px] font-bold cursor-pointer tabular-nums"
               title={`미확인 알림 ${navAlarmCount}건 — 사이드바를 열어 확인하세요`}
             >
               <span>알림 {navAlarmCount > 99 ? "99+" : navAlarmCount}</span>
@@ -265,7 +265,7 @@ export function AppShell({ children }: AppShellProps) {
             : "md:pl-60"
         }`}
       >
-        <main className="p-3 sm:p-5 md:p-8 w-full flex flex-col gap-3.5 sm:gap-5 md:gap-6 transition-all duration-200">
+        <main className="p-3 sm:p-5 md:p-8 w-full flex flex-col gap-3.5 sm:gap-5 md:gap-6 transition-[color,background-color,border-color,opacity,transform] duration-200">
           {children}
         </main>
       </div>

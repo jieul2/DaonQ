@@ -128,7 +128,7 @@ export function VocabFlashcardTab({
       {/* 진행 바 */}
       <div className="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
         <div
-          className="h-full bg-primary transition-all"
+          className="h-full bg-primary transition-[color,background-color,border-color,opacity,transform]"
           style={{ width: `${Math.round(((index + 1) / deck.length) * 100)}%` }}
         />
       </div>

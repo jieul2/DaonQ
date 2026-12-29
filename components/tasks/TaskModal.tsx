@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { X } from "lucide-react";
 import type { CategoryItem } from "./types";
 
@@ -39,19 +39,35 @@ export function TaskModal({
   onClose,
   onSubmit,
 }: TaskModalProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 w-full max-w-md space-y-4 text-on-surface">
-        <div className="flex justify-between items-center border-b border-outline-variant pb-2.5">
+    <div
+      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-lg rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-md space-y-4 text-on-surface"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-outline-variant pb-3">
           <h2 className="text-base font-semibold text-on-surface">
-            {isEditing ? "할일 수정" : "새 할일 추가"}
+            {isEditing ? "할일 수정" : "새 할일"}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded text-on-surface-variant hover:text-on-surface cursor-pointer"
+            aria-label="닫기"
+            className="p-1 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low cursor-pointer"
           >
             <X size={16} />
           </button>
@@ -59,83 +75,113 @@ export function TaskModal({
 
         <form onSubmit={onSubmit} className="space-y-3.5 text-sm">
           <div>
-            <label className="block font-medium text-on-surface mb-1">내용</label>
+            <label
+              htmlFor="task-title"
+              className="block text-xs font-medium text-on-surface-variant mb-1"
+            >
+              제목
+            </label>
             <input
+              id="task-title"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="예: 기출문제 20문제 풀이"
-              className="w-full p-2.5 bg-surface-container-low border border-outline-variant rounded-md text-on-surface focus:outline-none focus:border-primary font-normal text-sm"
+              className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-md text-sm text-on-surface focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
               required
               autoFocus
             />
           </div>
 
-          <div>
-            <label className="block font-medium text-on-surface mb-1">카테고리</label>
-            <select
-              value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-              className="w-full p-2.5 bg-surface-container-low border border-outline-variant rounded-md text-on-surface font-normal text-sm"
-            >
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="font-medium text-on-surface">마감 기한</label>
-              <label className="flex items-center gap-1 cursor-pointer text-xs text-on-surface-variant font-light">
-                <input
-                  type="checkbox"
-                  checked={!hasDueDate}
-                  onChange={(e) => setHasDueDate(!e.target.checked)}
-                  className="accent-primary w-3.5 h-3.5"
-                />
-                <span>기한 없음</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label
+                htmlFor="task-category"
+                className="block text-xs font-medium text-on-surface-variant mb-1"
+              >
+                카테고리
               </label>
+              <select
+                id="task-category"
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+                className="w-full px-2.5 py-2 bg-surface-container-low border border-outline-variant rounded-md text-sm text-on-surface focus:outline-none focus:border-primary cursor-pointer"
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
             </div>
-            {hasDueDate && (
-              <input
-                type="date"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                className="w-full p-2.5 bg-surface-container-low border border-outline-variant rounded-md text-on-surface text-sm font-mono"
-              />
-            )}
+
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label
+                  htmlFor="task-due"
+                  className="text-xs font-medium text-on-surface-variant"
+                >
+                  기한
+                </label>
+                <label className="inline-flex items-center gap-1 cursor-pointer text-[11px] text-on-surface-variant">
+                  <input
+                    type="checkbox"
+                    checked={!hasDueDate}
+                    onChange={(e) => setHasDueDate(!e.target.checked)}
+                    className="accent-primary w-3.5 h-3.5"
+                  />
+                  <span>없음</span>
+                </label>
+              </div>
+              {hasDueDate ? (
+                <input
+                  id="task-due"
+                  type="date"
+                  value={dueDate}
+                  onChange={(e) => setDueDate(e.target.value)}
+                  className="w-full px-2.5 py-2 bg-surface-container-low border border-outline-variant rounded-md text-sm text-on-surface tabular-nums focus:outline-none focus:border-primary"
+                />
+              ) : (
+                <div className="px-2.5 py-2 rounded-md border border-dashed border-outline-variant text-xs text-on-surface-variant">
+                  기한 없음
+                </div>
+              )}
+            </div>
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="font-medium text-on-surface">메모 (선택)</label>
+              <label
+                htmlFor="task-memo"
+                className="text-xs font-medium text-on-surface-variant"
+              >
+                메모 (선택)
+              </label>
               <span className="text-[11px] text-on-surface-variant">마크다운 지원</span>
             </div>
             <textarea
+              id="task-memo"
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
-              placeholder="참고 링크, 체크리스트, 세부 메모를 자유롭게 적어보세요"
-              rows={6}
-              className="w-full p-2.5 bg-surface-container-low border border-outline-variant rounded-md text-on-surface resize-y font-light text-sm leading-relaxed focus:outline-none focus:border-primary"
+              placeholder="세부 내용이나 링크"
+              rows={5}
+              className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-md text-sm text-on-surface resize-y leading-relaxed focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
             />
           </div>
 
-          <div className="flex gap-2 pt-2 border-t border-outline-variant">
+          <div className="flex justify-end gap-2 pt-3 border-t border-outline-variant">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2 bg-surface-container-low hover:bg-surface-container text-on-surface font-medium rounded-md text-sm cursor-pointer"
+              className="ui-button px-3.5 py-2 rounded-md border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface cursor-pointer"
             >
               취소
             </button>
             <button
               type="submit"
-              className="flex-1 py-2 bg-primary text-on-primary font-semibold rounded-md text-sm cursor-pointer hover:opacity-90 transition-opacity"
+              className="ui-button px-4 py-2 rounded-md bg-primary text-on-primary hover:opacity-90 cursor-pointer"
             >
-              {isEditing ? "수정 완료" : "추가"}
+              {isEditing ? "저장" : "추가"}
             </button>
           </div>
         </form>

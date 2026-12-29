@@ -31,13 +31,6 @@ export function SubjectSelectionHeader({
     selectedExamTypesCount === 0 ||
     finalQuestionCount === 0;
 
-  const subtitle =
-    selectedSubjectsCount === 0
-      ? "응시할 과목을 선택하면 해당 과목의 출제 기출 회차가 우측에 나타납니다."
-      : selectedExamTypesCount === 0
-        ? "우측에서 원하는 기출 회차를 1개 이상 선택한 후 상단의 시작 버튼을 누르세요."
-        : `선택된 ${selectedSubjectsCount}개 과목 · ${selectedExamTypesCount}개 회차의 기출문제(${finalQuestionCount}문항)를 풀이합니다.`;
-
   const startTitle =
     selectedSubjectsCount === 0
       ? "과목을 1개 이상 선택해주세요"
@@ -60,7 +53,6 @@ export function SubjectSelectionHeader({
             </span>
           )}
         </div>
-        <p className="ui-page-subtitle mt-0.5 break-keep">{subtitle}</p>
       </div>
 
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scrollbar-none flex-wrap sm:flex-nowrap py-1 max-w-full shrink-0">
@@ -94,7 +86,7 @@ export function SubjectSelectionHeader({
           type="button"
           onClick={onStartExam}
           disabled={isStartDisabled}
-          className="flex-1 sm:flex-initial justify-center px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-primary hover:opacity-90 disabled:opacity-40 text-on-primary font-bold text-xs sm:text-sm shadow-xs transition-all flex items-center gap-2 disabled:cursor-not-allowed cursor-pointer shrink-0 whitespace-nowrap"
+          className="flex-1 sm:flex-initial justify-center px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-primary hover:opacity-90 disabled:opacity-40 text-on-primary font-bold text-xs sm:text-sm shadow-xs transition-[color,background-color,border-color,opacity,transform] flex items-center gap-2 disabled:cursor-not-allowed cursor-pointer shrink-0 whitespace-nowrap"
           title={startTitle}
         >
           <GraduationCap size={16} className="shrink-0" />

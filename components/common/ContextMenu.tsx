@@ -167,25 +167,25 @@ export function ContextMenu({
       }}
       onMouseDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
-      className="fixed z-[999999] max-w-[320px] bg-surface-container-lowest/95 backdrop-blur-md border border-outline-variant rounded-xl shadow-2xl p-1.5 text-on-surface select-none"
+      className="fixed z-[999999] max-w-[300px] bg-surface-container-lowest border border-outline-variant rounded-lg shadow-md p-1.5 text-on-surface select-none"
     >
-      {/* 객체 속성 요약 헤더 */}
+      {/* 객체 요약 헤더 */}
       {header && (
-        <div className="px-2.5 py-2 mb-1 rounded-lg bg-surface-container-low/80 border border-outline-variant/60 space-y-1.5">
-          <div className="flex items-start justify-between gap-2">
+        <div className="px-2.5 py-2 mb-1 border-b border-outline-variant/70 space-y-1">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
               {header.dotColor && (
                 <span
-                  className="w-2.5 h-2.5 rounded-full shrink-0 ring-1 ring-black/10"
+                  className="w-2 h-2 rounded-full shrink-0"
                   style={{ backgroundColor: header.dotColor }}
                 />
               )}
-              <span className="text-xs font-bold text-on-surface truncate">
+              <span className="text-xs font-semibold text-on-surface truncate">
                 {header.title}
               </span>
             </div>
             {header.badge && (
-              <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-bold shrink-0">
+              <span className="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant text-[11px] shrink-0">
                 {header.badge}
               </span>
             )}
@@ -198,14 +198,10 @@ export function ContextMenu({
           )}
 
           {header.metaChips && header.metaChips.length > 0 && (
-            <div className="flex flex-wrap gap-1 pt-0.5">
+            <div className="flex flex-wrap gap-x-2.5 gap-y-0.5 pt-0.5 text-[11px] text-on-surface-variant">
               {header.metaChips.map((chip) => (
-                <span
-                  key={`${chip.label}-${chip.value}`}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container text-[10px] text-on-surface-variant border border-outline-variant/50"
-                >
-                  <span className="opacity-75">{chip.label}:</span>
-                  <span className="font-semibold text-on-surface">{chip.value}</span>
+                <span key={`${chip.label}-${chip.value}`} className="tabular-nums">
+                  {chip.label} <span className="text-on-surface font-medium">{chip.value}</span>
                 </span>
               ))}
             </div>
@@ -214,12 +210,12 @@ export function ContextMenu({
       )}
 
       {/* 섹션 목록 */}
-      <div className="space-y-1">
+      <div className="space-y-0.5">
         {sections.map((section, sIdx) => (
           <div key={section.id} className="space-y-0.5">
             {sIdx > 0 && <div className="h-px bg-outline-variant/60 my-1 mx-1" />}
             {section.title && (
-              <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-bold text-on-surface-variant/80 tracking-wide">
+              <div className="px-2.5 pt-1 pb-0.5 text-[11px] font-medium text-on-surface-variant">
                 {section.title}
               </div>
             )}
@@ -242,7 +238,7 @@ export function ContextMenu({
               if (item.type === "swatches") {
                 return (
                   <div key={item.id} className="px-2.5 py-1.5 space-y-1.5">
-                    <span className="block text-[10px] font-semibold text-on-surface-variant">
+                    <span className="block text-[11px] font-medium text-on-surface-variant">
                       {item.label}
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -258,13 +254,13 @@ export function ContextMenu({
                             }}
                             title={opt.label}
                             style={{ backgroundColor: opt.color }}
-                            className={`w-5 h-5 rounded-full flex items-center justify-center transition-transform cursor-pointer hover:scale-115 shadow-xs ${
+                            className={`w-5 h-5 rounded-full flex items-center justify-center transition-transform cursor-pointer ${
                               isActive
-                                ? "ring-2 ring-offset-1 ring-primary ring-offset-surface-container-lowest scale-110"
-                                : "ring-1 ring-black/15"
+                                ? "ring-2 ring-offset-1 ring-primary ring-offset-surface-container-lowest"
+                                : "hover:opacity-85"
                             }`}
                           >
-                            {isActive && <Check size={11} className="text-white drop-shadow" />}
+                            {isActive && <Check size={11} className="text-white" />}
                           </button>
                         );
                       })}
@@ -276,7 +272,7 @@ export function ContextMenu({
               if (item.type === "pills") {
                 return (
                   <div key={item.id} className="px-2.5 py-1.5 space-y-1.5">
-                    <span className="block text-[10px] font-semibold text-on-surface-variant">
+                    <span className="block text-[11px] font-medium text-on-surface-variant">
                       {item.label}
                     </span>
                     <div className="flex flex-wrap gap-1">
@@ -290,10 +286,10 @@ export function ContextMenu({
                               opt.onSelect();
                               onClose();
                             }}
-                            className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer border ${
+                            className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer border ${
                               isActive
-                                ? "bg-primary text-on-primary border-primary shadow-2xs"
-                                : "bg-surface-container-low text-on-surface-variant border-outline-variant hover:bg-surface-container hover:text-on-surface"
+                                ? "bg-primary/10 text-primary border-primary/40"
+                                : "bg-surface-container-lowest text-on-surface-variant border-outline-variant hover:bg-surface-container-low hover:text-on-surface"
                             }`}
                           >
                             {opt.label}
@@ -308,10 +304,10 @@ export function ContextMenu({
               const action = item as ContextMenuActionItem;
               const toneClass =
                 action.variant === "danger"
-                  ? "text-error hover:bg-error/12"
+                  ? "text-error hover:bg-error/10"
                   : action.variant === "primary"
-                  ? "text-primary hover:bg-primary/10 font-semibold"
-                  : "text-on-surface hover:bg-surface-container";
+                  ? "text-primary hover:bg-primary/10 font-medium"
+                  : "text-on-surface hover:bg-surface-container-low";
 
               return (
                 <button
@@ -323,14 +319,14 @@ export function ContextMenu({
                     action.onClick();
                     onClose();
                   }}
-                  className={`w-full flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg text-xs font-medium text-left transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${toneClass}`}
+                  className={`w-full flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-md text-xs text-left transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${toneClass}`}
                 >
                   <span className="flex items-center gap-2 min-w-0">
                     {action.icon && <span className="shrink-0 flex items-center">{action.icon}</span>}
                     <span className="truncate">{action.label}</span>
                   </span>
                   {action.shortcut && (
-                    <span className="text-[10px] font-mono text-on-surface-variant/75 shrink-0">
+                    <span className="text-[11px] text-on-surface-variant tabular-nums shrink-0">
                       {action.shortcut}
                     </span>
                   )}

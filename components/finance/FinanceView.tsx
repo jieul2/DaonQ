@@ -13,7 +13,7 @@ import { FinanceAssetsTab } from "./FinanceAssetsTab";
 import { FinanceGroupTab } from "./FinanceGroupTab";
 import { FinanceChallengeTab } from "./FinanceChallengeTab";
 import {
-  LayoutDashboard,
+  LayoutGrid,
   Receipt,
   Calendar,
   Wallet,
@@ -24,6 +24,7 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
+import { toast } from "@/lib/toast";
 
 export function FinanceView() {
   // 현재 년월 키 (기본값: 로컬 현재 시각 기준 "YYYY-MM")
@@ -221,7 +222,7 @@ export function FinanceView() {
     e.preventDefault();
     const val = Number(budgetInput);
     if (isNaN(val) || val < 0) {
-      alert("올바른 예산 금액을 입력해주세요.");
+      toast.error("올바른 예산 금액을 입력해주세요.");
       return;
     }
 
@@ -244,56 +245,62 @@ export function FinanceView() {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-5 pb-12">
-      {/* 1. 상단 표준 페이지 헤더 (Rule 52 준수) */}
+    <div className="w-full space-y-5 pb-12">
+      {/* 1. 상단 표준 페이지 헤더 */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
         <div className="min-w-0 flex-1 w-full">
-          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-            <h1 className="ui-page-title text-on-surface break-keep">
-              스마트 가계부
-            </h1>
-            {/* 개인 vs 그룹 토글 뱃지 */}
-            <button
-              type="button"
-              onClick={() => setScope(scope === "personal" ? "group" : "personal")}
-              className={`ui-badge text-xs px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1 transition-all cursor-pointer shrink-0 ${
-                scope === "group"
-                  ? "bg-primary text-on-primary shadow-2xs"
-                  : "bg-surface-container text-on-surface-variant hover:text-on-surface"
-              }`}
-              title="개인 ↔ 그룹 가계부 전환"
-            >
-              {scope === "group" ? <Users size={12} /> : null}
-              <span>{scope === "group" ? "공유 가계부" : "개인 가계부"}</span>
-            </button>
-          </div>
-          <p className="ui-page-subtitle break-keep text-xs sm:text-sm text-on-surface-variant line-clamp-2 lg:line-clamp-none mt-0.5">
-            수입·지출 자동 집계, 영수증 AI OCR, 예산 관리 및 순자산 트래커
-          </p>
+          <h1 className="ui-page-title text-on-surface break-keep">가계부</h1>
         </div>
 
-        {/* 월 변경 컨트롤 & 액션 버튼 */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scrollbar-none flex-nowrap py-1 w-full lg:w-auto lg:shrink-0">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scrollbar-none flex-nowrap py-0.5 w-full lg:w-auto lg:shrink-0">
+          {/* 개인 / 공유 전환 */}
+          <div className="inline-flex items-center p-0.5 rounded-md border border-outline-variant bg-surface-container-low shrink-0">
+            <button
+              type="button"
+              onClick={() => setScope("personal")}
+              className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                scope === "personal"
+                  ? "bg-surface-container-lowest text-on-surface font-semibold"
+                  : "text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              개인
+            </button>
+            <button
+              type="button"
+              onClick={() => setScope("group")}
+              className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                scope === "group"
+                  ? "bg-surface-container-lowest text-on-surface font-semibold"
+                  : "text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              공유
+            </button>
+          </div>
+
           {/* 년월 선택기 */}
-          <div className="flex items-center bg-surface-container-low border border-outline-variant rounded-xl p-1 gap-1 shrink-0 whitespace-nowrap">
+          <div className="flex items-center bg-surface-container-lowest border border-outline-variant rounded-md p-0.5 gap-0.5 shrink-0 whitespace-nowrap">
             <button
               type="button"
               onClick={handlePrevMonth}
-              className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer shrink-0"
+              className="p-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer shrink-0"
               title="이전 달"
+              aria-label="이전 달"
             >
-              <ChevronLeft size={16} />
+              <ChevronLeft size={15} />
             </button>
-            <span className="font-mono font-bold text-xs sm:text-sm px-2 text-on-surface shrink-0 whitespace-nowrap">
+            <span className="tabular-nums font-semibold text-xs sm:text-sm px-2 text-on-surface shrink-0 whitespace-nowrap">
               {monthKey}
             </span>
             <button
               type="button"
               onClick={handleNextMonth}
-              className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer shrink-0"
+              className="p-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer shrink-0"
               title="다음 달"
+              aria-label="다음 달"
             >
-              <ChevronRight size={16} />
+              <ChevronRight size={15} />
             </button>
           </div>
 
@@ -301,24 +308,24 @@ export function FinanceView() {
           <button
             type="button"
             onClick={() => setIsBudgetModalOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-high border border-outline-variant text-on-surface font-semibold text-xs hover:bg-surface-container transition-colors cursor-pointer shadow-2xs shrink-0 whitespace-nowrap"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-container-lowest border border-outline-variant text-on-surface font-medium text-xs hover:bg-surface-container-low transition-colors cursor-pointer shrink-0 whitespace-nowrap"
             title="이번 달 목표 예산 설정"
           >
-            <SlidersHorizontal size={14} className="shrink-0" />
+            <SlidersHorizontal size={13} className="shrink-0" />
             <span>예산 설정</span>
           </button>
         </div>
       </div>
 
-      {/* 2. 6대 탭 내비게이션 바 */}
-      <div className="flex items-center gap-1 overflow-x-auto p-1 bg-surface-container-low border border-outline-variant rounded-2xl text-xs sm:text-sm font-semibold select-none scrollbar-none no-scrollbar flex-nowrap max-w-full">
+      {/* 2. 언더라인 탭 바 (둥근 박스 알약 대신 단정한 탭) */}
+      <div className="flex items-center gap-1 border-b border-outline-variant overflow-x-auto text-xs sm:text-sm select-none scrollbar-none no-scrollbar flex-nowrap max-w-full">
         {(
           [
-            { id: "overview", label: "대시보드 개요", icon: LayoutDashboard },
+            { id: "overview", label: "요약", icon: LayoutGrid },
             { id: "transactions", label: "거래 내역", icon: Receipt },
-            { id: "calendar", label: "캘린더 뷰", icon: Calendar },
-            { id: "assets", label: "자산 & 대출", icon: Wallet },
-            { id: "group", label: "공유 & 정산", icon: Users },
+            { id: "calendar", label: "캘린더", icon: Calendar },
+            { id: "assets", label: "자산 · 대출", icon: Wallet },
+            { id: "group", label: "공유 · 정산", icon: Users },
             { id: "challenge", label: "무지출 챌린지", icon: Trophy },
           ] as const
         ).map((tab) => {
@@ -329,13 +336,13 @@ export function FinanceView() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl transition-all shrink-0 whitespace-nowrap cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3 py-2.5 border-b-2 -mb-px transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
                 isActive
-                  ? "bg-primary text-on-primary font-bold shadow-xs"
-                  : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
+                  ? "border-primary text-primary font-semibold"
+                  : "border-transparent text-on-surface-variant hover:text-on-surface"
               }`}
             >
-              <Icon size={15} className="shrink-0" />
+              <Icon size={14} className="shrink-0" />
               <span className="shrink-0 whitespace-nowrap">{tab.label}</span>
             </button>
           );
@@ -415,7 +422,7 @@ export function FinanceView() {
           onClick={() => setIsBudgetModalOpen(false)}
         >
           <div
-            className="max-w-md w-full bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4"
+            className="max-w-md w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-5 sm:p-6 shadow-md space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-outline-variant">
@@ -447,7 +454,7 @@ export function FinanceView() {
                   value={budgetInput}
                   onChange={(e) => setBudgetInput(e.target.value)}
                   placeholder="예: 1500000"
-                  className="w-full px-3 py-2.5 bg-surface-container-low border border-outline-variant rounded-xl font-mono text-base font-black text-on-surface focus:outline-hidden focus:border-primary"
+                  className="w-full px-3 py-2.5 bg-surface-container-low border border-outline-variant rounded-xl font-mono text-base font-bold text-on-surface focus:outline-hidden focus:border-primary"
                 />
               </div>
 

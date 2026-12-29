@@ -61,7 +61,7 @@ export function WorksheetTable({
                       );
                     }}
                     placeholder={answerSide === "term" ? "영어 단어/숙어 입력" : "뜻 입력"}
-                    className={`w-full px-3 py-2 rounded-md border text-xs sm:text-sm focus:outline-none ${
+                    className={`w-full px-3 py-2 rounded-md border text-xs sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
                       graded
                         ? it.isCorrect
                           ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"

@@ -62,7 +62,7 @@ export function QuestionOptionsEditor({
               value={option}
               onChange={(e) => onChangeOption(index, e.target.value)}
               placeholder={`${index + 1}번 보기 입력...`}
-              className={`flex-1 bg-surface-container-lowest border rounded-lg p-2.5 text-xs sm:text-sm focus:border-primary focus:outline-none text-on-surface ${
+              className={`flex-1 bg-surface-container-lowest border rounded-lg p-2.5 text-xs sm:text-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 text-on-surface ${
                 isCorrect ? "border-primary/50" : "border-outline-variant"
               }`}
             />

@@ -193,7 +193,7 @@ export function DrawingToolbar({
             <button
               key={t.id}
               onClick={() => onSelectTool(t.id)}
-              className={`p-2 rounded-lg transition-all cursor-pointer ${
+              className={`p-2 rounded-lg transition-[color,background-color,border-color,opacity,transform] cursor-pointer ${
                 isActive
                   ? "bg-primary text-on-primary shadow-xs font-bold"
                   : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
@@ -261,7 +261,7 @@ export function DrawingToolbar({
             <div
               ref={colorMenuRef}
               style={{ top: colorMenuPos.top, left: colorMenuPos.left }}
-              className="fixed w-[216px] bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl p-2.5 z-[9999]"
+              className="fixed w-[216px] bg-surface-container-lowest border border-outline-variant rounded-xl shadow-md p-2.5 z-[9999]"
             >
               <div className="text-[11px] font-bold text-on-surface-variant mb-2">프리셋 색상</div>
               <div className="grid grid-cols-4 gap-1.5 mb-3">
@@ -323,7 +323,7 @@ export function DrawingToolbar({
             <div
               ref={patternMenuRef}
               style={{ top: patternMenuPos.top, left: patternMenuPos.left }}
-              className="fixed w-[184px] bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl p-1.5 z-[9999]"
+              className="fixed w-[184px] bg-surface-container-lowest border border-outline-variant rounded-xl shadow-md p-1.5 z-[9999]"
             >
               {BG_PATTERNS.map((p) => (
                 <button

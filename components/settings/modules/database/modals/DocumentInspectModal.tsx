@@ -1,6 +1,7 @@
 "use client";
 
-import { Copy, Edit2, Eye, X } from "lucide-react";
+import { useEffect } from "react";
+import { Copy, Edit2, X } from "lucide-react";
 import type { DatabaseDocument } from "../types";
 
 interface DocumentInspectModalProps {
@@ -18,47 +19,57 @@ export function DocumentInspectModal({
   onCopy,
   onEdit,
 }: DocumentInspectModalProps) {
+  useEffect(() => {
+    if (!document) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [document, onClose]);
+
   if (!document) return null;
 
   const formattedJson = JSON.stringify(document, null, 2);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-md overflow-hidden animate-in fade-in-50 zoom-in-95">
-        <div className="p-4 sm:p-5 border-b border-outline-variant flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-              <Eye size={16} />
-            </div>
-            <div>
-              <h3 className="ui-card-title text-on-surface font-bold">문서 상세 (JSON)</h3>
-              <p className="ui-caption text-on-surface-variant font-mono">
-                {collectionName} · {String(document._id || "")}
-              </p>
-            </div>
+    <div
+      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-outline-variant flex items-center justify-between">
+          <div className="min-w-0">
+            <h3 className="ui-section-title text-on-surface">문서 상세</h3>
+            <p className="ui-caption text-on-surface-variant font-mono truncate">
+              {collectionName} · {String(document._id || "")}
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
+            className="p-1.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low cursor-pointer"
+            aria-label="닫기"
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
-        <div className="p-4 sm:p-5 overflow-y-auto flex-1">
-          <pre className="p-4 rounded-xl bg-surface-container-low border border-outline-variant text-xs font-mono text-on-surface overflow-x-auto leading-relaxed">
+        <div className="p-5 overflow-y-auto flex-1">
+          <pre className="p-3.5 rounded-md bg-surface-container-low border border-outline-variant text-xs font-mono text-on-surface overflow-x-auto leading-relaxed">
             {formattedJson}
           </pre>
         </div>
 
-        <div className="p-4 border-t border-outline-variant bg-surface-container-low/50 flex items-center justify-between">
+        <div className="px-5 py-3 border-t border-outline-variant flex items-center justify-between">
           <button
             type="button"
             onClick={() => onCopy(formattedJson, "문서 JSON")}
-            className="ui-button px-3.5 py-2 rounded-xl border border-outline-variant hover:bg-surface-container-high text-xs text-on-surface flex items-center gap-1.5"
+            className="ui-button px-3 py-1.5 rounded-md border border-outline-variant hover:bg-surface-container-low text-xs text-on-surface flex items-center gap-1.5 cursor-pointer"
           >
-            <Copy size={14} />
+            <Copy size={13} />
             <span>JSON 복사</span>
           </button>
 
@@ -69,15 +80,15 @@ export function DocumentInspectModal({
                 onClose();
                 onEdit(document);
               }}
-              className="ui-button px-3.5 py-2 rounded-xl bg-primary text-on-primary text-xs font-semibold flex items-center gap-1.5"
+              className="ui-button px-3.5 py-1.5 rounded-md bg-primary text-on-primary hover:opacity-90 text-xs flex items-center gap-1.5 cursor-pointer"
             >
-              <Edit2 size={14} />
-              <span>이 문서 수정하기</span>
+              <Edit2 size={13} />
+              <span>수정</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="ui-button px-4 py-2 rounded-xl bg-surface-container-high hover:bg-surface-container text-xs text-on-surface"
+              className="ui-button px-3.5 py-1.5 rounded-md border border-outline-variant hover:bg-surface-container-low text-xs text-on-surface cursor-pointer"
             >
               닫기
             </button>

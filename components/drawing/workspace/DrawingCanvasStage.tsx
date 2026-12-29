@@ -44,7 +44,7 @@ export function DrawingCanvasStage({
   return (
     <div
       ref={containerRef}
-      className="w-full h-[calc(100vh-235px)] min-h-[580px] rounded-2xl border border-outline-variant overflow-hidden relative z-0 select-none bg-surface-container-lowest"
+      className="w-full h-[calc(100vh-235px)] min-h-[580px] rounded-lg border border-outline-variant overflow-hidden relative z-0 select-none bg-surface-container-lowest"
     >
       <canvas
         ref={canvasRef}

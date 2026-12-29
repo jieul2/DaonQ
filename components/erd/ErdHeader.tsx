@@ -181,7 +181,7 @@ export function ErdHeader({
           <button
             type="button"
             onClick={() => onChangeTab("erd")}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-[color,background-color,border-color,opacity,transform] cursor-pointer shrink-0 whitespace-nowrap ${
               activeTab === "erd"
                 ? "bg-primary text-on-primary shadow-xs"
                 : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
@@ -194,7 +194,7 @@ export function ErdHeader({
           <button
             type="button"
             onClick={() => onChangeTab("specs")}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-[color,background-color,border-color,opacity,transform] cursor-pointer shrink-0 whitespace-nowrap ${
               activeTab === "specs"
                 ? "bg-primary text-on-primary shadow-xs"
                 : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
@@ -207,7 +207,7 @@ export function ErdHeader({
           <button
             type="button"
             onClick={() => onChangeTab("history")}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-[color,background-color,border-color,opacity,transform] cursor-pointer shrink-0 whitespace-nowrap ${
               activeTab === "history"
                 ? "bg-primary text-on-primary shadow-xs"
                 : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container"

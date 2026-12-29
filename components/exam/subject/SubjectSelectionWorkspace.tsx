@@ -56,12 +56,7 @@ export function SubjectSelectionWorkspace() {
       {shouldShowAccessOnly ? (
         <>
           <div className="border-b border-outline-variant pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <h1 className="ui-page-title text-on-surface break-keep">기출문제 학습</h1>
-              <p className="ui-page-subtitle text-on-surface-variant break-keep">
-                허용된 공식 기출문제를 풀거나, 내 문제·공유받은 문제 세트를 바로 학습할 수 있습니다.
-              </p>
-            </div>
+            <h1 className="ui-page-title text-on-surface break-keep">기출문제 학습</h1>
             <Link
               href="/exam/my"
               className="ui-button px-3.5 py-2 rounded-lg bg-primary text-on-primary text-xs hover:opacity-90 shrink-0 self-start sm:self-auto"

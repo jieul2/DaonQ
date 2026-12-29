@@ -40,7 +40,7 @@ export function DiaryHeader({
           <button
             type="button"
             onClick={() => onTabChange("diary")}
-            className={`px-3 py-1.5 rounded text-sm font-semibold transition-all cursor-pointer ${
+            className={`px-3 py-1.5 rounded text-sm font-semibold transition-[color,background-color,border-color,opacity,transform] cursor-pointer ${
               activeTab === "diary"
                 ? "bg-surface-container text-on-surface font-bold"
                 : "text-on-surface-variant hover:text-on-surface font-light"
@@ -51,7 +51,7 @@ export function DiaryHeader({
           <button
             type="button"
             onClick={() => onTabChange("notes")}
-            className={`px-3 py-1.5 rounded text-sm font-semibold transition-all cursor-pointer ${
+            className={`px-3 py-1.5 rounded text-sm font-semibold transition-[color,background-color,border-color,opacity,transform] cursor-pointer ${
               activeTab === "notes"
                 ? "bg-surface-container text-on-surface font-bold"
                 : "text-on-surface-variant hover:text-on-surface font-light"
@@ -72,7 +72,7 @@ export function DiaryHeader({
             placeholder={activeTab === "diary" ? "일기 검색..." : "지식노트 검색..."}
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="bg-surface-container-low pl-8 pr-3 py-2 rounded-md border border-outline-variant text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary w-36 sm:w-48 font-medium shrink-0"
+            className="bg-surface-container-low pl-8 pr-3 py-2 rounded-md border border-outline-variant text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary w-36 sm:w-48 font-medium shrink-0"
           />
         </div>
 

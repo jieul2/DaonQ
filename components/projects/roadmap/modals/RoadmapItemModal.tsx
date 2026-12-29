@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useMemo } from "react";
-import { X, Trash2, ListTodo, Search } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { X, Trash2, Search } from "lucide-react";
 import { BacklogItem } from "@/lib/roadmapTypes";
-import { MODAL_BAR_COLORS } from "../types";
+import { BAR_COLOR_OPTIONS } from "../types";
 
 interface RoadmapItemModalProps {
   editingItemId: string | null;
@@ -15,16 +15,26 @@ interface RoadmapItemModalProps {
   itemTitle: string;
   itemStartDate: string;
   itemEndDate: string;
+  itemAssignee: string;
   itemColor: string;
   onTitleChange: (value: string) => void;
   onStartDateChange: (value: string) => void;
   onEndDateChange: (value: string) => void;
+  onAssigneeChange: (value: string) => void;
   onColorChange: (value: string) => void;
   onSelectBacklog: (item: BacklogItem) => void;
   onDelete: (itemId: string) => void;
   onSubmit: (e: React.FormEvent) => void;
   onClose: () => void;
 }
+
+const STATUS_LABEL: Record<BacklogItem["status"], string> = {
+  idea: "아이디어",
+  review: "검토",
+  approved: "확정",
+  promoted: "프로젝트",
+  completed: "완료",
+};
 
 export function RoadmapItemModal({
   editingItemId,
@@ -36,19 +46,31 @@ export function RoadmapItemModal({
   itemTitle,
   itemStartDate,
   itemEndDate,
+  itemAssignee,
   itemColor,
   onTitleChange,
   onStartDateChange,
   onEndDateChange,
+  onAssigneeChange,
   onColorChange,
   onSelectBacklog,
   onDelete,
   onSubmit,
   onClose,
 }: RoadmapItemModalProps) {
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   const filteredModalBacklogs = useMemo(() => {
-    if (!backlogModalSearch.trim()) return backlogList;
     const q = backlogModalSearch.toLowerCase().trim();
+    if (!q) return backlogList;
     return backlogList.filter(
       (b) =>
         b.title.toLowerCase().includes(q) ||
@@ -57,32 +79,52 @@ export function RoadmapItemModal({
     );
   }, [backlogList, backlogModalSearch]);
 
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!itemTitle.trim()) {
+      setError("항목 이름을 입력하세요.");
+      return;
+    }
+    if (itemStartDate > itemEndDate) {
+      setError("종료일은 시작일 이후여야 합니다.");
+      return;
+    }
+    setError("");
+    onSubmit(e);
+  };
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 animate-fade-in">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 w-full max-w-md shadow-md space-y-4 text-on-surface">
-        <div className="flex justify-between items-center border-b border-outline-variant pb-3">
-          <h3 className="font-bold text-base text-on-surface">
-            {editingItemId ? "로드맵 항목 수정" : "새 로드맵 항목 추가"}
+    <div
+      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-md space-y-4 text-on-surface"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-outline-variant pb-3">
+          <h3 className="text-base font-semibold">
+            {editingItemId ? "일정 항목 수정" : "일정 항목 추가"}
           </h3>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded text-on-surface-variant hover:text-on-surface cursor-pointer"
+            aria-label="닫기"
+            className="p-1 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low cursor-pointer"
           >
             <X size={16} />
           </button>
         </div>
 
-        {/* 신규 등록 탭 전환: 직접 입력 vs 백로그에서 불러오기 */}
         {!editingItemId && (
-          <div className="flex bg-surface-container-low p-1 rounded-xl border border-outline-variant text-sm">
+          <div className="flex items-center gap-4 border-b border-outline-variant text-xs">
             <button
               type="button"
               onClick={() => onTabChange("direct")}
-              className={`flex-1 py-1.5 rounded-lg font-bold transition-colors cursor-pointer ${
+              className={`pb-2 border-b-2 -mb-px font-medium cursor-pointer transition-colors ${
                 itemInputTab === "direct"
-                  ? "bg-surface-container-lowest text-primary shadow-xs"
-                  : "text-on-surface-variant hover:text-on-surface"
+                  ? "border-primary text-primary"
+                  : "border-transparent text-on-surface-variant hover:text-on-surface"
               }`}
             >
               직접 입력
@@ -90,30 +132,19 @@ export function RoadmapItemModal({
             <button
               type="button"
               onClick={() => onTabChange("backlog")}
-              className={`flex-1 py-1.5 rounded-lg font-bold transition-colors cursor-pointer flex items-center justify-center gap-1 ${
+              className={`pb-2 border-b-2 -mb-px font-medium cursor-pointer transition-colors ${
                 itemInputTab === "backlog"
-                  ? "bg-surface-container-lowest text-primary shadow-xs"
-                  : "text-on-surface-variant hover:text-on-surface"
+                  ? "border-primary text-primary"
+                  : "border-transparent text-on-surface-variant hover:text-on-surface"
               }`}
             >
-              <ListTodo size={14} />
-              <span>백로그에서 불러오기</span>
+              백로그에서 가져오기
             </button>
           </div>
         )}
 
-        {/* 백로그에서 불러오기 리스트 */}
         {!editingItemId && itemInputTab === "backlog" && (
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <p className="text-xs text-on-surface-variant font-medium">
-                로드맵으로 전환할 백로그를 선택하세요:
-              </p>
-              <span className="text-xs text-on-surface-variant font-mono">
-                {filteredModalBacklogs.length}개
-              </span>
-            </div>
-
             <div className="relative">
               <Search
                 size={13}
@@ -123,134 +154,167 @@ export function RoadmapItemModal({
                 type="text"
                 value={backlogModalSearch}
                 onChange={(e) => onBacklogSearchChange(e.target.value)}
-                placeholder="백로그 제목·설명 검색..."
-                className="w-full pl-7 pr-7 py-1.5 bg-surface-container-low border border-outline-variant rounded-lg text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary transition-all font-normal"
+                placeholder="제목·설명 검색"
+                className="w-full pl-8 pr-7 py-1.5 rounded-md border border-outline-variant bg-surface-container-low text-xs text-on-surface focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
               />
               {backlogModalSearch && (
                 <button
                   type="button"
                   onClick={() => onBacklogSearchChange("")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface p-0.5 cursor-pointer"
-                  title="검색어 지우기"
+                  aria-label="검색어 지우기"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface cursor-pointer"
                 >
                   <X size={12} />
                 </button>
               )}
             </div>
 
-            <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
-              {backlogList.length === 0 ? (
-                <p className="text-sm text-center py-4 text-on-surface-variant">
-                  등록된 백로그 항목이 없습니다.
-                </p>
-              ) : filteredModalBacklogs.length === 0 ? (
-                <p className="text-sm text-center py-4 text-on-surface-variant">
-                  &apos;{backlogModalSearch}&apos; 검색 결과가 없습니다.
+            <div className="max-h-44 overflow-y-auto rounded-md border border-outline-variant divide-y divide-outline-variant">
+              {filteredModalBacklogs.length === 0 ? (
+                <p className="text-xs text-center py-6 text-on-surface-variant">
+                  가져올 수 있는 백로그 항목이 없습니다.
                 </p>
               ) : (
                 filteredModalBacklogs.map((bg) => (
-                  <div
+                  <button
                     key={bg.id}
+                    type="button"
                     onClick={() => onSelectBacklog(bg)}
-                    className="p-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container border border-outline-variant cursor-pointer text-sm space-y-1 transition-colors"
+                    className="w-full text-left px-3 py-2 hover:bg-surface-container-low transition-colors cursor-pointer space-y-0.5"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-on-surface">{bg.title}</span>
-                      <span className="text-xs px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-mono">
-                        {bg.status}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-on-surface truncate">
+                        {bg.title}
+                      </span>
+                      <span className="text-[11px] px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant shrink-0">
+                        {STATUS_LABEL[bg.status] || bg.status}
                       </span>
                     </div>
                     {bg.description && (
-                      <p className="text-xs text-on-surface-variant line-clamp-1">
+                      <p className="text-[11px] text-on-surface-variant truncate">
                         {bg.description}
                       </p>
                     )}
-                  </div>
+                  </button>
                 ))
               )}
             </div>
           </div>
         )}
 
-        <form onSubmit={onSubmit} className="space-y-3.5 text-sm">
+        <form onSubmit={handleSubmit} className="space-y-3.5 text-sm">
           <div>
-            <label className="block font-bold text-on-surface mb-1 text-sm">항목명</label>
+            <label htmlFor="item-title" className="block text-xs font-medium text-on-surface-variant mb-1">
+              항목 이름
+            </label>
             <input
+              id="item-title"
               type="text"
               value={itemTitle}
               onChange={(e) => onTitleChange(e.target.value)}
-              placeholder="예: 제품 회의, 기능 테스트"
-              className="w-full p-2.5 bg-surface-container-low border border-outline-variant rounded-xl font-medium text-sm"
+              placeholder="예: 화면 설계, API 개발, 검수"
+              autoFocus
+              className="w-full px-3 py-2 rounded-md border border-outline-variant bg-surface-container-low text-sm text-on-surface focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
               required
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="block font-bold text-on-surface mb-1 text-sm">시작일</label>
+              <label htmlFor="item-start" className="block text-xs font-medium text-on-surface-variant mb-1">
+                시작일
+              </label>
               <input
+                id="item-start"
                 type="date"
                 value={itemStartDate}
                 onChange={(e) => onStartDateChange(e.target.value)}
-                className="w-full p-2.5 bg-surface-container-low border border-outline-variant rounded-xl text-sm"
+                className="w-full px-2.5 py-2 rounded-md border border-outline-variant bg-surface-container-low text-sm tabular-nums focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
                 required
               />
             </div>
             <div>
-              <label className="block font-bold text-on-surface mb-1 text-sm">종료일</label>
+              <label htmlFor="item-end" className="block text-xs font-medium text-on-surface-variant mb-1">
+                종료일
+              </label>
               <input
+                id="item-end"
                 type="date"
                 value={itemEndDate}
                 onChange={(e) => onEndDateChange(e.target.value)}
-                className="w-full p-2.5 bg-surface-container-low border border-outline-variant rounded-xl text-sm"
+                className="w-full px-2.5 py-2 rounded-md border border-outline-variant bg-surface-container-low text-sm tabular-nums focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="block font-bold text-on-surface mb-1 text-sm">간트 바 색상</label>
-            <div className="flex gap-2">
-              {MODAL_BAR_COLORS.map((c) => (
+            <label htmlFor="item-assignee" className="block text-xs font-medium text-on-surface-variant mb-1">
+              담당자 (선택)
+            </label>
+            <input
+              id="item-assignee"
+              type="text"
+              value={itemAssignee}
+              onChange={(e) => onAssigneeChange(e.target.value)}
+              placeholder="예: 박다훈"
+              className="w-full px-3 py-2 rounded-md border border-outline-variant bg-surface-container-low text-sm text-on-surface focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
+            />
+          </div>
+
+          <div>
+            <span className="block text-xs font-medium text-on-surface-variant mb-1.5">색상</span>
+            <div className="flex items-center gap-2">
+              {BAR_COLOR_OPTIONS.map((opt) => (
                 <button
-                  key={c}
+                  key={opt.id}
                   type="button"
-                  onClick={() => onColorChange(c)}
-                  style={{ backgroundColor: c }}
-                  className={`w-7 h-7 rounded-lg cursor-pointer transition-transform ${
-                    itemColor === c ? "scale-110 ring-2 ring-white shadow-md" : "opacity-80"
+                  onClick={() => onColorChange(opt.color)}
+                  aria-label={opt.label}
+                  style={{ backgroundColor: opt.color }}
+                  className={`w-6 h-6 rounded-full cursor-pointer transition-transform ${
+                    itemColor === opt.color
+                      ? "ring-2 ring-offset-2 ring-offset-surface-container-lowest ring-primary scale-105"
+                      : "opacity-75 hover:opacity-100"
                   }`}
                 />
               ))}
             </div>
           </div>
 
-          <div className="flex gap-2 pt-2 border-t border-outline-variant">
-            {editingItemId && (
+          {error && <p className="text-xs text-error">{error}</p>}
+
+          <div className="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant">
+            {editingItemId ? (
               <button
                 type="button"
                 onClick={() => {
                   onDelete(editingItemId);
                   onClose();
                 }}
-                className="py-2.5 px-3 bg-destructive/10 text-destructive rounded-xl font-bold text-sm flex items-center gap-1.5 cursor-pointer"
+                className="ui-button inline-flex items-center gap-1 px-2.5 py-2 rounded-md text-error hover:bg-error/10 cursor-pointer"
               >
-                <Trash2 size={14} /> 삭제
+                <Trash2 size={14} />
+                <span>삭제</span>
               </button>
+            ) : (
+              <span />
             )}
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 py-2.5 bg-surface-container-low hover:bg-surface-container rounded-xl font-bold text-sm cursor-pointer"
-            >
-              취소
-            </button>
-            <button
-              type="submit"
-              className="flex-1 py-2.5 bg-primary text-on-primary font-bold rounded-xl shadow-xs text-sm cursor-pointer"
-            >
-              저장
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="ui-button px-3.5 py-2 rounded-md border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface cursor-pointer"
+              >
+                취소
+              </button>
+              <button
+                type="submit"
+                className="ui-button px-4 py-2 rounded-md bg-primary text-on-primary hover:opacity-90 cursor-pointer"
+              >
+                저장
+              </button>
+            </div>
           </div>
         </form>
       </div>

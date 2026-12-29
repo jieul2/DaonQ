@@ -47,7 +47,7 @@ export function SubjectSelectionPanel({
             type="button"
             onClick={onToggleAllSubjects}
             disabled={isLoading || totalCount === 0}
-            className={`flex-1 p-3 rounded-xl border text-left font-bold flex justify-between items-center transition-all ${
+            className={`flex-1 p-3 rounded-xl border text-left font-bold flex justify-between items-center transition-[color,background-color,border-color,opacity,transform] ${
               isLoading || totalCount === 0 ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
             } ${
               isAllSubjectsSelected
@@ -102,7 +102,7 @@ export function SubjectSelectionPanel({
                     key={subject}
                     type="button"
                     onClick={() => onToggleSubject(subject)}
-                    className={`p-3.5 rounded-xl border text-left flex justify-between items-center transition-all cursor-pointer ${
+                    className={`p-3.5 rounded-xl border text-left flex justify-between items-center transition-[color,background-color,border-color,opacity,transform] cursor-pointer ${
                       isChecked
                         ? "bg-primary/10 border-primary text-primary shadow-xs ring-1 ring-primary/30"
                         : "bg-surface-container-low border-outline-variant text-on-surface hover:bg-surface-container"

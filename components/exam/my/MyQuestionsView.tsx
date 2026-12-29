@@ -267,7 +267,6 @@ export function MyQuestionsView() {
         <>
           <PageHeader
             title="내 문제 · 공유 문제"
-            subtitle="나만의 과목·회차 문제를 직접 만들고, 이메일이나 스터디 그룹으로 자유롭게 주고받으세요."
             actions={
               <>
                 <Link

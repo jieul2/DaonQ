@@ -39,35 +39,35 @@ export function DashboardHeader({
   onMoveWidgetInAll,
 }: DashboardHeaderProps) {
   return (
-    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5 pb-2">
+    <div className="flex flex-col md:flex-row md:items-end justify-between gap-3.5 pb-3 border-b border-outline-variant/70">
       {/* 좌측 인사말 */}
       <div className="min-w-0">
-        <div className="ui-page-subtitle font-mono">{currentDateStr}</div>
-        <h1 className="ui-page-title mt-1 break-keep min-w-0">
-          {greeting}, <span className="text-primary">{userName}</span>님
+        <div className="ui-page-subtitle tabular-nums">{currentDateStr}</div>
+        <h1 className="ui-page-title mt-0.5 break-keep min-w-0">
+          {greeting}, {userName}님
         </h1>
       </div>
 
-      {/* 우측 컨트롤 및 요약 바 */}
-      <div className="flex items-center gap-2.5 shrink-0 flex-wrap sm:flex-nowrap">
-        <div className="hidden sm:flex items-center gap-3 text-xs text-on-surface-variant px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant font-medium">
-          <Link href="/calendar" className="hover:text-primary transition-colors">
+      {/* 우측 컨트롤 및 요약 */}
+      <div className="flex items-center gap-4 shrink-0 flex-wrap sm:flex-nowrap">
+        <div className="hidden sm:flex items-center gap-3 text-xs text-on-surface-variant">
+          <Link href="/calendar" className="hover:text-on-surface transition-colors">
             오늘 일정{" "}
-            <span className="font-bold text-on-surface font-mono">
+            <span className="font-semibold text-on-surface tabular-nums">
               {mounted ? todayEventCount : 0}
             </span>
           </Link>
-          <span className="text-outline">·</span>
-          <Link href="/tasks" className="hover:text-primary transition-colors">
+          <span className="text-outline-variant">/</span>
+          <Link href="/tasks" className="hover:text-on-surface transition-colors">
             할일{" "}
-            <span className="font-bold text-on-surface font-mono">
+            <span className="font-semibold text-on-surface tabular-nums">
               {mounted ? taskCount : 0}
             </span>
           </Link>
-          <span className="text-outline">·</span>
+          <span className="text-outline-variant">/</span>
           <span>
             완료{" "}
-            <span className="font-bold text-on-surface font-mono">
+            <span className="font-semibold text-on-surface tabular-nums">
               {mounted ? `${completionRate}%` : "0%"}
             </span>
           </span>
@@ -78,9 +78,9 @@ export function DashboardHeader({
           <button
             type="button"
             onClick={() => setIsWidgetMenuOpen(!isWidgetMenuOpen)}
-            className="flex items-center gap-1.5 px-3 py-2 bg-surface-container-low hover:bg-surface-container text-on-surface border border-outline-variant rounded-lg text-xs font-medium transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-container-lowest hover:bg-surface-container-low text-on-surface border border-outline-variant rounded-md text-xs font-medium transition-colors cursor-pointer"
           >
-            <LayoutGrid size={14} />
+            <LayoutGrid size={13} />
             <span>위젯 구성</span>
           </button>
 

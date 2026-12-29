@@ -123,7 +123,7 @@ export function CanvasWorkspaceHeader({
             </div>
           </div>
           <span className="ui-page-subtitle block mt-0.5 text-xs sm:text-sm text-on-surface-variant line-clamp-2 md:line-clamp-none break-keep">
-            피그마처럼 자유롭게 포스트잇을 붙이고, 실시간 스티커 투표 및 회의 아젠다를 관리하세요. (Ctrl + 휠로 캔버스 줌)
+            포스트잇, 스티커 투표, 회의 안건을 함께 관리합니다. (Ctrl + 휠로 확대·축소)
           </span>
         </div>
       </div>

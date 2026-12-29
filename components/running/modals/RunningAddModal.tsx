@@ -267,7 +267,7 @@ export function RunningAddModal({ isOpen, onClose, onCreated }: RunningAddModalP
             </label>
             <textarea
               rows={2}
-              placeholder="오늘의 호흡, 다리 피로도, 기분 등을 자유롭게 적어보세요."
+              placeholder="호흡, 피로도, 컨디션 메모를 입력하세요."
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
               className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-xs text-on-surface placeholder:text-on-surface-variant resize-none"

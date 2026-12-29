@@ -1,24 +1,48 @@
 "use client";
 
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import type { BacklogItem } from "@/lib/roadmapTypes";
 import { toast } from "@/lib/toast";
+import { getDaonqStorage } from "@/lib/storage";
 import { CollaborationShareModal } from "@/components/collaboration/CollaborationShareModal";
 import { useContextMenu } from "@/lib/hooks/useContextMenu";
 import { BacklogFormModal } from "./BacklogFormModal";
 import { BacklogContextMenu, type BacklogContextTarget } from "./BacklogContextMenu";
-import { BACKLOG_COLUMNS, generateBacklogId } from "./backlog/types";
+import {
+  BACKLOG_COLUMNS,
+  PROMOTE_COLORS,
+  generateBacklogId,
+  type BacklogViewMode,
+} from "./backlog/types";
 import { useBacklogData } from "./backlog/useBacklogData";
 import { useBacklogDragAndDrop } from "./backlog/useBacklogDragAndDrop";
 import { promoteBacklogToRoadmap } from "./backlog/promoteBacklog";
 import { BacklogHeader } from "./backlog/BacklogHeader";
 import { BacklogFilterBar } from "./backlog/BacklogFilterBar";
 import { BacklogBoard } from "./backlog/BacklogBoard";
+import { BacklogListView } from "./backlog/BacklogListView";
 import { PromoteBacklogModal } from "./backlog/modals/PromoteBacklogModal";
+import { BacklogDetailModal } from "./backlog/modals/BacklogDetailModal";
 import { BacklogArchiveModal } from "./backlog/modals/BacklogArchiveModal";
 import { CardShareModal } from "./backlog/modals/CardShareModal";
+
+function getTodayStr(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate()
+  ).padStart(2, "0")}`;
+}
+
+function addDaysStr(base: string, days: number): string {
+  const [y, m, d] = base.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  dt.setDate(dt.getDate() + days);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(
+    dt.getDate()
+  ).padStart(2, "0")}`;
+}
 
 export function BacklogView() {
   const router = useRouter();
@@ -46,16 +70,36 @@ export function BacklogView() {
     handleCardShareAction,
   } = useBacklogData({ userEmail, paramWorkspace });
 
-  // 워크스페이스 및 카드 단위 공유 모달 상태
+  // 보기 모드 (리스트 / 칸반) — localStorage 기억
+  const [viewMode, setViewMode] = useState<BacklogViewMode>("list");
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const saved = getDaonqStorage("daonq_backlog_view_mode");
+      if (saved === "list" || saved === "kanban") setViewMode(saved);
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+
+  const handleChangeViewMode = (mode: BacklogViewMode) => {
+    setViewMode(mode);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("daonq_backlog_view_mode", mode);
+    }
+  };
+
+  // 모달 상태
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [sharingCardId, setSharingCardId] = useState<string | null>(null);
   const [cardShareEmailInput, setCardShareEmailInput] = useState("");
+  const [viewingItem, setViewingItem] = useState<BacklogItem | null>(null);
+  const [isArchiveModalOpen, setIsArchiveModalOpen] = useState(false);
 
-  // 필터 및 검색 상태
+  // 필터 상태
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [selectedPriority, setSelectedPriority] = useState<BacklogItem["priority"] | "all">("all");
 
-  // 생성/수정 모달 및 폼 상태
+  // 생성/수정 모달 상태
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<BacklogItem | null>(null);
   const [formTitle, setFormTitle] = useState("");
@@ -67,31 +111,19 @@ export function BacklogView() {
 
   // 프로젝트 전환 모달 상태
   const [promotingItem, setPromotingItem] = useState<BacklogItem | null>(null);
-  const [promoteStartDate, setPromoteStartDate] = useState("2026-10-19");
-  const [promoteEndDate, setPromoteEndDate] = useState("2026-10-23");
-  const [promoteColor, setPromoteColor] = useState("#0284c7");
+  const [promoteItemTitle, setPromoteItemTitle] = useState("");
+  const [promoteStartDate, setPromoteStartDate] = useState(() => getTodayStr());
+  const [promoteEndDate, setPromoteEndDate] = useState(() => addDaysStr(getTodayStr(), 7));
+  const [promoteColor, setPromoteColor] = useState<string>(PROMOTE_COLORS[0]);
 
-  // 카드 펼침 및 완료 보관함 모달 상태
-  const [expandedCardIds, setExpandedCardIds] = useState<Set<string>>(new Set());
-  const [isArchiveModalOpen, setIsArchiveModalOpen] = useState(false);
-
-  const toggleCardExpand = useCallback((id: string) => {
-    setExpandedCardIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
-
-  const handleOpenPromoteModal = useCallback((item: BacklogItem) => {
+  const handleOpenPromoteModal = (item: BacklogItem) => {
+    const today = getTodayStr();
     setPromotingItem(item);
-    setPromoteStartDate(new Date().toISOString().slice(0, 10));
-    const endDate = new Date();
-    endDate.setDate(endDate.getDate() + 7);
-    setPromoteEndDate(endDate.toISOString().slice(0, 10));
-    setPromoteColor("#0284c7");
-  }, []);
+    setPromoteItemTitle(item.title);
+    setPromoteStartDate(item.startDate || today);
+    setPromoteEndDate(item.endDate || addDaysStr(item.startDate || today, 7));
+    setPromoteColor(item.color || PROMOTE_COLORS[0]);
+  };
 
   const dnd = useBacklogDragAndDrop({
     backlogs,
@@ -106,18 +138,21 @@ export function BacklogView() {
   }, [backlogs]);
 
   const filteredBacklogs = useMemo(() => {
-    const q = searchQuery.toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
     return backlogs.filter((b) => {
       const matchSearch =
+        !q ||
         b.title.toLowerCase().includes(q) ||
         b.description.toLowerCase().includes(q) ||
-        b.tags.some((t) => t.toLowerCase().includes(q));
+        b.tags.some((t) => t.toLowerCase().includes(q)) ||
+        (b.assignee && b.assignee.toLowerCase().includes(q));
       const matchTag = selectedTag ? b.tags.includes(selectedTag) : true;
-      return matchSearch && matchTag;
+      const matchPriority = selectedPriority === "all" ? true : b.priority === selectedPriority;
+      return matchSearch && matchTag && matchPriority;
     });
-  }, [backlogs, searchQuery, selectedTag]);
+  }, [backlogs, searchQuery, selectedTag, selectedPriority]);
 
-  const kanbanBacklogs = useMemo(
+  const activeBacklogs = useMemo(
     () => filteredBacklogs.filter((b) => b.status !== "completed"),
     [filteredBacklogs]
   );
@@ -139,7 +174,7 @@ export function BacklogView() {
     setEditingItem(null);
     setFormTitle("");
     setFormDescription("");
-    setFormStatus(targetStatus);
+    setFormStatus(targetStatus === "promoted" ? "approved" : targetStatus);
     setFormPriority("medium");
     setFormTagsStr("");
     setFormAssignee(session?.user?.name || "");
@@ -192,7 +227,7 @@ export function BacklogView() {
         authorEmail: activeWorkspaceOwner || userEmail,
         sharedWithEmails: [],
         tags: parsedTags,
-        createdAt: new Date().toISOString().slice(0, 10),
+        createdAt: getTodayStr(),
         assignee: formAssignee.trim() || undefined,
       };
       persistBacklogs([newItem, ...backlogs], true);
@@ -205,6 +240,7 @@ export function BacklogView() {
     if (!promotingItem) return;
     await promoteBacklogToRoadmap({
       promotingItem,
+      itemTitle: promoteItemTitle,
       startDate: promoteStartDate,
       endDate: promoteEndDate,
       color: promoteColor,
@@ -213,8 +249,15 @@ export function BacklogView() {
       userName,
       persistBacklogs,
       onDone: () => setPromotingItem(null),
-      onNavigate: (projectId) => router.push(`/projects?id=${projectId}`),
+      onNavigate: (projectId) => router.push(`/projects?id=${encodeURIComponent(projectId)}`),
     });
+  };
+
+  const handleQuickStatusChange = (cardId: string, status: BacklogItem["status"]) => {
+    const label = BACKLOG_COLUMNS.find((c) => c.id === status)?.label || status;
+    const updated = backlogs.map((b) => (b.id === cardId ? { ...b, status } : b));
+    persistBacklogs(updated, true);
+    toast.success(`상태를 '${label}'(으)로 변경했습니다.`);
   };
 
   const {
@@ -229,15 +272,19 @@ export function BacklogView() {
   };
 
   return (
-    <div className="w-full space-y-6 text-on-surface">
+    <div className="w-full space-y-4 pb-12 text-on-surface">
       <BacklogHeader
-        totalCount={backlogs.length}
+        activeCount={activeBacklogs.length}
+        completedCount={completedBacklogs.length}
+        viewMode={viewMode}
+        onChangeViewMode={handleChangeViewMode}
         saveStatus={saveStatus}
         savedTimeStr={savedTimeStr}
         myCollabRole={myCollabRole}
         workspaces={workspaces}
         activeWorkspaceOwner={activeWorkspaceOwner}
         onSelectWorkspace={setSelectedWorkspaceOwner}
+        onOpenArchive={() => setIsArchiveModalOpen(true)}
         onOpenShareModal={() => setIsShareModalOpen(true)}
         onOpenCreateModal={() => handleOpenCreateModal("idea")}
       />
@@ -246,35 +293,56 @@ export function BacklogView() {
         allTags={allTags}
         selectedTag={selectedTag}
         onSelectTag={setSelectedTag}
+        selectedPriority={selectedPriority}
+        onSelectPriority={setSelectedPriority}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        completedCount={completedBacklogs.length}
-        totalCount={backlogs.length}
-        onOpenArchive={() => setIsArchiveModalOpen(true)}
-        onOpenCreateModal={() => handleOpenCreateModal("idea")}
       />
 
-      <BacklogBoard
-        columns={BACKLOG_COLUMNS}
-        kanbanBacklogs={kanbanBacklogs}
-        draggingItemId={dnd.draggingItemId}
-        draggingItem={dnd.draggingItem}
-        dragOverCol={dnd.dragOverCol}
-        dragOverTargetIndex={dnd.dragOverTargetIndex}
-        expandedCardIds={expandedCardIds}
-        onColDragOver={dnd.handleColDragOver}
-        onCardDragOver={dnd.handleCardDragOver}
-        onDragStart={dnd.handleDragStart}
-        onDragEnd={dnd.handleDragEnd}
-        onDrop={dnd.handleDrop}
-        onToggleExpand={toggleCardExpand}
-        onOpenCreateModal={handleOpenCreateModal}
-        onShareClick={openCardShareModal}
-        onEditClick={handleOpenEditModal}
-        onDeleteClick={handleDeleteBacklog}
-        onPromoteClick={handleOpenPromoteModal}
-        onCompleteClick={handleCompleteBacklog}
-        onOpenContextMenu={openContextMenu}
+      {viewMode === "list" ? (
+        <BacklogListView
+          items={activeBacklogs}
+          onViewClick={setViewingItem}
+          onChangeStatus={handleQuickStatusChange}
+          onShareClick={openCardShareModal}
+          onEditClick={handleOpenEditModal}
+          onDeleteClick={handleDeleteBacklog}
+          onPromoteClick={handleOpenPromoteModal}
+          onCompleteClick={handleCompleteBacklog}
+          onOpenContextMenu={openContextMenu}
+        />
+      ) : (
+        <BacklogBoard
+          columns={BACKLOG_COLUMNS}
+          kanbanBacklogs={activeBacklogs}
+          draggingItemId={dnd.draggingItemId}
+          draggingItem={dnd.draggingItem}
+          dragOverCol={dnd.dragOverCol}
+          dragOverTargetIndex={dnd.dragOverTargetIndex}
+          onColDragOver={dnd.handleColDragOver}
+          onCardDragOver={dnd.handleCardDragOver}
+          onDragStart={dnd.handleDragStart}
+          onDragEnd={dnd.handleDragEnd}
+          onDrop={dnd.handleDrop}
+          onOpenCreateModal={handleOpenCreateModal}
+          onViewClick={setViewingItem}
+          onShareClick={openCardShareModal}
+          onEditClick={handleOpenEditModal}
+          onDeleteClick={handleDeleteBacklog}
+          onPromoteClick={handleOpenPromoteModal}
+          onCompleteClick={handleCompleteBacklog}
+          onOpenContextMenu={openContextMenu}
+        />
+      )}
+
+      <BacklogDetailModal
+        item={viewingItem ? backlogs.find((b) => b.id === viewingItem.id) || viewingItem : null}
+        onClose={() => setViewingItem(null)}
+        onEdit={handleOpenEditModal}
+        onShare={openCardShareModal}
+        onPromote={handleOpenPromoteModal}
+        onComplete={handleCompleteBacklog}
+        onDelete={handleDeleteBacklog}
       />
 
       <BacklogFormModal
@@ -298,6 +366,8 @@ export function BacklogView() {
 
       <PromoteBacklogModal
         item={promotingItem}
+        itemTitle={promoteItemTitle}
+        setItemTitle={setPromoteItemTitle}
         startDate={promoteStartDate}
         setStartDate={setPromoteStartDate}
         endDate={promoteEndDate}
@@ -341,20 +411,16 @@ export function BacklogView() {
         menuState={backlogMenuState}
         columns={BACKLOG_COLUMNS}
         onClose={closeContextMenu}
-        onChangeStatus={(cardId, status, label) => {
-          const updated = backlogs.map((b) => (b.id === cardId ? { ...b, status } : b));
-          persistBacklogs(updated);
-          toast.success(`상태를 '${label}'(으)로 변경했습니다.`);
-        }}
+        onChangeStatus={(cardId, status) => handleQuickStatusChange(cardId, status)}
         onChangePriority={(cardId, priority, label) => {
           const updated = backlogs.map((b) => (b.id === cardId ? { ...b, priority } : b));
-          persistBacklogs(updated);
+          persistBacklogs(updated, true);
           toast.success(`우선순위를 '${label}'(으)로 변경했습니다.`);
         }}
         onEdit={handleOpenEditModal}
         onShare={(item) => openCardShareModal(item.id)}
         onPromote={handleOpenPromoteModal}
-        onOpenRoadmap={(cardId) => router.push(`/projects?id=${cardId}`)}
+        onOpenRoadmap={(cardId) => router.push(`/projects?id=${encodeURIComponent(cardId)}`)}
         onDuplicate={(item) => {
           const cloned: BacklogItem = {
             ...item,
@@ -363,10 +429,10 @@ export function BacklogView() {
             status: item.status === "promoted" ? "approved" : item.status,
             sharedWithEmails: [],
             isCardShared: false,
-            createdAt: new Date().toISOString().slice(0, 10),
+            createdAt: getTodayStr(),
           };
           persistBacklogs([cloned, ...backlogs], true);
-          toast.success("백로그 카드를 복제했습니다.");
+          toast.success("백로그 항목을 복제했습니다.");
         }}
         onDelete={handleDeleteBacklog}
         onCreateInColumn={handleOpenCreateModal}

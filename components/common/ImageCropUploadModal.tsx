@@ -256,7 +256,7 @@ export function ImageCropUploadModal({
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 animate-fade-in">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg w-full max-w-2xl shadow-md overflow-hidden flex flex-col">
         {/* 헤더 */}
         <div className="px-5 py-4 border-b border-outline-variant bg-surface-container-low flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">

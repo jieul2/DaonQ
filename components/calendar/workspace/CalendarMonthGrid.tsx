@@ -7,6 +7,8 @@ import {
   DayCellData,
   getLocalDateKey,
 } from "../calendarTypes";
+import { DayNumber } from "../core/DayNumber";
+import { WeekdayRow } from "../core/WeekdayRow";
 import {
   computeSkeletonSegment,
   computeWeekSpanningTracks,
@@ -76,21 +78,11 @@ export function CalendarMonthGrid({
   onOpenContextMenu,
 }: CalendarMonthGridProps) {
   return (
-    <div className="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-x-auto scrollbar-thin">
-      <div className="min-w-[620px] md:min-w-0 flex flex-col">
-        {/* 요일 헤더: 월 ~ 일 */}
-        <div className="grid grid-cols-7 border-b border-outline-variant bg-surface-container-low text-center text-sm font-semibold py-2.5 text-on-surface-variant">
-          <span>월</span>
-          <span>화</span>
-          <span>수</span>
-          <span>목</span>
-          <span>금</span>
-          <span className="text-blue-500">토</span>
-          <span className="text-rose-500">일</span>
-        </div>
+    <div className="bg-surface-container-lowest border border-outline-variant/80 rounded-lg overflow-x-auto scrollbar-thin">
+      <div className="min-w-[640px] md:min-w-0 flex flex-col">
+        <WeekdayRow />
 
-        {/* 주(Week) 단위 세로 스택 컨테이너 */}
-        <div className="divide-y divide-outline-variant">
+        <div className="divide-y divide-outline-variant/65">
           {weeks.map((weekDays, weekIdx) => {
             const { trackCount, segments } = computeWeekSpanningTracks(
               weekDays,
@@ -101,10 +93,10 @@ export function CalendarMonthGrid({
             return (
               <div
                 key={weekIdx}
-                className="relative min-h-[110px] sm:min-h-[130px] flex flex-col justify-between"
+                className="relative min-h-[112px] sm:min-h-[128px] flex flex-col"
               >
-                {/* 배경 일자 격자 셀 (7열) - DND 드롭 및 클릭 감지 */}
-                <div className="absolute inset-0 grid grid-cols-7 divide-x divide-outline-variant pointer-events-none">
+                {/* 배경 일자 격자 */}
+                <div className="absolute inset-0 grid grid-cols-7 divide-x divide-outline-variant/65 pointer-events-none">
                   {weekDays.map((day) => {
                     const isToday = day.dateKey === todayKey;
                     const isOver = dragOverDate === day.dateKey;
@@ -112,14 +104,10 @@ export function CalendarMonthGrid({
 
                     const curResizeStart =
                       resizePreviewStartDate ||
-                      (resizingEvent
-                        ? getLocalDateKey(resizingEvent.startDate)
-                        : "");
+                      (resizingEvent ? getLocalDateKey(resizingEvent.startDate) : "");
                     const curResizeEnd =
                       resizePreviewEndDate ||
-                      (resizingEvent
-                        ? getLocalDateKey(resizingEvent.endDate)
-                        : "");
+                      (resizingEvent ? getLocalDateKey(resizingEvent.endDate) : "");
                     const isResizeTarget = Boolean(
                       resizingEvent &&
                         curResizeStart &&
@@ -127,6 +115,8 @@ export function CalendarMonthGrid({
                         day.dateKey >= curResizeStart &&
                         day.dateKey <= curResizeEnd
                     );
+
+                    const isWeekend = day.dayOfWeek === 5 || day.dayOfWeek === 6;
 
                     return (
                       <div
@@ -146,64 +136,49 @@ export function CalendarMonthGrid({
                             dateKey: day.dateKey,
                           })
                         }
-                        className={`h-full p-1.5 sm:p-2 pointer-events-auto transition-colors cursor-pointer group flex flex-col justify-between ${
-                          !day.isCurrentMonth
-                            ? "opacity-35 bg-surface-container-low/20"
-                            : "hover:bg-surface-container-low/40"
-                        } ${
-                          isSelected
-                            ? "ring-1 ring-white/70 dark:ring-white/80 rounded-sm"
-                            : ""
-                        } ${
+                        className={`h-full p-1.5 pointer-events-auto transition-colors cursor-pointer group flex flex-col ${
                           isOver
-                            ? "bg-surface-container/70 ring-1 ring-outline-variant ring-inset"
-                            : ""
-                        } ${
-                          isResizeTarget
-                            ? "bg-surface-container/45 ring-1 ring-outline-variant/70 ring-inset"
-                            : ""
+                            ? "bg-primary/[0.08]"
+                            : isResizeTarget
+                            ? "bg-primary/[0.05]"
+                            : isSelected
+                            ? "bg-primary/[0.04]"
+                            : !day.isCurrentMonth
+                            ? "bg-surface-container-low/35"
+                            : isWeekend
+                            ? "bg-surface-container-low/20 hover:bg-surface-container-low/50"
+                            : "hover:bg-surface-container-low/45"
                         }`}
                       >
-                        <div className="flex items-center justify-between text-xs leading-none">
-                          <span
-                            className={`font-mono text-xs font-medium ${
-                              isToday
-                                ? "w-5 h-5 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold"
-                                : day.dayOfWeek === 6
-                                ? "text-rose-500"
-                                : day.dayOfWeek === 5
-                                ? "text-blue-500"
-                                : "text-on-surface"
-                            }`}
-                          >
-                            {day.dayNumber}
-                          </span>
+                        <div className="flex items-center justify-between">
+                          <DayNumber
+                            day={day.dayNumber}
+                            dayOfWeek={day.dayOfWeek}
+                            isToday={isToday}
+                            isSelected={isSelected}
+                            isCurrentMonth={day.isCurrentMonth}
+                            size="md"
+                          />
 
-                          {isOver ? (
-                            <span className="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface border border-outline-variant text-[10px] font-medium shadow-2xs">
-                              여기에 이동
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onOpenCreateModal(day.date);
-                              }}
-                              className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer transition-opacity"
-                              title="일정 추가"
-                            >
-                              <Plus size={11} />
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenCreateModal(day.date);
+                            }}
+                            aria-label={`${day.dateKey} 일정 추가`}
+                            className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-on-surface-variant hover:text-primary hover:bg-primary/10 cursor-pointer transition-opacity"
+                          >
+                            <Plus size={12} />
+                          </button>
                         </div>
                       </div>
                     );
                   })}
                 </div>
 
-                {/* 전면 일정 오버레이 레이어 (가로 연속 바) */}
-                <div className="relative pt-6 sm:pt-7 pb-1.5 px-0.5 flex flex-col gap-1 pointer-events-none">
+                {/* 연속 바 오버레이 */}
+                <div className="relative pt-8 pb-1.5 flex flex-col gap-[3px] pointer-events-none">
                   {skeletonSeg && (
                     <CalendarDragSkeletonBar
                       skeletonSeg={skeletonSeg}
@@ -212,15 +187,13 @@ export function CalendarMonthGrid({
                   )}
 
                   {Array.from({ length: trackCount }).map((_, trackIdx) => {
-                    const trackSegments = segments.filter(
-                      (s) => s.trackIndex === trackIdx
-                    );
+                    const trackSegments = segments.filter((s) => s.trackIndex === trackIdx);
                     if (trackSegments.length === 0) return null;
 
                     return (
                       <div
                         key={trackIdx}
-                        className="grid grid-cols-7 gap-0 w-full h-5 sm:h-5.5 relative pointer-events-none mb-1"
+                        className="grid grid-cols-7 gap-0 w-full h-[21px] relative pointer-events-none"
                       >
                         {trackSegments.map((seg) => {
                           const isThisResizing = Boolean(
@@ -243,9 +216,7 @@ export function CalendarMonthGrid({
                               isThisResizing={isThisResizing}
                               resizingEdge={resizingEdge}
                               isThisDragging={isThisDragging}
-                              interactionDisabled={Boolean(
-                                draggingEvent || resizingEvent
-                              )}
+                              interactionDisabled={Boolean(draggingEvent || resizingEvent)}
                               onDragStart={onDragStart}
                               onDragEnd={onDragEnd}
                               onOpenEditModal={onOpenEditModal}

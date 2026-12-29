@@ -89,7 +89,7 @@ export function ExamHeader({
           >
             <ListOrdered size={13} />
             <span>문제 번호</span>
-            <span className="px-1.5 py-0.5 rounded bg-primary text-on-primary text-[10px] font-mono leading-none">
+            <span className="px-1.5 py-0.5 rounded-sm bg-primary text-on-primary text-[11px] tabular-nums leading-none">
               {accuracy}%
             </span>
           </button>
@@ -113,7 +113,7 @@ export function ExamHeader({
         <select
           value={pendingCountMode}
           onChange={(e) => onChangeCountMode(e.target.value as ExamCountMode)}
-          className="bg-surface-container-low border border-outline-variant rounded-md px-3 py-1.5 text-xs sm:text-sm text-on-surface focus:outline-none focus:border-primary cursor-pointer font-medium"
+          className="bg-surface-container-low border border-outline-variant rounded-md px-3 py-1.5 text-xs sm:text-sm text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary cursor-pointer font-medium"
         >
           <option value="10">10문제</option>
           <option value="20">20문제</option>
@@ -147,7 +147,7 @@ export function ExamHeader({
         <button
           type="button"
           onClick={onApplyNewSet}
-          className="w-full sm:w-auto sm:ml-auto justify-center flex items-center gap-1.5 bg-primary hover:opacity-90 text-on-primary font-medium rounded-md px-3.5 py-1.5 text-xs sm:text-sm transition-all cursor-pointer"
+          className="w-full sm:w-auto sm:ml-auto justify-center flex items-center gap-1.5 bg-primary hover:opacity-90 text-on-primary font-medium rounded-md px-3.5 py-1.5 text-xs sm:text-sm transition-[color,background-color,border-color,opacity,transform] cursor-pointer"
         >
           <RefreshCw size={13} /> <span>새로 뽑기</span>
         </button>

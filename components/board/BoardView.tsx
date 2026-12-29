@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
-import { BoardPostFormModal } from "./modals/BoardPostFormModal";
-import { BoardPostDetailModal } from "./modals/BoardPostDetailModal";
+import { BoardPostEditor } from "./BoardPostEditor";
+import { BoardPostReader } from "./BoardPostReader";
 import { useBoardWorkspace } from "./workspace/useBoardWorkspace";
 import { BoardHeader } from "./workspace/BoardHeader";
 import { BoardFilterBar } from "./workspace/BoardFilterBar";
@@ -13,6 +13,9 @@ export function BoardView() {
   const {
     userEmail,
     isAdmin,
+    postIdParam,
+    isWriteParam,
+    editIdParam,
     posts,
     categories,
     selectedCategory,
@@ -22,17 +25,15 @@ export function BoardView() {
     sortOption,
     setSortOption,
     isLoading,
-    isFormOpen,
-    editingPost,
-    selectedPost,
+    activePost,
     boardMenuState,
     openContextMenu,
     closeContextMenu,
     handleSearchSubmit,
     handleOpenCreate,
     handleOpenEdit,
-    handleCloseForm,
-    handleCloseDetail,
+    handleCancelEdit,
+    handleBackToList,
     handlePostSaved,
     handleDeletePost,
     handleOpenDetail,
@@ -42,9 +43,62 @@ export function BoardView() {
     canManage,
   } = useBoardWorkspace();
 
+  // 1. 전체화면 글쓰기 / 수정 모드 (URL ?write=1 또는 ?edit=...)
+  if (isWriteParam) {
+    return (
+      <BoardPostEditor
+        key="new"
+        editingPost={null}
+        categories={categories}
+        isAdmin={isAdmin}
+        onCancel={handleCancelEdit}
+        onSaved={handlePostSaved}
+      />
+    );
+  }
+
+  if (editIdParam) {
+    if (!activePost) {
+      return (
+        <div className="w-full py-16 text-center text-xs text-on-surface-variant">
+          게시글을 불러오는 중...
+        </div>
+      );
+    }
+    return (
+      <BoardPostEditor
+        key={activePost._id}
+        editingPost={activePost}
+        categories={categories}
+        isAdmin={isAdmin}
+        onCancel={handleCancelEdit}
+        onSaved={handlePostSaved}
+      />
+    );
+  }
+
+  // 2. 전체화면 게시글 읽기 모드 (?id=...)
+  if (postIdParam && activePost) {
+    return (
+      <BoardPostReader
+        post={activePost}
+        userEmail={userEmail}
+        isAdmin={isAdmin}
+        canManage={canManage(activePost)}
+        onBack={handleBackToList}
+        onEdit={handleOpenEdit}
+        onDelete={handleDeletePost}
+        onToggleLike={handleToggleLike}
+        onAddToCalendar={handleAddToCalendar}
+        onCommentsUpdated={handleCommentsUpdated}
+      />
+    );
+  }
+
+  // 3. 게시판 목록 모드
   return (
-    <div className="w-full space-y-4">
-      <BoardHeader onCreatePost={handleOpenCreate} />
+    <div className="w-full space-y-4 pb-12">
+      <BoardHeader totalCount={posts.length} onCreatePost={handleOpenCreate} />
 
       <BoardFilterBar
         categories={categories}
@@ -66,30 +120,6 @@ export function BoardView() {
         onOpenEdit={handleOpenEdit}
         onDeletePost={handleDeletePost}
         onContextMenu={openContextMenu}
-      />
-
-      {isFormOpen && (
-        <BoardPostFormModal
-          key={editingPost?._id || "new"}
-          isOpen={isFormOpen}
-          editingPost={editingPost}
-          categories={categories}
-          isAdmin={isAdmin}
-          onClose={handleCloseForm}
-          onSaved={handlePostSaved}
-        />
-      )}
-
-      <BoardPostDetailModal
-        post={selectedPost}
-        userEmail={userEmail}
-        isAdmin={isAdmin}
-        onClose={handleCloseDetail}
-        onEdit={handleOpenEdit}
-        onDelete={handleDeletePost}
-        onToggleLike={handleToggleLike}
-        onAddToCalendar={handleAddToCalendar}
-        onCommentsUpdated={handleCommentsUpdated}
       />
 
       <BoardContextMenu

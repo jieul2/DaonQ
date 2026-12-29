@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, Filter, Inbox, Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import type { FeedbackCounts } from "./types";
 
 interface FeedbackFiltersProps {
@@ -29,147 +29,120 @@ export function FeedbackFilters({
   const statusOptions =
     activeTab === "active"
       ? [
-          { id: "ALL", label: `전체 (${counts.activeCount})` },
-          { id: "pending", label: `대기중 (${counts.pendingCount})` },
-          { id: "in_progress", label: `처리중 (${counts.inProgressCount})` },
+          { id: "ALL", label: "상태 전체" },
+          { id: "pending", label: `대기 (${counts.pendingCount})` },
+          { id: "in_progress", label: `처리 중 (${counts.inProgressCount})` },
         ]
       : activeTab === "completed"
       ? [
-          { id: "ALL", label: `전체 보관 (${counts.completedCount})` },
-          { id: "resolved", label: `해결 완료 (${counts.resolvedCount})` },
-          { id: "dismissed", label: "제외됨" },
+          { id: "ALL", label: "상태 전체" },
+          { id: "resolved", label: `해결 (${counts.resolvedCount})` },
+          { id: "dismissed", label: "제외" },
         ]
       : [
-          { id: "ALL", label: "전체" },
-          { id: "pending", label: "대기중" },
-          { id: "in_progress", label: "처리중" },
-          { id: "resolved", label: "해결됨" },
-          { id: "dismissed", label: "제외됨" },
+          { id: "ALL", label: "상태 전체" },
+          { id: "pending", label: "대기" },
+          { id: "in_progress", label: "처리 중" },
+          { id: "resolved", label: "해결" },
+          { id: "dismissed", label: "제외" },
         ];
 
-  const typeOptions = [
-    { id: "ALL", label: "전체" },
-    { id: "report", label: "문제 오류 신고" },
-    { id: "bug", label: "버그" },
-    { id: "feature", label: "기능제안" },
-    { id: "inquiry", label: "문의" },
-    { id: "feedback", label: "피드백" },
-  ];
-
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface-container-lowest border border-outline-variant rounded-xl p-2">
-        <div className="flex items-center gap-1.5 flex-wrap">
+    <div className="space-y-2.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-outline-variant">
+        <div className="flex items-center gap-4 overflow-x-auto no-scrollbar scrollbar-none shrink-0">
           <button
             type="button"
             onClick={() => onChangeTab("active")}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+            className={`pb-2 text-xs sm:text-sm border-b-2 -mb-px cursor-pointer inline-flex items-center gap-1 whitespace-nowrap ${
               activeTab === "active"
-                ? "bg-primary text-on-primary"
-                : "bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
+                ? "border-primary text-primary font-semibold"
+                : "border-transparent text-on-surface-variant hover:text-on-surface"
             }`}
           >
-            <Inbox size={15} />
-            <span>피드백 접수함</span>
-            <span
-              className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-bold tabular-nums ${
-                activeTab === "active"
-                  ? "bg-white/20 text-white"
-                  : "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25"
-              }`}
-            >
-              {counts.activeCount}
-            </span>
+            <span>접수함</span>
+            <span className="text-[11px] tabular-nums opacity-75">{counts.activeCount}</span>
           </button>
 
           <button
             type="button"
             onClick={() => onChangeTab("completed")}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+            className={`pb-2 text-xs sm:text-sm border-b-2 -mb-px cursor-pointer inline-flex items-center gap-1 whitespace-nowrap ${
               activeTab === "completed"
-                ? "bg-emerald-600 text-white"
-                : "bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
+                ? "border-primary text-primary font-semibold"
+                : "border-transparent text-on-surface-variant hover:text-on-surface"
             }`}
           >
-            <Archive size={15} />
             <span>완료 보관함</span>
-            <span
-              className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-bold tabular-nums ${
-                activeTab === "completed"
-                  ? "bg-white/20 text-white"
-                  : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25"
-              }`}
-            >
-              {counts.completedCount}
-            </span>
+            <span className="text-[11px] tabular-nums opacity-75">{counts.completedCount}</span>
           </button>
 
           <button
             type="button"
             onClick={() => onChangeTab("all")}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+            className={`pb-2 text-xs sm:text-sm border-b-2 -mb-px cursor-pointer inline-flex items-center gap-1 whitespace-nowrap ${
               activeTab === "all"
-                ? "bg-surface-container-highest text-on-surface font-bold border border-outline-variant"
-                : "text-on-surface-variant hover:bg-surface-container"
+                ? "border-primary text-primary font-semibold"
+                : "border-transparent text-on-surface-variant hover:text-on-surface"
             }`}
           >
-            <span>전체 내역</span>
-            <span className="text-[11px] font-mono opacity-70 tabular-nums">({counts.allCount})</span>
+            <span>전체</span>
+            <span className="text-[11px] tabular-nums opacity-75">{counts.allCount}</span>
           </button>
         </div>
 
-        <div className="relative min-w-[200px] sm:w-60">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" />
-          <input
-            type="text"
-            placeholder="제목, 내용, 작성자 검색..."
-            value={searchQuery}
-            onChange={(e) => onChangeSearch(e.target.value)}
-            className="w-full bg-surface-container-low border border-outline-variant rounded-lg pl-8 pr-3 py-1.5 text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-hidden focus:border-primary"
-          />
-        </div>
-      </div>
+        <div className="flex items-center gap-1.5 pb-2 sm:pb-1.5 flex-wrap sm:flex-nowrap">
+          <select
+            value={statusFilter}
+            onChange={(e) => onChangeStatus(e.target.value)}
+            aria-label="상태 필터"
+            className="px-2 py-1.5 rounded-md border border-outline-variant bg-surface-container-lowest text-xs text-on-surface focus:outline-none focus:border-primary cursor-pointer"
+          >
+            {statusOptions.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
 
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="ui-caption text-on-surface-variant font-semibold mr-1 flex items-center gap-1">
-            <Filter size={12} />
-            상태:
-          </span>
-          {statusOptions.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => onChangeStatus(s.id)}
-              className={`px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer ${
-                statusFilter === s.id
-                  ? activeTab === "completed"
-                    ? "bg-emerald-600 text-white font-semibold"
-                    : "bg-primary text-on-primary font-semibold"
-                  : "bg-surface-container text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
+          <select
+            value={typeFilter}
+            onChange={(e) => onChangeType(e.target.value)}
+            aria-label="유형 필터"
+            className="px-2 py-1.5 rounded-md border border-outline-variant bg-surface-container-lowest text-xs text-on-surface focus:outline-none focus:border-primary cursor-pointer"
+          >
+            <option value="ALL">유형 전체</option>
+            <option value="report">문항 신고</option>
+            <option value="bug">버그</option>
+            <option value="feature">기능 제안</option>
+            <option value="inquiry">문의</option>
+            <option value="feedback">피드백</option>
+          </select>
 
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="ui-caption text-on-surface-variant font-semibold mr-1">유형:</span>
-          {typeOptions.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => onChangeType(t.id)}
-              className={`px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer ${
-                typeFilter === t.id
-                  ? "bg-primary text-on-primary font-semibold"
-                  : "bg-surface-container text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+          <div className="relative flex-1 sm:w-48 sm:flex-initial">
+            <Search
+              size={13}
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none"
+            />
+            <input
+              type="text"
+              placeholder="검색"
+              value={searchQuery}
+              onChange={(e) => onChangeSearch(e.target.value)}
+              aria-label="피드백 검색"
+              className="w-full bg-surface-container-lowest border border-outline-variant rounded-md pl-8 pr-6 py-1.5 text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => onChangeSearch("")}
+                aria-label="검색어 지우기"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface cursor-pointer"
+              >
+                <X size={12} />
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

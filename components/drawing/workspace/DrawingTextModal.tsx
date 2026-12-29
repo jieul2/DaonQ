@@ -23,7 +23,7 @@ export function DrawingTextModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-sm animate-in fade-in-50 zoom-in-95">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg max-w-sm w-full p-5 space-y-4 shadow-sm animate-in fade-in-50 zoom-in-95">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Type size={18} className="text-primary" />

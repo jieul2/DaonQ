@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertCircle, Check, Edit2, Loader2, Plus, X } from "lucide-react";
+import { useEffect } from "react";
+import { AlertCircle, Loader2, X } from "lucide-react";
 import type { EditDocModalState } from "../types";
 
 interface DocumentEditModalProps {
@@ -24,112 +25,103 @@ export function DocumentEditModal({
   onPrettify,
   onSubmit,
 }: DocumentEditModalProps) {
+  useEffect(() => {
+    if (!modalState.isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [modalState.isOpen, onClose]);
+
   if (!modalState.isOpen) return null;
 
   const isCreate = modalState.mode === "create";
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-md overflow-hidden animate-in fade-in-50 zoom-in-95">
-        <div className="p-4 sm:p-5 border-b border-outline-variant flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div
-              className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                isCreate
-                  ? "bg-primary/10 text-primary"
-                  : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-              }`}
-            >
-              {isCreate ? <Plus size={18} /> : <Edit2 size={16} />}
-            </div>
-            <div>
-              <h3 className="ui-card-title text-on-surface font-bold">
-                {isCreate ? "새 문서 등록" : "문서 데이터 수정"}
-              </h3>
-              <p className="ui-caption text-on-surface-variant font-mono">
-                컬렉션: {collectionName}
-                {modalState.docId && ` · ID: ${modalState.docId}`}
-              </p>
-            </div>
+    <div
+      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-outline-variant flex items-center justify-between">
+          <div className="min-w-0">
+            <h3 className="ui-section-title text-on-surface">
+              {isCreate ? "새 문서 등록" : "문서 수정"}
+            </h3>
+            <p className="ui-caption text-on-surface-variant font-mono truncate">
+              {collectionName}
+              {modalState.docId ? ` · ${modalState.docId}` : ""}
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
+            className="p-1.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low cursor-pointer"
+            aria-label="닫기"
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
-        <div className="p-4 sm:p-5 space-y-3 overflow-y-auto flex-1">
-          <div className="flex items-center justify-between gap-2">
+        <div className="p-5 space-y-3 overflow-y-auto flex-1">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
-              <span className="ui-caption font-semibold text-on-surface">
-                문서 스키마 데이터 (JSON)
-              </span>
+              <span className="ui-caption font-medium text-on-surface">JSON</span>
               {modalState.jsonError ? (
-                <span className="ui-badge bg-error/15 text-error border border-error/30 flex items-center gap-1 px-2 py-0.5 rounded">
-                  <AlertCircle size={12} />
-                  <span>파싱 오류</span>
-                </span>
+                <span className="ui-badge text-error">구문 오류</span>
               ) : (
-                <span className="ui-badge bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center gap-1 px-2 py-0.5 rounded">
-                  <Check size={12} />
-                  <span>유효한 JSON</span>
-                </span>
+                <span className="ui-badge text-emerald-600 dark:text-emerald-400">유효함</span>
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               {isCreate && (
                 <button
                   type="button"
                   onClick={onLoadTemplate}
-                  className="ui-caption px-2.5 py-1 rounded-lg border border-outline-variant hover:bg-surface-container-high text-on-surface transition-colors"
+                  className="ui-caption px-2.5 py-1 rounded-md border border-outline-variant hover:bg-surface-container-low text-on-surface cursor-pointer"
                 >
-                  기본 템플릿 로드
+                  기본 템플릿
                 </button>
               )}
               <button
                 type="button"
                 onClick={onPrettify}
-                className="ui-caption px-2.5 py-1 rounded-lg bg-surface-container-low border border-outline-variant hover:bg-surface-container-high text-on-surface transition-colors"
+                className="ui-caption px-2.5 py-1 rounded-md border border-outline-variant hover:bg-surface-container-low text-on-surface cursor-pointer"
               >
-                포맷 정리 (Beautify)
+                정렬
               </button>
             </div>
           </div>
 
-          <div className="relative">
-            <textarea
-              value={modalState.jsonString}
-              onChange={(e) => onJsonChange(e.target.value)}
-              rows={16}
-              className={`w-full p-3.5 rounded-xl font-mono text-xs leading-relaxed bg-surface-container-low border focus:outline-none transition-colors ${
-                modalState.jsonError
-                  ? "border-error focus:ring-2 focus:ring-error text-error"
-                  : "border-outline-variant focus:ring-2 focus:ring-primary text-on-surface"
-              }`}
-              placeholder={'{\n  "title": "문서 제목"\n}'}
-            />
-          </div>
+          <textarea
+            value={modalState.jsonString}
+            onChange={(e) => onJsonChange(e.target.value)}
+            rows={16}
+            className={`w-full p-3 rounded-md font-mono text-xs leading-relaxed bg-surface-container-low border focus:outline-none focus-visible:ring-2 ${
+              modalState.jsonError
+                ? "border-error focus-visible:ring-error/40 text-error"
+                : "border-outline-variant focus-visible:ring-primary/40 text-on-surface"
+            }`}
+            placeholder={'{\n  "title": "문서 제목"\n}'}
+          />
 
           {modalState.jsonError && (
-            <div className="p-3 rounded-xl bg-error/10 border border-error/30 text-error text-xs flex items-start gap-2">
-              <AlertCircle size={16} className="shrink-0 mt-0.5" />
-              <div className="space-y-0.5">
-                <div className="font-semibold">JSON 구문 오류 발생</div>
-                <div className="font-mono text-[11px] break-all">{modalState.jsonError}</div>
-              </div>
+            <div className="p-2.5 rounded-md bg-error/10 border border-error/25 text-error text-xs flex items-start gap-2">
+              <AlertCircle size={14} className="shrink-0 mt-0.5" />
+              <div className="font-mono text-[11px] break-all">{modalState.jsonError}</div>
             </div>
           )}
         </div>
 
-        <div className="p-4 border-t border-outline-variant bg-surface-container-low/50 flex items-center justify-end gap-2.5">
+        <div className="px-5 py-3 border-t border-outline-variant flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="ui-button px-4 py-2 rounded-xl border border-outline-variant hover:bg-surface-container-high text-on-surface text-xs"
+            className="ui-button px-3.5 py-1.5 rounded-md border border-outline-variant hover:bg-surface-container-low text-on-surface text-xs cursor-pointer"
           >
             취소
           </button>
@@ -137,15 +129,15 @@ export function DocumentEditModal({
             type="button"
             onClick={onSubmit}
             disabled={Boolean(modalState.jsonError) || isSubmitting}
-            className="ui-button px-5 py-2 rounded-xl bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-40 disabled:pointer-events-none transition-all text-xs font-semibold flex items-center gap-2"
+            className="ui-button px-4 py-1.5 rounded-md bg-primary text-on-primary hover:opacity-90 disabled:opacity-40 text-xs flex items-center gap-1.5 cursor-pointer"
           >
             {isSubmitting ? (
               <>
-                <Loader2 size={14} className="animate-spin" />
-                <span>저장 처리 중...</span>
+                <Loader2 size={13} className="animate-spin" />
+                <span>저장 중...</span>
               </>
             ) : (
-              <span>{isCreate ? "문서 생성 완료" : "변경사항 저장"}</span>
+              <span>{isCreate ? "등록" : "저장"}</span>
             )}
           </button>
         </div>

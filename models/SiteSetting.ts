@@ -34,4 +34,6 @@ const SiteSettingSchema: Schema = new Schema({
   updatedAt: { type: Date, default: Date.now },
 });
 
+SiteSettingSchema.index({ updatedAt: -1 });
+
 export default mongoose.models.SiteSetting || mongoose.model<ISiteSetting>('SiteSetting', SiteSettingSchema);

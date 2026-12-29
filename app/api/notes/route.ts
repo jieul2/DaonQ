@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import mongoose from "mongoose";
 import dbConnect from "@/lib/mongodb";
 import Note from "@/models/Note";
@@ -8,7 +9,7 @@ import { getSharedAccess, listSharedWithUser, normalizeEmail } from "@/lib/shari
 
 // GET: 내 지식노트 + 공유받은 지식노트 목록 조회
 async function handleGet(req: Request) {
-  const session = await getServerSession();
+  const session = await getServerSession(authOptions);
   if (!session?.user?.email) {
     return NextResponse.json({ error: "인증되지 않은 사용자입니다." }, { status: 401 });
   }
@@ -71,7 +72,7 @@ async function handleGet(req: Request) {
 
 // POST: 신규 지식노트 생성 (일기 변환 및 공유 노트 복제 포함)
 async function handlePost(req: Request) {
-  const session = await getServerSession();
+  const session = await getServerSession(authOptions);
   if (!session?.user?.email) {
     return NextResponse.json({ error: "인증되지 않은 사용자입니다." }, { status: 401 });
   }
@@ -134,7 +135,7 @@ async function handlePost(req: Request) {
 
 // PUT: 지식노트 내용 수정 (소유자 또는 편집 권한 공유자)
 async function handlePut(req: Request) {
-  const session = await getServerSession();
+  const session = await getServerSession(authOptions);
   if (!session?.user?.email) {
     return NextResponse.json({ error: "인증되지 않은 사용자입니다." }, { status: 401 });
   }
@@ -184,7 +185,7 @@ async function handlePut(req: Request) {
 
 // DELETE: 지식노트 삭제 (소유자 전용)
 async function handleDelete(req: Request) {
-  const session = await getServerSession();
+  const session = await getServerSession(authOptions);
   if (!session?.user?.email) {
     return NextResponse.json({ error: "인증되지 않은 사용자입니다." }, { status: 401 });
   }

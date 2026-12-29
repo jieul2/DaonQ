@@ -88,7 +88,7 @@ export function MarkdownEditorPane({
               aria-label="코드 블록 언어 선택"
               value={selectedLang}
               onChange={(e) => onSelectLang(e.target.value)}
-              className="bg-transparent px-1.5 py-1 text-[11px] font-mono text-on-surface-variant focus:outline-none cursor-pointer"
+              className="bg-transparent px-1.5 py-1 text-[11px] font-mono text-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
             >
               {CODE_LANGUAGES.map((l) => (
                 <option key={l.value} value={l.value}>
@@ -211,7 +211,7 @@ export function MarkdownEditorPane({
               onChange={(e) => onContentChange(e.target.value)}
               onKeyDown={onKeyDown}
               placeholder="마크다운을 작성하거나 문법 Docs에서 삽입 버튼을 눌러보세요."
-              className="w-full h-full min-h-[320px] p-4 bg-surface-container-lowest text-on-surface text-xs sm:text-[13px] font-mono leading-relaxed focus:outline-none resize-none placeholder:text-on-surface-variant/60"
+              className="w-full h-full min-h-[320px] p-4 bg-surface-container-lowest text-on-surface text-xs sm:text-[13px] font-mono leading-relaxed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 resize-none placeholder:text-on-surface-variant/60"
             />
           </div>
           <div

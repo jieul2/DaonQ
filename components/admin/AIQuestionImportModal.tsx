@@ -178,7 +178,7 @@ export function AIQuestionImportModal({
               onClick={() => {
                 toast.info("현재 AI 추출 엔진 연동 준비 중입니다. 문항 파싱 미리보기만 이용 가능합니다.");
               }}
-              className="px-5 py-2 rounded-xl bg-primary/40 text-on-primary/70 text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-not-allowed opacity-60"
+              className="px-5 py-2 rounded-xl bg-primary/40 text-on-primary/70 text-xs font-bold transition-[color,background-color,border-color,opacity,transform] shadow-xs flex items-center gap-1.5 cursor-not-allowed opacity-60"
               title="AI 엔진 정식 연동 시 활성화됩니다"
             >
               <Lock size={13} />

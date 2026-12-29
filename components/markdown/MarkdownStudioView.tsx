@@ -13,7 +13,14 @@ import { MarkdownGallery } from "./MarkdownGallery";
 import { MarkdownStudioHeader } from "./MarkdownStudioHeader";
 import { MarkdownEditorPane } from "./MarkdownEditorPane";
 import { ShareResourceModal } from "@/components/common/ShareResourceModal";
-import { computeTabIndent, downloadMarkdownFile, formatNowTime } from "./editorHelpers";
+import {
+  computeSnippetInsert,
+  computeTabIndent,
+  computeWrapSelection,
+  downloadMarkdownFile,
+  formatNowTime,
+} from "./editorHelpers";
+import { useMarkdownDocActions } from "./useMarkdownDocActions";
 import type { SavedMarkdownDoc } from "./types";
 
 export function MarkdownStudioView() {
@@ -220,77 +227,17 @@ export function MarkdownStudioView() {
     await saveToServer(docTitle, content, true);
   };
 
-  const handleImportLocalDraft = async () => {
-    try {
-      const raw = getDaonqStorage(legacyDraftKey);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as { title?: string; content?: string };
-      const res = await fetch("/api/markdown", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: (parsed.title || "임시 초안").trim() || "임시 초안",
-          content: parsed.content || "",
-        }),
-      });
-      const data = await res.json();
-      if (res.ok && data.doc) {
-        localStorage.removeItem(legacyDraftKey);
-        setHasLocalDraft(false);
-        setDocs((prev) => [data.doc, ...prev]);
-        toast.success("이전 임시 초안을 내 문서함에 저장했습니다.");
-        router.push(`/markdown?id=${data.doc._id}`);
-      }
-    } catch {
-      toast.error("임시 초안 가져오기에 실패했습니다.");
-    }
-  };
-
-  const handleDuplicateDoc = async (doc: SavedMarkdownDoc) => {
-    try {
-      const res = await fetch("/api/markdown", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: `${doc.title} (복사본)`,
-          content: doc.content || "",
-        }),
-      });
-      const data = await res.json();
-      if (res.ok && data.doc) {
-        setDocs((prev) => [data.doc, ...prev]);
-        toast.success("문서를 복제했습니다.");
-      }
-    } catch {
-      toast.error("문서 복제 실패");
-    }
-  };
-
-  const handleDeleteDoc = async (doc: SavedMarkdownDoc) => {
-    const ok = await alertModal.confirm({
-      title: "문서 삭제",
-      message: `'${doc.title}' 문서를 삭제하시겠습니까?`,
-      confirmText: "삭제",
-      cancelText: "취소",
-      isDestructive: true,
-    });
-    if (!ok) return;
-
-    try {
-      const res = await fetch(`/api/markdown?id=${encodeURIComponent(doc._id)}`, {
-        method: "DELETE",
-      });
-      if (res.ok) {
-        setDocs((prev) => prev.filter((d) => d._id !== doc._id));
-        if (docId === doc._id) router.push("/markdown");
-        toast.success("문서를 삭제했습니다.");
-      } else {
-        toast.error("문서 삭제 실패");
-      }
-    } catch {
-      toast.error("네트워크 오류");
-    }
-  };
+  const {
+    handleImportLocalDraft,
+    handleDuplicateDoc,
+    handleDeleteDoc,
+    handleCloneCurrentDoc,
+  } = useMarkdownDocActions({
+    docId,
+    legacyDraftKey,
+    setDocs,
+    setHasLocalDraft,
+  });
 
   const downloadMdFile = (title: string, body: string) => {
     downloadMarkdownFile(title, body);
@@ -303,16 +250,19 @@ export function MarkdownStudioView() {
       handleContentChange(`${content}${lead}${prefix}${fallbackText}${suffix}`);
       return;
     }
-    const start = el.selectionStart ?? content.length;
-    const end = el.selectionEnd ?? content.length;
-    const target = content.slice(start, end) || fallbackText;
-    const leading = blockPrefix && start > 0 && content[start - 1] !== "\n" ? "\n" : "";
-    const inserted = `${leading}${prefix}${target}${suffix}`;
-    handleContentChange(content.slice(0, start) + inserted + content.slice(end));
-    const selStart = start + leading.length + prefix.length;
+    const { nextContent, selStart, selEnd } = computeWrapSelection(
+      content,
+      el.selectionStart ?? content.length,
+      el.selectionEnd ?? content.length,
+      prefix,
+      suffix,
+      fallbackText,
+      blockPrefix
+    );
+    handleContentChange(nextContent);
     requestAnimationFrame(() => {
       el.focus();
-      el.setSelectionRange(selStart, selStart + target.length);
+      el.setSelectionRange(selStart, selEnd);
     });
   };
 
@@ -324,14 +274,16 @@ export function MarkdownStudioView() {
       toast.success("문법 스니펫을 추가했습니다.");
       return;
     }
-    const start = el.selectionStart ?? content.length;
-    const end = el.selectionEnd ?? content.length;
-    const leading = snippet.includes("\n") && start > 0 && content[start - 1] !== "\n" ? "\n\n" : "";
-    const inserted = `${leading}${snippet}`;
-    handleContentChange(content.slice(0, start) + inserted + content.slice(end));
+    const { nextContent, cursor } = computeSnippetInsert(
+      content,
+      el.selectionStart ?? content.length,
+      el.selectionEnd ?? content.length,
+      snippet
+    );
+    handleContentChange(nextContent);
     requestAnimationFrame(() => {
       el.focus();
-      el.setSelectionRange(start + inserted.length, start + inserted.length);
+      el.setSelectionRange(cursor, cursor);
     });
     toast.success("커서 위치에 삽입했습니다.");
   };
@@ -379,27 +331,6 @@ export function MarkdownStudioView() {
     }
     handleContentChange(template.content);
     toast.success(`'${template.name}' 템플릿을 적용했습니다.`);
-  };
-
-  const handleCloneCurrentDoc = async () => {
-    if (!docId) return;
-    try {
-      const res = await fetch("/api/markdown", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "clone", sourceId: docId }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.doc) {
-        setDocs((prev) => [data.doc, ...prev]);
-        toast.success("내 문서함으로 복사했습니다.");
-        router.push(`/markdown?id=${data.doc._id}`);
-      } else {
-        toast.error(data.error || "복사에 실패했습니다.");
-      }
-    } catch {
-      toast.error("네트워크 오류");
-    }
   };
 
   if (!queryId) {

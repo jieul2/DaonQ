@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Database, Shield } from "lucide-react";
 import AdminQuestionsPage from "@/app/admin/questions/page";
 import { AdminQuestionAccessPanel } from "@/components/admin/questions/access/AdminQuestionAccessPanel";
 
@@ -37,39 +36,31 @@ export function AdminQuestionsModule() {
 
   return (
     <div className="w-full space-y-4">
-      <div className="flex items-center gap-1.5 bg-surface-container-lowest border border-outline-variant rounded-xl p-1.5">
+      <div className="flex items-center gap-4 border-b border-outline-variant">
         <button
           type="button"
           onClick={() => setSubTab("questions")}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+          className={`pb-2.5 text-xs sm:text-sm border-b-2 -mb-px cursor-pointer transition-colors ${
             subTab === "questions"
-              ? "bg-primary text-on-primary"
-              : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+              ? "border-primary text-primary font-semibold"
+              : "border-transparent text-on-surface-variant hover:text-on-surface"
           }`}
         >
-          <Database size={13} />
-          <span>문항 관리</span>
+          문항 관리
         </button>
 
         <button
           type="button"
           onClick={() => setSubTab("access")}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+          className={`pb-2.5 text-xs sm:text-sm border-b-2 -mb-px cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
             subTab === "access"
-              ? "bg-primary text-on-primary"
-              : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+              ? "border-primary text-primary font-semibold"
+              : "border-transparent text-on-surface-variant hover:text-on-surface"
           }`}
         >
-          <Shield size={13} />
-          <span>접근 권한 관리</span>
+          <span>접근 권한</span>
           {pendingAccessCount > 0 && (
-            <span
-              className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold tabular-nums ${
-                subTab === "access"
-                  ? "bg-on-primary/20 text-on-primary"
-                  : "bg-error text-on-error"
-              }`}
-            >
+            <span className="px-1.5 py-0.5 rounded-full bg-error text-on-error text-[11px] font-medium tabular-nums leading-none">
               {pendingAccessCount}
             </span>
           )}

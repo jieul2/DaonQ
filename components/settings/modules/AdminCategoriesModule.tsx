@@ -12,15 +12,10 @@ export function AdminCategoriesModule() {
   return (
     <div className="w-full space-y-6 animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-outline-variant">
-        <div>
-          <h2 className="ui-page-title flex items-center gap-2">
-            <Tag className="w-5 h-5 text-primary" />
-            카테고리 관리 (Category Manager)
-          </h2>
-          <p className="ui-page-subtitle mt-0.5">
-            커뮤니티 광장, 인사이트 블로그, 아이디어 캔버스 등 플랫폼 전반의 카테고리를 실시간 CRUD 관리합니다.
-          </p>
-        </div>
+        <h2 className="ui-page-title flex items-center gap-2">
+          <Tag className="w-5 h-5 text-primary" />
+          카테고리 관리
+        </h2>
 
         <div className="flex items-center gap-2">
           <button
@@ -36,7 +31,7 @@ export function AdminCategoriesModule() {
           <button
             type="button"
             onClick={manager.handleOpenAddModal}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-on-primary ui-button hover:opacity-90 transition-opacity shadow-xs cursor-pointer text-xs font-bold"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-primary text-on-primary ui-button hover:opacity-90 transition-opacity cursor-pointer text-xs font-medium"
           >
             <Plus size={15} />
             <span>새 카테고리 추가</span>
@@ -56,7 +51,7 @@ export function AdminCategoriesModule() {
           <span className="ui-caption font-medium">카테고리 목록을 불러오는 중...</span>
         </div>
       ) : manager.categories.length === 0 ? (
-        <div className="py-16 text-center border-2 border-dashed border-outline-variant rounded-2xl p-6 bg-surface-container-lowest">
+        <div className="py-16 text-center border-2 border-dashed border-outline-variant rounded-lg p-6 bg-surface-container-lowest">
           <Tag className="w-10 h-10 text-on-surface-variant/40 mx-auto mb-2" />
           <h3 className="ui-card-title text-on-surface">등록된 카테고리가 없습니다</h3>
           <p className="ui-caption text-on-surface-variant mt-1 mb-4">
@@ -80,18 +75,16 @@ export function AdminCategoriesModule() {
           </div>
         </div>
       ) : (
-        <div className="space-y-2.5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {manager.categories.map((cat) => (
-              <CategoryCard
-                key={cat._id}
-                category={cat}
-                onEdit={manager.handleOpenEditModal}
-                onDelete={manager.handleDelete}
-                onToggleActive={manager.handleToggleActive}
-              />
-            ))}
-          </div>
+        <div className="rounded-lg border border-outline-variant bg-surface-container-lowest divide-y divide-outline-variant overflow-hidden">
+          {manager.categories.map((cat) => (
+            <CategoryCard
+              key={cat._id}
+              category={cat}
+              onEdit={manager.handleOpenEditModal}
+              onDelete={manager.handleDelete}
+              onToggleActive={manager.handleToggleActive}
+            />
+          ))}
         </div>
       )}
 

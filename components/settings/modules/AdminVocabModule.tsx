@@ -3,22 +3,15 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import {
-  Plus,
-  Search,
-  Pencil,
-  Trash2,
-  Eye,
-  EyeOff,
-  ExternalLink,
-  ShieldAlert,
-  BookA,
-} from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Eye, EyeOff, ExternalLink, X } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { alertModal } from "@/lib/alert";
+import { Pagination } from "@/components/common/Pagination";
 import type { VocabSetItem } from "@/components/vocab/types";
 import { VocabSetFormModal } from "@/components/vocab/modals/VocabSetFormModal";
 import { AdminVocabOcrPanel } from "./AdminVocabOcrPanel";
+
+const PAGE_SIZE = 15;
 
 export function AdminVocabModule() {
   const { data: session, status } = useSession();
@@ -27,6 +20,7 @@ export function AdminVocabModule() {
   const [sets, setSets] = useState<VocabSetItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingSet, setEditingSet] = useState<VocabSetItem | null>(null);
   const [adminTab, setAdminTab] = useState<"sets" | "ocr">("sets");
@@ -88,21 +82,24 @@ export function AdminVocabModule() {
     );
   }, [sets, query]);
 
+  const safePage = Math.min(page, Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)));
+  const pagedSets = useMemo(
+    () => filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filtered, safePage]
+  );
+
   if (status === "loading") {
     return (
-      <div className="p-10 text-center bg-surface-container-lowest border border-outline-variant rounded-xl ui-caption text-on-surface-variant">
-        권한 확인 중...
-      </div>
+      <div className="p-10 text-center text-xs text-on-surface-variant">권한 확인 중...</div>
     );
   }
 
   if (!isAdmin) {
     return (
-      <div className="p-10 text-center bg-surface-container-lowest border border-outline-variant rounded-xl space-y-2">
-        <ShieldAlert size={28} className="mx-auto text-destructive" />
-        <p className="ui-card-title text-on-surface">관리자 권한이 필요합니다.</p>
-        <p className="ui-caption text-on-surface-variant">
-          공용 영단어·숙어 세트는 관리자만 등록·수정·삭제할 수 있습니다.
+      <div className="p-10 text-center border border-dashed border-outline-variant rounded-lg space-y-1">
+        <p className="text-sm font-medium text-on-surface">관리자 권한이 필요합니다.</p>
+        <p className="text-xs text-on-surface-variant">
+          공용 단어장은 관리자만 관리할 수 있습니다.
         </p>
       </div>
     );
@@ -119,7 +116,7 @@ export function AdminVocabModule() {
       setSets((prev) =>
         prev.map((s) => (s._id === target._id ? { ...s, isPublished: nextVal } : s))
       );
-      toast.success(nextVal ? "사용자에게 공개되었습니다." : "비공개로 전환했습니다.");
+      toast.success(nextVal ? "공개했습니다." : "비공개로 전환했습니다.");
     } else {
       toast.error("공개 상태 변경 실패");
     }
@@ -128,7 +125,7 @@ export function AdminVocabModule() {
   const handleDelete = async (target: VocabSetItem) => {
     const ok = await alertModal.confirm({
       title: "공용 단어장 삭제",
-      message: `'${target.title}' 공용 단어장을 영구 삭제하시겠습니까?`,
+      message: `'${target.title}' 단어장을 삭제하시겠습니까?`,
       confirmText: "삭제",
       cancelText: "취소",
       isDestructive: true,
@@ -149,25 +146,22 @@ export function AdminVocabModule() {
   const totalEntries = sets.reduce((sum, s) => sum + (s.entries?.length || 0), 0);
 
   return (
-    <div className="space-y-4">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="space-y-0.5">
-          <div className="flex items-center gap-2">
-            <BookA size={16} className="text-primary" />
-            <h2 className="ui-section-title text-on-surface">공용 영단어 · 숙어 관리</h2>
-          </div>
-          <p className="ui-caption text-on-surface-variant">
-            총 {sets.length}개 공용 단어장 · 누적 {totalEntries}개 단어/숙어 (a=b 일괄 등록 지원)
-          </p>
+    <div className="w-full space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
+        <div className="flex items-center gap-2 min-w-0">
+          <h2 className="ui-section-title text-on-surface">단어 관리</h2>
+          <span className="text-xs text-on-surface-variant tabular-nums">
+            {sets.length}세트 · {totalEntries}단어
+          </span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           <Link
             href="/vocab"
-            className="ui-button inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface"
+            className="ui-button inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface"
           >
             <ExternalLink size={13} />
-            <span>학습 페이지 보기</span>
+            <span>암기장</span>
           </Link>
           <button
             type="button"
@@ -175,150 +169,182 @@ export function AdminVocabModule() {
               setEditingSet(null);
               setIsFormOpen(true);
             }}
-            className="ui-button inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-primary text-on-primary hover:opacity-90 cursor-pointer"
+            className="ui-button inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-on-primary hover:opacity-90 cursor-pointer"
           >
             <Plus size={14} />
-            <span>공용 단어장 등록</span>
+            <span>공용 등록</span>
           </button>
         </div>
       </div>
 
-      {/* 탭 전환: 공용 단어장 vs AI 채점 승인 대기함 */}
-      <div className="flex items-center gap-1.5 border-b border-outline-variant pb-2">
-        <button
-          type="button"
-          onClick={() => setAdminTab("sets")}
-          className={`px-3.5 py-1.5 rounded-md text-xs font-semibold cursor-pointer ${
-            adminTab === "sets"
-              ? "bg-primary text-on-primary"
-              : "bg-surface-container text-on-surface-variant hover:text-on-surface"
-          }`}
-        >
-          공용 단어장 관리
-        </button>
-        <button
-          type="button"
-          onClick={() => setAdminTab("ocr")}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold cursor-pointer ${
-            adminTab === "ocr"
-              ? "bg-primary text-on-primary"
-              : "bg-surface-container text-on-surface-variant hover:text-on-surface"
-          }`}
-        >
-          <span>AI 채점 승인</span>
-          {pendingOcrCount > 0 && (
-            <span className="px-1.5 py-0.2 rounded-full bg-error text-white text-[10px] font-bold font-mono">
-              {pendingOcrCount}
-            </span>
-          )}
-        </button>
+      {/* 언더라인 탭 + 검색 */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-outline-variant">
+        <div className="flex items-center gap-4 shrink-0">
+          <button
+            type="button"
+            onClick={() => setAdminTab("sets")}
+            className={`pb-2 text-xs sm:text-sm border-b-2 -mb-px cursor-pointer transition-colors ${
+              adminTab === "sets"
+                ? "border-primary text-primary font-semibold"
+                : "border-transparent text-on-surface-variant hover:text-on-surface"
+            }`}
+          >
+            공용 단어장
+          </button>
+          <button
+            type="button"
+            onClick={() => setAdminTab("ocr")}
+            className={`pb-2 text-xs sm:text-sm border-b-2 -mb-px cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
+              adminTab === "ocr"
+                ? "border-primary text-primary font-semibold"
+                : "border-transparent text-on-surface-variant hover:text-on-surface"
+            }`}
+          >
+            <span>AI 채점 승인</span>
+            {pendingOcrCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-error text-on-error text-[11px] font-medium tabular-nums leading-none">
+                {pendingOcrCount}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {adminTab === "sets" && (
+          <div className="relative pb-2 sm:pb-1.5 w-full sm:w-56 shrink-0">
+            <Search
+              size={13}
+              className="absolute left-2.5 top-[15px] sm:top-[13px] -translate-y-1/2 text-on-surface-variant pointer-events-none"
+            />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
+              placeholder="단어장 검색"
+              aria-label="단어장 검색"
+              className="w-full pl-8 pr-7 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus:border-primary"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setPage(1);
+                }}
+                aria-label="검색어 지우기"
+                className="absolute right-2 top-[15px] sm:top-[13px] -translate-y-1/2 text-on-surface-variant hover:text-on-surface cursor-pointer"
+              >
+                <X size={12} />
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {adminTab === "ocr" ? (
         <AdminVocabOcrPanel onPendingCountChange={setPendingOcrCount} />
       ) : (
         <>
-          <div className="relative max-w-sm">
-        <Search
-          size={13}
-          className="absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant"
-        />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="공용 단어장 검색..."
-          className="w-full pl-8 pr-3 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-xs text-on-surface outline-hidden focus:border-primary"
-        />
-      </div>
-
-      <div className="rounded-xl border border-outline-variant bg-surface-container-lowest overflow-x-auto">
-        <table className="w-full text-left border-collapse text-xs">
-          <thead>
-            <tr className="bg-surface-container-low border-b border-outline-variant text-on-surface-variant">
-              <th className="py-2.5 px-3 font-semibold">제목</th>
-              <th className="py-2.5 px-3 font-semibold">카테고리</th>
-              <th className="py-2.5 px-3 font-semibold">단어 수</th>
-              <th className="py-2.5 px-3 font-semibold">공개 상태</th>
-              <th className="py-2.5 px-3 font-semibold text-right">관리</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-outline-variant">
-            {isLoading ? (
-              <tr>
-                <td colSpan={5} className="py-10 text-center ui-caption text-on-surface-variant">
-                  불러오는 중...
-                </td>
-              </tr>
-            ) : filtered.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="py-10 text-center ui-caption text-on-surface-variant">
-                  등록된 공용 단어장이 없습니다. 상단 버튼으로 a=b 단어장을 등록해 보세요.
-                </td>
-              </tr>
-            ) : (
-              filtered.map((s) => (
-                <tr key={s._id} className="hover:bg-surface-container-low/60">
-                  <td className="py-2.5 px-3">
-                    <div className="font-semibold text-on-surface">{s.title}</div>
-                    {s.description && (
-                      <div className="text-[11px] text-on-surface-variant line-clamp-1">
-                        {s.description}
-                      </div>
-                    )}
-                  </td>
-                  <td className="py-2.5 px-3 text-on-surface-variant">{s.category}</td>
-                  <td className="py-2.5 px-3 font-mono font-semibold text-on-surface">
-                    {s.entries?.length || 0}개
-                  </td>
-                  <td className="py-2.5 px-3">
-                    <button
-                      type="button"
-                      onClick={() => handleTogglePublished(s)}
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold cursor-pointer border ${
-                        s.isPublished
-                          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30"
-                          : "bg-surface-container text-on-surface-variant border-outline-variant"
-                      }`}
-                    >
-                      {s.isPublished ? <Eye size={11} /> : <EyeOff size={11} />}
-                      <span>{s.isPublished ? "공개" : "비공개"}</span>
-                    </button>
-                  </td>
-                  <td className="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
-                    <Link
-                      href={`/vocab?id=${s._id}`}
-                      className="inline-flex p-1.5 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container align-middle"
-                      title="학습 화면 열기"
-                    >
-                      <ExternalLink size={13} />
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingSet(s);
-                        setIsFormOpen(true);
-                      }}
-                      className="p-1.5 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container cursor-pointer align-middle"
-                      title="수정"
-                    >
-                      <Pencil size={13} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(s)}
-                      className="p-1.5 rounded text-on-surface-variant hover:text-destructive hover:bg-destructive/10 cursor-pointer align-middle"
-                      title="삭제"
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </td>
+          <div className="rounded-lg border border-outline-variant bg-surface-container-lowest overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-surface-container-low border-b border-outline-variant text-on-surface-variant">
+                  <th className="py-2 px-4 font-medium">제목</th>
+                  <th className="py-2 px-3 font-medium">분류</th>
+                  <th className="py-2 px-3 font-medium">단어</th>
+                  <th className="py-2 px-3 font-medium">상태</th>
+                  <th className="py-2 px-4 font-medium text-right">관리</th>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody className="divide-y divide-outline-variant">
+                {isLoading ? (
+                  <tr>
+                    <td colSpan={5} className="py-12 text-center text-on-surface-variant">
+                      불러오는 중...
+                    </td>
+                  </tr>
+                ) : pagedSets.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-12 text-center text-on-surface-variant">
+                      등록된 공용 단어장이 없습니다.
+                    </td>
+                  </tr>
+                ) : (
+                  pagedSets.map((s) => (
+                    <tr key={s._id} className="hover:bg-surface-container-low/60 transition-colors">
+                      <td className="py-2.5 px-4">
+                        <div className="text-sm font-medium text-on-surface">{s.title}</div>
+                        {s.description && (
+                          <div className="text-xs text-on-surface-variant truncate max-w-md">
+                            {s.description}
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-3 text-on-surface-variant whitespace-nowrap">
+                        {s.category}
+                      </td>
+                      <td className="py-2.5 px-3 text-on-surface tabular-nums whitespace-nowrap">
+                        {s.entries?.length || 0}개
+                      </td>
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => handleTogglePublished(s)}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer border ${
+                            s.isPublished
+                              ? "bg-primary/10 text-primary border-primary/25"
+                              : "bg-surface-container text-on-surface-variant border-outline-variant"
+                          }`}
+                        >
+                          {s.isPublished ? <Eye size={11} /> : <EyeOff size={11} />}
+                          <span>{s.isPublished ? "공개" : "비공개"}</span>
+                        </button>
+                      </td>
+                      <td className="py-2.5 px-4 text-right whitespace-nowrap space-x-0.5">
+                        <Link
+                          href={`/vocab?id=${s._id}`}
+                          className="inline-flex p-1.5 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container align-middle"
+                          title="학습 화면"
+                        >
+                          <ExternalLink size={13} />
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingSet(s);
+                            setIsFormOpen(true);
+                          }}
+                          className="p-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer align-middle"
+                          title="수정"
+                          aria-label="수정"
+                        >
+                          <Pencil size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(s)}
+                          className="p-1.5 rounded text-on-surface-variant hover:text-error hover:bg-error/10 cursor-pointer align-middle"
+                          title="삭제"
+                          aria-label="삭제"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <Pagination
+            currentPage={safePage}
+            totalItems={filtered.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
         </>
       )}
 

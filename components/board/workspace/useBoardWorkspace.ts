@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useSearchParams } from "next/navigation";
+import { useState, useEffect, useMemo } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { toast } from "@/lib/toast";
 import { alertModal } from "@/lib/alert";
@@ -13,8 +13,12 @@ import {
 } from "../types";
 
 export function useBoardWorkspace() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const initialCategoryParam = searchParams.get("category");
+  const postIdParam = searchParams.get("id");
+  const isWriteParam = searchParams.get("write") === "1";
+  const editIdParam = searchParams.get("edit");
   const { data: session } = useSession();
   const userEmail = session?.user?.email;
   const isAdmin = session?.user?.role === "admin";
@@ -26,9 +30,7 @@ export function useBoardWorkspace() {
   const [sortOption, setSortOption] = useState<"latest" | "popular">("latest");
   const [isLoading, setIsLoading] = useState(true);
 
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [editingPost, setEditingPost] = useState<PostData | null>(null);
-  const [selectedPost, setSelectedPost] = useState<PostData | null>(null);
+  const [detailPost, setDetailPost] = useState<PostData | null>(null);
 
   const {
     menuState: boardMenuState,
@@ -60,8 +62,10 @@ export function useBoardWorkspace() {
     try {
       const catParam =
         selectedCategory !== "전체" ? `&category=${encodeURIComponent(selectedCategory)}` : "";
-      const searchParam = searchQuery ? `&search=${encodeURIComponent(searchQuery)}` : "";
-      const res = await fetch(`/api/board?sort=${sortOption}${catParam}${searchParam}`);
+      const searchParam = searchQuery.trim()
+        ? `&search=${encodeURIComponent(searchQuery.trim())}`
+        : "";
+      const res = await fetch(`/api/board?limit=100&sort=${sortOption}${catParam}${searchParam}`);
       if (res.ok) {
         const data = await res.json();
         setPosts(data.posts || []);
@@ -79,7 +83,7 @@ export function useBoardWorkspace() {
       try {
         const catParam =
           selectedCategory !== "전체" ? `&category=${encodeURIComponent(selectedCategory)}` : "";
-        const res = await fetch(`/api/board?sort=${sortOption}${catParam}`);
+        const res = await fetch(`/api/board?limit=100&sort=${sortOption}${catParam}`);
         if (res.ok && !ignore) {
           const data = await res.json();
           setPosts(data.posts || []);
@@ -96,44 +100,80 @@ export function useBoardWorkspace() {
     };
   }, [selectedCategory, sortOption]);
 
+  const targetDetailId = postIdParam || editIdParam;
+  useEffect(() => {
+    if (!targetDetailId) return;
+    let ignore = false;
+    async function fetchDetail() {
+      try {
+        const res = await fetch(`/api/board/${targetDetailId}`);
+        if (res.ok && !ignore) {
+          const data = await res.json();
+          if (data.post) {
+            setDetailPost(data.post);
+            setPosts((prev) =>
+              prev.some((p) => p._id === data.post._id)
+                ? prev.map((p) => (p._id === data.post._id ? data.post : p))
+                : prev
+            );
+          }
+        }
+      } catch {}
+    }
+    fetchDetail();
+    return () => {
+      ignore = true;
+    };
+  }, [targetDetailId]);
+
+  const activePost = useMemo(() => {
+    if (!targetDetailId) return null;
+    if (detailPost && detailPost._id === targetDetailId) return detailPost;
+    return posts.find((p) => p._id === targetDetailId) || null;
+  }, [targetDetailId, detailPost, posts]);
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     loadPosts();
   };
 
   const handleOpenCreate = () => {
-    setEditingPost(null);
-    setIsFormOpen(true);
+    router.push("/board?write=1");
   };
 
   const handleOpenEdit = (post: PostData) => {
-    setSelectedPost(null);
-    setEditingPost(post);
-    setIsFormOpen(true);
+    setDetailPost(post);
+    router.push(`/board?edit=${encodeURIComponent(post._id)}`);
   };
 
-  const handleCloseForm = () => {
-    setIsFormOpen(false);
-    setEditingPost(null);
+  const handleCancelEdit = () => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+    } else if (editIdParam) {
+      router.push(`/board?id=${encodeURIComponent(editIdParam)}`);
+    } else {
+      router.push("/board");
+    }
   };
 
-  const handleCloseDetail = () => {
-    setSelectedPost(null);
+  const handleBackToList = () => {
+    router.push("/board");
   };
 
   const handlePostSaved = (savedPost: PostData, isEdit: boolean) => {
     if (isEdit) {
       setPosts((prev) => prev.map((p) => (p._id === savedPost._id ? savedPost : p)));
-      setSelectedPost(savedPost);
     } else {
-      loadPosts();
+      setPosts((prev) => [savedPost, ...prev]);
     }
+    setDetailPost(savedPost);
+    router.replace(`/board?id=${encodeURIComponent(savedPost._id)}`);
   };
 
   const handleDeletePost = async (post: PostData) => {
     const confirmed = await alertModal.confirm({
       title: "게시글 삭제",
-      message: `'${post.title}' 게시글을 영구 삭제하시겠습니까?`,
+      message: `'${post.title}' 게시글을 삭제하시겠습니까?`,
       confirmText: "삭제",
       cancelText: "취소",
       isDestructive: true,
@@ -145,10 +185,10 @@ export function useBoardWorkspace() {
       const data = await res.json();
       if (res.ok) {
         setPosts((prev) => prev.filter((p) => p._id !== post._id));
-        if (selectedPost?._id === post._id) {
-          setSelectedPost(null);
+        if (postIdParam === post._id) {
+          router.push("/board");
         }
-        toast.success("게시글이 삭제되었습니다.");
+        toast.success("게시글을 삭제했습니다.");
       } else {
         toast.error(data.error || "삭제 실패");
       }
@@ -157,18 +197,9 @@ export function useBoardWorkspace() {
     }
   };
 
-  const handleOpenDetail = async (post: PostData) => {
-    setSelectedPost(post);
-    try {
-      const res = await fetch(`/api/board/${post._id}`);
-      if (res.ok) {
-        const data = await res.json();
-        setSelectedPost(data.post);
-        setPosts((prev) => prev.map((p) => (p._id === post._id ? data.post : p)));
-      }
-    } catch (err) {
-      console.error(err);
-    }
+  const handleOpenDetail = (post: PostData) => {
+    setDetailPost(post);
+    router.push(`/board?id=${encodeURIComponent(post._id)}`);
   };
 
   const handleToggleLike = async (postId: string) => {
@@ -186,9 +217,9 @@ export function useBoardWorkspace() {
 
       if (res.ok) {
         const data = await res.json();
-        if (selectedPost && selectedPost._id === postId) {
-          setSelectedPost({ ...selectedPost, likes: data.likes });
-        }
+        setDetailPost((prev) =>
+          prev && prev._id === postId ? { ...prev, likes: data.likes } : prev
+        );
         setPosts((prev) =>
           prev.map((p) => (p._id === postId ? { ...p, likes: data.likes } : p))
         );
@@ -199,7 +230,7 @@ export function useBoardWorkspace() {
   };
 
   const handleCommentsUpdated = (postId: string, comments: CommentData[]) => {
-    setSelectedPost((prev) => (prev && prev._id === postId ? { ...prev, comments } : prev));
+    setDetailPost((prev) => (prev && prev._id === postId ? { ...prev, comments } : prev));
     setPosts((prev) => prev.map((p) => (p._id === postId ? { ...p, comments } : p)));
   };
 
@@ -223,7 +254,7 @@ export function useBoardWorkspace() {
           startDate: startDate.toISOString(),
           endDate: endDate.toISOString(),
           category: "exam",
-          description: "다온큐 커뮤니티 게시판에서 등록된 스터디/시험 일정입니다.",
+          description: "다온큐 커뮤니티 게시판에서 등록된 일정입니다.",
         }),
       });
 
@@ -243,6 +274,9 @@ export function useBoardWorkspace() {
   return {
     userEmail,
     isAdmin,
+    postIdParam,
+    isWriteParam,
+    editIdParam,
     posts,
     categories,
     selectedCategory,
@@ -252,17 +286,15 @@ export function useBoardWorkspace() {
     sortOption,
     setSortOption,
     isLoading,
-    isFormOpen,
-    editingPost,
-    selectedPost,
+    activePost,
     boardMenuState,
     openContextMenu,
     closeContextMenu,
     handleSearchSubmit,
     handleOpenCreate,
     handleOpenEdit,
-    handleCloseForm,
-    handleCloseDetail,
+    handleCancelEdit,
+    handleBackToList,
     handlePostSaved,
     handleDeletePost,
     handleOpenDetail,

@@ -85,7 +85,7 @@ export function QuestionsFilterBar({
             placeholder="문제 내용 또는 ID 검색..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full pl-8 pr-8 py-1.5 bg-surface-container-low border border-outline-variant rounded-md text-xs focus:outline-none focus:border-primary text-on-surface placeholder:text-on-surface-variant/60"
+            className="w-full pl-8 pr-8 py-1.5 bg-surface-container-low border border-outline-variant rounded-md text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary text-on-surface placeholder:text-on-surface-variant/60"
           />
           {searchQuery && (
             <button
@@ -107,7 +107,7 @@ export function QuestionsFilterBar({
           <select
             value={sortBy}
             onChange={(e) => onSortChange(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 bg-surface-container-low border border-outline-variant rounded-md text-xs focus:outline-none focus:border-primary cursor-pointer text-on-surface font-medium"
+            className="w-full pl-8 pr-3 py-1.5 bg-surface-container-low border border-outline-variant rounded-md text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary cursor-pointer text-on-surface font-medium"
           >
             <option value="default">기본 정렬</option>
             <option value="attempts-desc">풀이 많은 순</option>
@@ -118,7 +118,7 @@ export function QuestionsFilterBar({
         <select
           value={filterSubject}
           onChange={(e) => onSubjectChange(e.target.value)}
-          className="w-full bg-surface-container-low border border-outline-variant rounded-md px-3 py-1.5 text-xs focus:outline-none focus:border-primary cursor-pointer text-on-surface font-medium"
+          className="w-full bg-surface-container-low border border-outline-variant rounded-md px-3 py-1.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary cursor-pointer text-on-surface font-medium"
         >
           {subjects.map((subject) => (
             <option key={subject} value={subject}>
@@ -130,7 +130,7 @@ export function QuestionsFilterBar({
         <select
           value={filterExamType}
           onChange={(e) => onExamTypeChange(e.target.value)}
-          className="w-full bg-surface-container-low border border-outline-variant rounded-md px-3 py-1.5 text-xs focus:outline-none focus:border-primary cursor-pointer text-on-surface font-medium"
+          className="w-full bg-surface-container-low border border-outline-variant rounded-md px-3 py-1.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary cursor-pointer text-on-surface font-medium"
         >
           {examTypes.map((examType) => (
             <option key={examType} value={examType}>

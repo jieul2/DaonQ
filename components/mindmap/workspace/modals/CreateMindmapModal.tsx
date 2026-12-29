@@ -22,7 +22,7 @@ export function CreateMindmapModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl w-full max-w-md p-6 shadow-md animate-in zoom-in-95 duration-150">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg w-full max-w-md p-6 shadow-md animate-in zoom-in-95 duration-150">
         <div className="flex items-center justify-between pb-4 border-b border-outline-variant">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
@@ -30,7 +30,7 @@ export function CreateMindmapModal({
             </div>
             <div>
               <h3 className="ui-section-title">새 마인드맵 개설</h3>
-              <p className="ui-caption">생각을 체계적으로 확장할 새 캔버스를 시작합니다.</p>
+              <p className="ui-caption">새 마인드맵 캔버스를 만듭니다.</p>
             </div>
           </div>
           <button
@@ -55,7 +55,7 @@ export function CreateMindmapModal({
               onChange={(e) => onChangeTitle(e.target.value)}
               required
               autoFocus
-              className="w-full bg-surface-container-low border border-outline-variant rounded-xl px-3.5 py-2 text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-hidden focus:border-primary transition-all font-medium"
+              className="w-full bg-surface-container-low border border-outline-variant rounded-xl px-3.5 py-2 text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-hidden focus:border-primary transition-[color,background-color,border-color,opacity,transform] font-medium"
             />
           </div>
 

@@ -27,7 +27,7 @@ export interface ThemeConfig {
   id: string;
   name: string;
   description: string;
-  type: 'light' | 'dark';
+  type: "light" | "dark";
   previewColors: {
     primary: string;
     secondary: string;
@@ -38,85 +38,82 @@ export interface ThemeConfig {
 }
 
 export const THEME_LIST: ThemeConfig[] = [
-  // 1. 라이트 테마 (화이트 계열)
   {
-    id: 'light',
-    name: '라이트 모드',
-    description: '눈이 편안하고 깔끔한 화이트 기반의 기본 밝은 테마',
-    type: 'light',
+    id: "light",
+    name: "라이트 모드",
+    description: "장시간 학습과 작업에 편안한 밝은 종이 톤 테마",
+    type: "light",
     previewColors: {
-      primary: '#4f46e5',
-      secondary: '#06b6d4',
-      background: '#f8fafc',
-      surface: '#ffffff',
+      primary: "#2568c7",
+      secondary: "#475569",
+      background: "#f5f6f8",
+      surface: "#ffffff",
     },
     colors: {
-      background: '#f8fafc',
-      onBackground: '#0f172a',
-      surface: '#ffffff',
-      surfaceContainerLowest: '#ffffff',
-      surfaceContainerLow: '#f1f5f9',
-      surfaceContainer: '#e2e8f0',
-      surfaceContainerHigh: '#cbd5e1',
-      surfaceContainerHighest: '#94a3b8',
-      onSurface: '#0f172a',
-      onSurfaceVariant: '#64748b',
-      primary: '#4f46e5',
-      onPrimary: '#ffffff',
-      primaryContainer: '#e0e7ff',
-      onPrimaryContainer: '#3730a3',
-      secondary: '#06b6d4',
-      onSecondary: '#ffffff',
-      secondaryContainer: '#cffafe',
-      onSecondaryContainer: '#155e75',
-      outline: '#94a3b8',
-      outlineVariant: '#e2e8f0',
-      error: '#ef4444',
-      errorContainer: '#fee2e2',
+      background: "#f5f6f8",
+      onBackground: "#171a1f",
+      surface: "#ffffff",
+      surfaceContainerLowest: "#ffffff",
+      surfaceContainerLow: "#eef0f3",
+      surfaceContainer: "#e4e7ec",
+      surfaceContainerHigh: "#d7dce3",
+      surfaceContainerHighest: "#c3c9d3",
+      onSurface: "#171a1f",
+      onSurfaceVariant: "#5a6270",
+      primary: "#2568c7",
+      onPrimary: "#ffffff",
+      primaryContainer: "#e6effc",
+      onPrimaryContainer: "#1a498f",
+      secondary: "#475569",
+      onSecondary: "#ffffff",
+      secondaryContainer: "#e8edf2",
+      onSecondaryContainer: "#293545",
+      outline: "#8d96a4",
+      outlineVariant: "#dfe3e8",
+      error: "#c93b3b",
+      errorContainer: "#fdeaea",
     },
   },
-
-  // 2. 블랙 / 다크 테마 (블랙 계열)
   {
-    id: 'dark',
-    name: '블랙 / 다크 모드',
-    description: '시인성이 뛰어나고 눈의 피로를 덜어주는 표준 다크 테마',
-    type: 'dark',
+    id: "dark",
+    name: "다크 모드",
+    description: "명도 계층과 눈의 피로를 고려한 중성 차콜 다크 테마",
+    type: "dark",
     previewColors: {
-      primary: '#6366f1',
-      secondary: '#38bdf8',
-      background: '#0b0f19',
-      surface: '#151d2f',
+      primary: "#6ea8e0",
+      secondary: "#8b95a5",
+      background: "#111317",
+      surface: "#171a20",
     },
     colors: {
-      background: '#0b0f19',
-      onBackground: '#f8fafc',
-      surface: '#151d2f',
-      surfaceContainerLowest: '#0d1322',
-      surfaceContainerLow: '#182237',
-      surfaceContainer: '#1e2a44',
-      surfaceContainerHigh: '#273759',
-      surfaceContainerHighest: '#334773',
-      onSurface: '#f8fafc',
-      onSurfaceVariant: '#94a3b8',
-      primary: '#6366f1',
-      onPrimary: '#ffffff',
-      primaryContainer: '#312e81',
-      onPrimaryContainer: '#c7d2fe',
-      secondary: '#38bdf8',
-      onSecondary: '#082f49',
-      secondaryContainer: '#0369a1',
-      onSecondaryContainer: '#e0f2fe',
-      outline: '#475569',
-      outlineVariant: '#1e293b',
-      error: '#f87171',
-      errorContainer: '#7f1d1d',
+      background: "#111317",
+      onBackground: "#e7eaef",
+      surface: "#171a20",
+      surfaceContainerLowest: "#171a20",
+      surfaceContainerLow: "#1d2128",
+      surfaceContainer: "#242933",
+      surfaceContainerHigh: "#2d333f",
+      surfaceContainerHighest: "#39404f",
+      onSurface: "#e7eaef",
+      onSurfaceVariant: "#949da9",
+      primary: "#6ea8e0",
+      onPrimary: "#0d1520",
+      primaryContainer: "#1c3147",
+      onPrimaryContainer: "#c8e0f7",
+      secondary: "#8b95a5",
+      onSecondary: "#12151a",
+      secondaryContainer: "#252b35",
+      onSecondaryContainer: "#d3d9e2",
+      outline: "#515a68",
+      outlineVariant: "#2a303a",
+      error: "#e06c6c",
+      errorContainer: "#3d1d1f",
     },
   },
 ];
 
-export const LIGHT_THEMES = THEME_LIST.filter((t) => t.type === 'light');
-export const DARK_THEMES = THEME_LIST.filter((t) => t.type === 'dark');
+export const LIGHT_THEMES = THEME_LIST.filter((t) => t.type === "light");
+export const DARK_THEMES = THEME_LIST.filter((t) => t.type === "dark");
 
 export function getThemeById(id: string): ThemeConfig {
   return THEME_LIST.find((t) => t.id === id) || THEME_LIST[0];

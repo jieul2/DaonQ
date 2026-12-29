@@ -16,14 +16,14 @@ export function ErdHistoryTab({
   onRollback,
 }: ErdHistoryTabProps) {
   return (
-    <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 shadow-xs space-y-5">
+    <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-5 shadow-xs space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pb-3 border-b border-outline-variant/60">
         <div className="flex items-center gap-2">
           <History size={18} className="text-primary" />
           <h2 className="ui-section-title">형상관리 커밋 타임라인 ({revisions.length}건)</h2>
         </div>
         <p className="ui-caption text-on-surface-variant font-light">
-          각 리비전 스냅샷으로 1클릭 복원(Rollback)하거나 차이점을 조회할 수 있습니다.
+          저장된 스냅샷으로 되돌리거나 변경 내용을 비교할 수 있습니다.
         </p>
       </div>
 
@@ -40,7 +40,7 @@ export function ErdHistoryTab({
               {/* 타임라인 노드 아이콘 */}
               <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-surface-container-lowest border-2 border-primary group-hover:scale-125 transition-transform" />
 
-              <div className="bg-surface-container-low border border-outline-variant/80 rounded-xl p-4 shadow-2xs space-y-2 hover:border-primary/60 transition-all">
+              <div className="bg-surface-container-low border border-outline-variant/80 rounded-xl p-4 shadow-2xs space-y-2 hover:border-primary/60 transition-[color,background-color,border-color,opacity,transform]">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-primary text-on-primary shadow-xs">

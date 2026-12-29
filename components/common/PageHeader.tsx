@@ -10,21 +10,18 @@ export interface PageHeaderProps {
   className?: string;
 }
 
-export function PageHeader({ title, badge, subtitle, actions, className = "" }: PageHeaderProps) {
+export function PageHeader({ title, badge, actions, className = "" }: PageHeaderProps) {
   return (
     <div
       className={`flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-outline-variant ${className}`}
     >
-      <div className="flex flex-col gap-0.5 min-w-0 flex-1 w-full">
-        <div className="flex items-center gap-2 flex-wrap">
-          {typeof title === "string" ? <h1 className="ui-page-title break-keep min-w-0">{title}</h1> : title}
-          {badge && (
-            <span className="ui-badge px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono shrink-0">
-              {badge}
-            </span>
-          )}
-        </div>
-        {subtitle && <p className="ui-page-subtitle break-keep text-xs sm:text-sm text-on-surface-variant">{subtitle}</p>}
+      <div className="flex items-center gap-2 min-w-0 flex-1 w-full flex-wrap">
+        {typeof title === "string" ? <h1 className="ui-page-title break-keep min-w-0">{title}</h1> : title}
+        {badge && (
+          <span className="ui-badge px-2 py-0.5 rounded-sm bg-surface-container-low border border-outline-variant text-on-surface-variant tabular-nums shrink-0">
+            {badge}
+          </span>
+        )}
       </div>
 
       {actions && (

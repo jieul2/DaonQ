@@ -128,7 +128,7 @@
 
 /* Typography Scale Utilities (90% Scaled) */
 .text-display-lg { font-size: 30px; line-height: 38px; font-weight: 700; }
-.text-display-time { font-size: 27px; line-height: 33px; font-weight: 800; }
+.text-display-time { font-size: 27px; line-height: 33px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .text-headline-lg { font-size: 21.5px; line-height: 28px; font-weight: 700; }
 .text-headline-md { font-size: 18px; line-height: 25px; font-weight: 700; }
 .text-headline-sm { font-size: 14.5px; line-height: 21px; font-weight: 600; }
@@ -306,7 +306,20 @@ body {
   line-height: 1.5;
   background-color: var(--background);
   color: var(--on-surface);
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+@layer base {
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [role="button"]:focus-visible,
+  [role="switch"]:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--primary) 55%, transparent);
+    outline-offset: 2px;
+  }
 }
 
 /* 🌟 접근성: prefers-reduced-motion 미디어 쿼리 전역 지원 */
