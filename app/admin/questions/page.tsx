@@ -26,7 +26,7 @@ export default function AdminQuestionsPage() {
         onOpenAddModal={state.openAddModal}
       />
 
-      <div className="bg-surface-container-lowest p-3 sm:p-4 rounded-lg border border-outline-variant flex flex-col min-h-[640px] space-y-3">
+      <div className="flex flex-col min-h-[600px] space-y-3 pt-1">
         <QuestionsFilterBar
           totalCount={state.totalCount}
           viewMode={state.viewMode}

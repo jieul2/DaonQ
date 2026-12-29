@@ -52,7 +52,7 @@ export function ExamTypeSelectionPanel({
         {/* 과목 미선택 시 가이드 안내 영역 */}
         {selectedSubjects.length === 0 ? (
           <div className="py-20 px-6 flex flex-col items-center justify-center text-center gap-3 bg-surface-container-low/30 rounded-xl border border-dashed border-outline-variant">
-            <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shadow-xs">
+            <div className="w-12 h-12 rounded-lg bg-primary/10 text-primary flex items-center justify-center shadow-xs">
               <BookOpen size={24} />
             </div>
             <div className="space-y-1">
@@ -60,7 +60,7 @@ export function ExamTypeSelectionPanel({
                 좌측에서 응시할 과목을 먼저 선택해주세요
               </p>
               <p className="text-xs text-on-surface-variant max-w-md">
-                과목을 1개 이상 선택하면 해당 과목의 출제 기출 회차가 이곳에 실시간으로 표시됩니다.
+                과목을 1개 이상 선택하면 해당 과목의 회차가 표시됩니다.
               </p>
             </div>
             <button
@@ -109,7 +109,7 @@ export function ExamTypeSelectionPanel({
                 type="button"
                 onClick={onToggleAllExamTypes}
                 disabled={availableCount === 0}
-                className={`flex-1 p-3 rounded-xl border text-left font-bold flex justify-between items-center transition-all ${
+                className={`flex-1 p-3 rounded-xl border text-left font-bold flex justify-between items-center transition-[color,background-color,border-color,opacity,transform] ${
                   availableCount === 0 ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
                 } ${
                   isAllExamTypesSelected
@@ -154,7 +154,7 @@ export function ExamTypeSelectionPanel({
                       key={examType}
                       type="button"
                       onClick={() => onToggleExamType(examType)}
-                      className={`p-3.5 rounded-xl border text-left flex flex-col justify-between gap-2.5 transition-all cursor-pointer ${
+                      className={`p-3.5 rounded-xl border text-left flex flex-col justify-between gap-2.5 transition-[color,background-color,border-color,opacity,transform] cursor-pointer ${
                         isChecked
                           ? "bg-primary/10 border-primary text-primary shadow-xs ring-1 ring-primary/30"
                           : "bg-surface-container-low border-outline-variant text-on-surface hover:bg-surface-container"
@@ -185,7 +185,7 @@ export function ExamTypeSelectionPanel({
                         {coveredSubjects.map((subName) => (
                           <span
                             key={subName}
-                            className="text-[10px] px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-medium truncate max-w-[140px]"
+                            className="text-[11px] px-1.5 py-0.5 rounded-sm bg-surface-container text-on-surface-variant font-medium truncate max-w-[140px]"
                           >
                             {subName}
                           </span>

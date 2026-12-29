@@ -198,7 +198,7 @@ export function GoogleCalendarModal({
       }}
       className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
     >
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 w-full max-w-md shadow-xl space-y-4 text-on-surface">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 w-full max-w-md shadow-md space-y-4 text-on-surface">
         {/* 모달 헤더 */}
         <div className="flex items-center justify-between border-b border-outline-variant pb-3">
           <div className="flex items-center gap-2">
@@ -286,7 +286,7 @@ export function GoogleCalendarModal({
                 value={selectedCalId}
                 disabled={isLoadingDetails || isSavingPref || isSyncing}
                 onChange={(e) => handleUpdatePref({ calendarId: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant text-sm text-on-surface focus:outline-none focus:border-primary"
+                className="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant text-sm text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
               >
                 {calendars.length === 0 ? (
                   <option value={selectedCalId}>

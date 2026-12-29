@@ -90,7 +90,7 @@ export function ExamErrorReportModal({
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-lg overflow-hidden"
+        className="w-full max-w-md bg-surface-container-lowest border border-outline-variant rounded-lg shadow-lg overflow-hidden"
       >
         {/* 헤더 */}
         <div className="px-5 py-4 border-b border-outline-variant bg-surface-container-low flex items-center justify-between gap-3">
@@ -132,7 +132,7 @@ export function ExamErrorReportModal({
             autoFocus
             disabled={isSubmitting}
             placeholder="예: 정답이 틀렸어요, 오탈자가 있어요, 해설 보완이 필요해요"
-            className="w-full bg-surface-container-low border border-outline-variant rounded-xl px-3.5 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:border-primary resize-none disabled:opacity-60"
+            className="w-full bg-surface-container-low border border-outline-variant rounded-xl px-3.5 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary resize-none disabled:opacity-60"
           />
         </div>
 

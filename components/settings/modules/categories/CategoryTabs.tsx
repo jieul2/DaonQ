@@ -15,27 +15,23 @@ export function CategoryTabs({
   onSelectType,
 }: CategoryTabsProps) {
   return (
-    <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide">
+    <div className="flex items-center gap-4 border-b border-outline-variant overflow-x-auto no-scrollbar scrollbar-none">
       {CATEGORY_TABS.map((tab) => {
-        const Icon = tab.icon;
         const isSelected = selectedType === tab.type;
         return (
           <button
             key={tab.type}
             type="button"
             onClick={() => onSelectType(tab.type)}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap border ${
+            className={`pb-2.5 text-xs sm:text-sm border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
               isSelected
-                ? "bg-primary text-on-primary border-primary shadow-xs"
-                : "bg-surface-container-low hover:bg-surface-container border-outline-variant text-on-surface-variant hover:text-on-surface"
+                ? "border-primary text-primary font-semibold"
+                : "border-transparent text-on-surface-variant hover:text-on-surface"
             }`}
           >
-            <Icon size={15} />
             <span>{tab.label}</span>
             {isSelected && (
-              <span className="ml-1 px-1.5 py-0.5 rounded-full bg-surface-container-lowest text-primary text-[10px] font-mono leading-none">
-                {selectedCount}
-              </span>
+              <span className="text-[11px] tabular-nums opacity-75">{selectedCount}</span>
             )}
           </button>
         );

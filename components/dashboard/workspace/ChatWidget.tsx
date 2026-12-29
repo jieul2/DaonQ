@@ -132,7 +132,7 @@ export function ChatWidget() {
           <div className="h-full flex items-center justify-center ui-caption">채팅 로딩 중...</div>
         ) : uniqueMessages.length === 0 ? (
           <div className="h-full flex items-center justify-center ui-empty-state py-4">
-            라운지에 첫 메시지를 남겨보세요!
+            아직 메시지가 없습니다. 첫 메시지를 남겨 주세요.
           </div>
         ) : (
           uniqueMessages.map((m, idx) => (

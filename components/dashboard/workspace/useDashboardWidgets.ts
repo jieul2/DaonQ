@@ -79,6 +79,28 @@ export function useDashboardWidgets() {
     setDragOverWidgetId(null);
   }, []);
 
+  useEffect(() => {
+    if (!draggingWidgetId) return;
+    const handleGlobalDrop = (e: DragEvent) => {
+      if (!e.defaultPrevented) {
+        handleDragEnd();
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        handleDragEnd();
+      }
+    };
+    window.addEventListener("dragend", handleDragEnd);
+    window.addEventListener("drop", handleGlobalDrop);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("dragend", handleDragEnd);
+      window.removeEventListener("drop", handleGlobalDrop);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [draggingWidgetId, handleDragEnd]);
+
   const handleDrop = useCallback(
     (e: React.DragEvent, targetId: string) => {
       e.preventDefault();

@@ -88,84 +88,78 @@ export function RunningView() {
 
   return (
     <div className="w-full space-y-5 pb-12">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-outline-variant pb-4">
-        <div className="min-w-0 flex-1 w-full space-y-0.5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-outline-variant pb-3">
+        <div className="min-w-0 flex-1 w-full">
           <h1 className="ui-page-title text-on-surface break-keep">러닝 기록</h1>
-          <p className="ui-page-subtitle break-keep text-xs sm:text-sm text-on-surface-variant line-clamp-2 md:line-clamp-none">
-            거리, 시간, 페이스를 기록하고 맞춤 피드백과 함께 러닝 습관을 관리하세요.
-          </p>
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scrollbar-none flex-nowrap py-1 max-w-full w-full md:w-auto md:shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setIsSyncModalOpen(true)}
-            className="ui-button flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant hover:bg-surface-container-low text-on-surface cursor-pointer shrink-0 whitespace-nowrap transition-colors"
+            className="ui-button inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-container-lowest border border-outline-variant hover:bg-surface-container-low text-on-surface cursor-pointer whitespace-nowrap transition-colors"
           >
-            <Activity className="w-4 h-4 text-on-surface-variant shrink-0" />
-            <span>자동 연동 안내</span>
+            <Activity className="w-3.5 h-3.5 text-on-surface-variant shrink-0" />
+            <span>연동 안내</span>
           </button>
           <button
             type="button"
             onClick={() => setIsAddModalOpen(true)}
-            className="ui-button flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary text-on-primary hover:opacity-90 transition-opacity cursor-pointer shrink-0 whitespace-nowrap"
+            className="ui-button inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-on-primary hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-4 h-4 shrink-0" />
-            <span>러닝 기록 추가</span>
+            <span>기록 추가</span>
           </button>
         </div>
       </div>
 
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-xl grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-outline-variant overflow-hidden">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-outline-variant overflow-hidden">
         <div className="p-4 space-y-1">
           <span className="ui-caption text-on-surface-variant">누적 거리</span>
-          <div className="text-xl font-bold text-on-surface font-mono tabular-nums">
+          <div className="text-xl font-bold text-on-surface tabular-nums">
             {stats.totalDistanceKm}{" "}
-            <span className="text-xs font-normal text-on-surface-variant font-sans">km</span>
+            <span className="text-xs font-normal text-on-surface-variant">km</span>
           </div>
-          <div className="text-[11px] text-on-surface-variant">총 {stats.totalRuns}회</div>
+          <div className="text-[11px] text-on-surface-variant tabular-nums">총 {stats.totalRuns}회</div>
         </div>
 
         <div className="p-4 space-y-1 border-l border-outline-variant lg:border-l-0">
           <span className="ui-caption text-on-surface-variant">평균 페이스</span>
-          <div className="text-xl font-bold text-on-surface font-mono tabular-nums">
+          <div className="text-xl font-bold text-on-surface tabular-nums">
             {stats.avgPace}{" "}
-            <span className="text-xs font-normal text-on-surface-variant font-sans">/km</span>
+            <span className="text-xs font-normal text-on-surface-variant">/km</span>
           </div>
-          <div className="text-[11px] text-on-surface-variant">지속 유산소 페이스</div>
+          <div className="text-[11px] text-on-surface-variant">전체 평균</div>
         </div>
 
         <div className="p-4 space-y-1">
           <span className="ui-caption text-on-surface-variant">총 시간</span>
-          <div className="text-xl font-bold text-on-surface font-mono tabular-nums">
+          <div className="text-xl font-bold text-on-surface tabular-nums">
             {stats.totalDurationMinutes}{" "}
-            <span className="text-xs font-normal text-on-surface-variant font-sans">분</span>
+            <span className="text-xs font-normal text-on-surface-variant">분</span>
           </div>
-          <div className="text-[11px] text-on-surface-variant">
+          <div className="text-[11px] text-on-surface-variant tabular-nums">
             약 {(stats.totalDurationMinutes / 60).toFixed(1)}시간
           </div>
         </div>
 
         <div className="p-4 space-y-1 border-l border-outline-variant lg:border-l-0">
           <span className="ui-caption text-on-surface-variant">소모 칼로리</span>
-          <div className="text-xl font-bold text-on-surface font-mono tabular-nums">
+          <div className="text-xl font-bold text-on-surface tabular-nums">
             {stats.totalCalories.toLocaleString()}{" "}
-            <span className="text-xs font-normal text-on-surface-variant font-sans">kcal</span>
+            <span className="text-xs font-normal text-on-surface-variant">kcal</span>
           </div>
-          <div className="text-[11px] text-on-surface-variant">누적 소비량</div>
+          <div className="text-[11px] text-on-surface-variant">누적</div>
         </div>
       </div>
 
       {latestFeedback && (
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="ui-card-title text-on-surface inline-flex items-center gap-1.5">
-              <MessageSquareText className="w-4 h-4 text-primary shrink-0" />
-              <span>최근 러닝 코치 피드백</span>
-            </span>
-            <span className="ui-caption text-on-surface-variant">최신 기록 기준</span>
+        <div className="pl-4 border-l-2 border-primary/50 space-y-1 max-w-3xl">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface">
+            <MessageSquareText className="w-3.5 h-3.5 text-primary shrink-0" />
+            <span>최근 피드백</span>
           </div>
-          <p className="ui-body text-xs text-on-surface-variant leading-relaxed whitespace-pre-line break-keep">
+          <p className="text-xs text-on-surface-variant leading-relaxed whitespace-pre-line break-keep">
             {latestFeedback}
           </p>
         </div>

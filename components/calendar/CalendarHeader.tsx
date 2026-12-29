@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { ChevronLeft, ChevronRight, Plus, RefreshCw, FolderPlus, CalendarCheck2 } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { ChevronDown, ChevronLeft, ChevronRight, Plus, RefreshCw, Filter, CalendarCheck2 } from "lucide-react";
 import { SaveStatusIndicator, SaveStatus } from "@/components/common/SaveStatusIndicator";
 import { CalendarViewMode, DEFAULT_CATEGORIES, GoogleCalendarStatus } from "./calendarTypes";
 
@@ -25,7 +25,15 @@ interface CalendarHeaderProps {
   onPrevMonth: () => void;
   onNextMonth: () => void;
   onToday: () => void;
+  onJumpToYearMonth: (year: number, monthIndex: number) => void;
 }
+
+const VIEW_TABS: ReadonlyArray<{ id: CalendarViewMode; label: string }> = [
+  { id: "month", label: "월" },
+  { id: "week", label: "주" },
+  { id: "day", label: "일" },
+  { id: "list", label: "목록" },
+];
 
 export function CalendarHeader({
   year,
@@ -47,170 +55,320 @@ export function CalendarHeader({
   onPrevMonth,
   onNextMonth,
   onToday,
+  onJumpToYearMonth,
 }: CalendarHeaderProps) {
+  const filterRef = useRef<HTMLDivElement>(null);
+  const pickerRef = useRef<HTMLDivElement>(null);
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [pickerYear, setPickerYear] = useState(year);
+
+  useEffect(() => {
+    if (!isPickerOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) {
+        setIsPickerOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsPickerOpen(false);
+    };
+    document.addEventListener("mousedown", onOutside);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [isPickerOpen]);
+
+  useEffect(() => {
+    if (!isCategoryFilterOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (filterRef.current && !filterRef.current.contains(e.target as Node)) {
+        setIsCategoryFilterOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onOutside);
+    return () => document.removeEventListener("mousedown", onOutside);
+  }, [isCategoryFilterOpen, setIsCategoryFilterOpen]);
+
+  const handleTogglePicker = () => {
+    if (!isPickerOpen) setPickerYear(year);
+    setIsPickerOpen((v) => !v);
+  };
+
+  const handleSelectMonth = (monthIdx: number) => {
+    const safeYear = Number.isFinite(pickerYear) ? Math.min(2100, Math.max(1970, pickerYear)) : year;
+    onJumpToYearMonth(safeYear, monthIdx);
+    setIsPickerOpen(false);
+  };
+
+  const activeCategoryLabel =
+    selectedCategoryFilter === "all"
+      ? "분류"
+      : DEFAULT_CATEGORIES.find((c) => c.id === selectedCategoryFilter)?.label || "분류";
+
   return (
-    <>
-      {/* 1. 최상단 플랫 헤더 */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
-        <div className="min-w-0 flex-1 w-full">
-          <h1 className="ui-page-title break-keep">캘린더</h1>
-        </div>
-
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scrollbar-none flex-nowrap py-0.5 max-w-full w-full md:w-auto md:shrink-0">
-          <SaveStatusIndicator status={saveStatus} savedAt={savedTimeStr} />
-
+    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
+      {/* 좌측: 연월 빠른 이동 + 네비게이션 */}
+      <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
+        <div className="relative" ref={pickerRef}>
           <button
-            onClick={onRefresh}
-            disabled={isLoading}
-            className="p-1.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer border border-outline-variant shrink-0"
-            title="일정 새로고침"
+            type="button"
+            onClick={handleTogglePicker}
+            aria-expanded={isPickerOpen}
+            aria-label="연도 및 월 선택"
+            className="inline-flex items-center gap-1 px-1.5 py-1 -mx-1.5 rounded-md hover:bg-surface-container-low text-xl sm:text-[22px] font-semibold text-on-surface tabular-nums tracking-tight whitespace-nowrap cursor-pointer transition-colors"
           >
-            <RefreshCw size={15} className={isLoading ? "animate-spin text-primary" : ""} />
+            <span>
+              {year}년 {month + 1}월
+            </span>
+            <ChevronDown
+              size={16}
+              className={`text-on-surface-variant transition-transform ${
+                isPickerOpen ? "rotate-180" : ""
+              }`}
+            />
           </button>
 
-          <button
-            onClick={onOpenGoogleModal}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs sm:text-sm font-medium transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
-              googleStatus?.connected
-                ? "bg-surface-container-low hover:bg-surface-container border-outline-variant text-on-surface"
-                : "bg-surface-container-lowest hover:bg-surface-container border-outline-variant text-on-surface-variant hover:text-on-surface"
-            }`}
-            title={
-              googleStatus?.connected
-                ? `Google 캘린더 연결됨 (${googleStatus.googleEmail || ""})`
-                : "Google 캘린더 API 연동"
-            }
-          >
-            {isSyncingGoogle ? (
-              <RefreshCw size={14} className="animate-spin text-primary shrink-0" />
-            ) : (
-              <span
-                className={`w-2 h-2 rounded-full shrink-0 ${
-                  googleStatus?.connected ? "bg-emerald-500" : "bg-on-surface-variant/40"
-                }`}
-              />
-            )}
-            <CalendarCheck2 size={14} className="text-primary shrink-0" />
-            <span>{googleStatus?.connected ? "Google 연동됨" : "Google 연동"}</span>
-          </button>
-
-          <button
-            onClick={onCreateEvent}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-primary hover:opacity-90 text-on-primary font-semibold rounded-md text-sm transition-all shadow-xs cursor-pointer shrink-0 whitespace-nowrap"
-          >
-            <Plus size={15} className="shrink-0" />
-            <span>일정 추가</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 2. 서브 컨트롤 툴바 */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 text-sm">
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scrollbar-none flex-nowrap py-0.5 max-w-full w-full md:w-auto md:flex-1">
-          <div className="relative shrink-0">
-            <button
-              onClick={() => setIsCategoryFilterOpen(!isCategoryFilterOpen)}
-              className="px-3 py-1.5 bg-surface-container-low hover:bg-surface-container text-on-surface border border-outline-variant rounded-md font-medium transition-colors cursor-pointer flex items-center gap-1.5 text-sm shrink-0 whitespace-nowrap"
-            >
-              <FolderPlus size={15} className="text-primary shrink-0" />
-              <span>
-                {selectedCategoryFilter === "all"
-                  ? "카테고리"
-                  : DEFAULT_CATEGORIES.find((c) => c.id === selectedCategoryFilter)?.label || "카테고리"}
-              </span>
-            </button>
-
-            {isCategoryFilterOpen && (
-              <div className="absolute left-0 top-full mt-1.5 w-40 bg-surface-container-lowest border border-outline-variant rounded-md shadow-lg p-1.5 z-30 space-y-0.5 text-sm">
+          {isPickerOpen && (
+            <div className="absolute left-0 top-full mt-1.5 w-60 rounded-lg border border-outline-variant bg-surface-container-lowest shadow-md p-3 z-40 space-y-3">
+              {/* 연도 직접 입력 + 증감 */}
+              <div className="flex items-center justify-between gap-1.5">
                 <button
-                  onClick={() => {
-                    setSelectedCategoryFilter("all");
-                    setIsCategoryFilterOpen(false);
-                  }}
-                  className={`w-full text-left px-2.5 py-1.5 rounded text-xs sm:text-sm font-medium transition-colors ${
-                    selectedCategoryFilter === "all"
-                      ? "bg-primary/10 text-primary font-bold"
-                      : "hover:bg-surface-container"
-                  }`}
+                  type="button"
+                  onClick={() => setPickerYear((y) => Math.max(1970, y - 1))}
+                  aria-label="이전 연도"
+                  className="p-1.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low cursor-pointer"
                 >
-                  전체 일정 보기
+                  <ChevronLeft size={15} />
                 </button>
-                {DEFAULT_CATEGORIES.map((c) => (
-                  <button
-                    key={c.id}
-                    onClick={() => {
-                      setSelectedCategoryFilter(c.id);
-                      setIsCategoryFilterOpen(false);
+                <div className="flex items-center gap-1">
+                  <input
+                    type="number"
+                    min={1970}
+                    max={2100}
+                    value={pickerYear}
+                    onChange={(e) => setPickerYear(Number(e.target.value))}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleSelectMonth(month);
+                      }
                     }}
-                    className={`w-full text-left px-2.5 py-1.5 rounded text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors ${
-                      selectedCategoryFilter === c.id
-                        ? "bg-primary/10 text-primary font-bold"
-                        : "hover:bg-surface-container"
-                    }`}
-                  >
-                    <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: c.color }} />
-                    <span>{c.label}</span>
-                  </button>
-                ))}
+                    aria-label="연도 입력"
+                    className="w-20 text-center py-1 rounded-md border border-outline-variant bg-surface-container-low text-sm font-semibold text-on-surface tabular-nums focus:outline-none focus:border-primary"
+                  />
+                  <span className="text-xs text-on-surface-variant">년</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPickerYear((y) => Math.min(2100, y + 1))}
+                  aria-label="다음 연도"
+                  className="p-1.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low cursor-pointer"
+                >
+                  <ChevronRight size={15} />
+                </button>
               </div>
-            )}
-          </div>
 
-          <div className="flex items-center bg-surface-container-low rounded-md border border-outline-variant p-0.5 shrink-0 whitespace-nowrap">
-            <button
-              onClick={onPrevMonth}
-              className="p-1 hover:bg-surface-container rounded transition-colors cursor-pointer text-on-surface shrink-0"
-              title="이전 달"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              onClick={onNextMonth}
-              className="p-1 hover:bg-surface-container rounded transition-colors cursor-pointer text-on-surface shrink-0"
-              title="다음 달"
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
+              {/* 1월 ~ 12월 선택 그리드 */}
+              <div className="grid grid-cols-4 gap-1">
+                {Array.from({ length: 12 }, (_, idx) => {
+                  const isCurrent = pickerYear === year && idx === month;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => handleSelectMonth(idx)}
+                      className={`py-1.5 rounded-md text-xs tabular-nums transition-colors cursor-pointer ${
+                        isCurrent
+                          ? "bg-primary text-on-primary font-semibold"
+                          : "text-on-surface hover:bg-surface-container-low"
+                      }`}
+                    >
+                      {idx + 1}월
+                    </button>
+                  );
+                })}
+              </div>
 
+              {/* 빠른 이동 */}
+              <div className="pt-2 border-t border-outline-variant/70 flex items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-1">
+                  {[1, 4].map((offset) => (
+                    <button
+                      key={offset}
+                      type="button"
+                      onClick={() => setPickerYear((y) => Math.max(1970, y - offset))}
+                      className="px-2 py-1 rounded border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low tabular-nums cursor-pointer"
+                    >
+                      -{offset}년
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToday();
+                    setIsPickerOpen(false);
+                  }}
+                  className="px-2 py-1 rounded text-primary hover:bg-primary/10 font-medium cursor-pointer"
+                >
+                  이번 달
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="inline-flex items-center gap-0.5 ml-1">
           <button
+            type="button"
+            onClick={onPrevMonth}
+            aria-label="이전"
+            className="p-1.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <button
+            type="button"
             onClick={onToday}
-            className="px-3 py-1.5 bg-surface-container-low hover:bg-surface-container text-on-surface border border-outline-variant rounded-md font-medium transition-colors cursor-pointer text-sm shrink-0 whitespace-nowrap"
+            className="px-2.5 py-1 rounded-md border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-xs font-medium text-on-surface transition-colors cursor-pointer whitespace-nowrap"
           >
             오늘
           </button>
+          <button
+            type="button"
+            onClick={onNextMonth}
+            aria-label="다음"
+            className="p-1.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer"
+          >
+            <ChevronRight size={16} />
+          </button>
         </div>
 
-        <div className="text-center shrink-0 whitespace-nowrap">
-          <h2 className="ui-section-title font-mono">
-            {year}년 {month + 1}월
-          </h2>
-        </div>
+        <SaveStatusIndicator status={saveStatus} savedAt={savedTimeStr} />
+      </div>
 
-        <div className="flex items-center bg-surface-container-low p-0.5 rounded-md border border-outline-variant self-start md:self-auto shrink-0 whitespace-nowrap overflow-x-auto no-scrollbar scrollbar-none">
-          {(["month", "week", "day", "list"] as CalendarViewMode[]).map((mode) => {
-            const labels: Record<CalendarViewMode, string> = {
-              month: "월",
-              week: "주",
-              day: "일",
-              list: "목록",
-            };
+      {/* 우측: 보기 전환 + 분류 필터 + Google + 추가 */}
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scrollbar-none flex-nowrap">
+        <div className="inline-flex items-center bg-surface-container-lowest p-0.5 rounded-md border border-outline-variant shrink-0">
+          {VIEW_TABS.map((tab) => {
+            const active = viewMode === tab.id;
             return (
               <button
-                key={mode}
-                onClick={() => setViewMode(mode)}
-                className={`px-3 py-1.5 rounded text-sm transition-colors cursor-pointer ${
-                  viewMode === mode
-                    ? "bg-surface-container text-on-surface font-semibold"
-                    : "text-on-surface-variant hover:text-on-surface font-light"
+                key={tab.id}
+                type="button"
+                onClick={() => setViewMode(tab.id)}
+                className={`px-2.5 py-1 rounded text-xs transition-colors cursor-pointer whitespace-nowrap ${
+                  active
+                    ? "bg-primary/10 text-primary font-semibold"
+                    : "text-on-surface-variant hover:text-on-surface"
                 }`}
               >
-                {labels[mode]}
+                {tab.label}
               </button>
             );
           })}
         </div>
+
+        <div className="relative shrink-0" ref={filterRef}>
+          <button
+            type="button"
+            onClick={() => setIsCategoryFilterOpen(!isCategoryFilterOpen)}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              selectedCategoryFilter !== "all"
+                ? "border-primary/40 bg-primary/10 text-primary"
+                : "border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface"
+            }`}
+          >
+            <Filter size={12} />
+            <span>{activeCategoryLabel}</span>
+          </button>
+
+          {isCategoryFilterOpen && (
+            <div className="absolute right-0 top-full mt-1.5 w-36 bg-surface-container-lowest border border-outline-variant rounded-lg shadow-md p-1 z-30 space-y-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCategoryFilter("all");
+                  setIsCategoryFilterOpen(false);
+                }}
+                className={`w-full text-left px-2.5 py-1.5 rounded text-xs cursor-pointer transition-colors ${
+                  selectedCategoryFilter === "all"
+                    ? "bg-primary/10 text-primary font-medium"
+                    : "text-on-surface hover:bg-surface-container-low"
+                }`}
+              >
+                전체 일정
+              </button>
+              {DEFAULT_CATEGORIES.map((c) => (
+                <button
+                  type="button"
+                  key={c.id}
+                  onClick={() => {
+                    setSelectedCategoryFilter(c.id);
+                    setIsCategoryFilterOpen(false);
+                  }}
+                  className={`w-full text-left px-2.5 py-1.5 rounded text-xs flex items-center gap-2 cursor-pointer transition-colors ${
+                    selectedCategoryFilter === c.id
+                      ? "bg-primary/10 text-primary font-medium"
+                      : "text-on-surface hover:bg-surface-container-low"
+                  }`}
+                >
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: c.color }}
+                  />
+                  <span>{c.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={onRefresh}
+          disabled={isLoading}
+          aria-label="새로고침"
+          title="새로고침"
+          className="p-1.5 rounded-md border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface cursor-pointer shrink-0 transition-colors"
+        >
+          <RefreshCw size={14} className={isLoading ? "animate-spin text-primary" : ""} />
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenGoogleModal}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-xs font-medium text-on-surface cursor-pointer shrink-0 whitespace-nowrap transition-colors"
+          title={
+            googleStatus?.connected
+              ? `Google 캘린더 연결됨 (${googleStatus.googleEmail || ""})`
+              : "Google 캘린더 연동"
+          }
+        >
+          {isSyncingGoogle ? (
+            <RefreshCw size={12} className="animate-spin text-primary" />
+          ) : (
+            <CalendarCheck2
+              size={13}
+              className={googleStatus?.connected ? "text-emerald-600 dark:text-emerald-400" : "text-on-surface-variant"}
+            />
+          )}
+          <span className="hidden sm:inline">
+            {googleStatus?.connected ? "Google" : "연동"}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onCreateEvent}
+          className="ui-button inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary hover:opacity-90 text-on-primary cursor-pointer shrink-0 whitespace-nowrap transition-opacity"
+        >
+          <Plus size={14} />
+          <span>일정</span>
+        </button>
       </div>
-    </>
+    </div>
   );
 }

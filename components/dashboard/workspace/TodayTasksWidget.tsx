@@ -16,7 +16,6 @@ interface TodayTasksWidgetProps {
   onContextMenuTask?: (e: React.MouseEvent, task: DashboardTaskItem) => void;
 }
 
-// 오늘 할일 위젯 (미완료 + 오늘 완료 항목만 표시, 어제 이전 완료는 보관함 링크)
 export function TodayTasksWidget({
   tasks,
   archivedDoneCount,
@@ -27,17 +26,17 @@ export function TodayTasksWidget({
   onContextMenuTask,
 }: TodayTasksWidgetProps) {
   return (
-    <div className="flex flex-col justify-between h-full space-y-2">
-      <CustomScrollArea className="flex-1 min-h-0" viewportClassName="space-y-1.5 pr-1.5">
+    <div className="flex flex-col justify-between h-full gap-2.5">
+      <CustomScrollArea className="flex-1 min-h-0" viewportClassName="divide-y divide-outline-variant/50 pr-1.5">
         {tasks.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center ui-empty-state py-8 gap-1">
-            <span>오늘 남은 할일이 없습니다.</span>
+          <div className="h-full flex flex-col items-center justify-center ui-empty-state py-8 gap-1.5">
+            <span>오늘 남은 할 일이 없습니다.</span>
             {archivedDoneCount > 0 && (
               <Link
                 href="/tasks"
-                className="text-[11px] text-primary hover:underline font-medium"
+                className="text-xs text-primary hover:underline font-medium"
               >
-                어제 이전 완료 {archivedDoneCount}건 전체 보기 →
+                이전 완료 {archivedDoneCount}건 보기
               </Link>
             )}
           </div>
@@ -48,17 +47,17 @@ export function TodayTasksWidget({
                 key={task.id}
                 onClick={() => onToggleTask(task.id)}
                 onContextMenu={(e) => onContextMenuTask?.(e, task)}
-                className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-surface-container-low cursor-pointer text-xs sm:text-sm transition-colors"
+                className="flex items-center gap-2.5 py-2.5 px-1.5 -mx-1.5 rounded-md hover:bg-surface-container-low/60 cursor-pointer text-sm transition-colors"
               >
                 {task.done ? (
                   <CheckSquare size={15} className="text-primary shrink-0" />
                 ) : (
-                  <Square size={15} className="text-on-surface-variant shrink-0" />
+                  <Square size={15} className="text-on-surface-variant/70 shrink-0" />
                 )}
                 <span
                   className={`truncate ${
                     task.done
-                      ? "line-through text-on-surface-variant/50"
+                      ? "line-through text-on-surface-variant/55"
                       : "text-on-surface font-medium"
                   }`}
                 >
@@ -67,10 +66,10 @@ export function TodayTasksWidget({
               </div>
             ))}
             {archivedDoneCount > 0 && (
-              <div className="pt-1.5 px-1.5 flex items-center justify-between text-[11px] text-on-surface-variant border-t border-outline-variant/50">
-                <span>이전 완료 {archivedDoneCount}건 보관 중</span>
-                <Link href="/tasks" className="text-primary font-semibold hover:underline">
-                  기록 보기 →
+              <div className="pt-2 flex items-center justify-between text-[11px] text-on-surface-variant">
+                <span>이전 완료 {archivedDoneCount}건</span>
+                <Link href="/tasks" className="text-primary font-medium hover:underline">
+                  기록 보기
                 </Link>
               </div>
             )}
@@ -78,18 +77,17 @@ export function TodayTasksWidget({
         )}
       </CustomScrollArea>
 
-      {/* 할일 인라인 퀵 추가 */}
-      <form onSubmit={onAddTask} className="flex items-center gap-2 pt-1">
+      <form onSubmit={onAddTask} className="flex items-center gap-2 pt-2 border-t border-outline-variant/60">
         <input
           type="text"
           value={newTaskInput}
           onChange={(e) => setNewTaskInput(e.target.value)}
-          placeholder="할일 빠르게 추가 후 Enter"
-          className="flex-1 px-3 py-1.5 bg-surface-container-low border border-outline-variant rounded-lg text-xs sm:text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary font-medium"
+          placeholder="할 일 입력 후 Enter"
+          className="flex-1 min-w-0 px-3 py-1.5 bg-surface-container-low/70 border border-outline-variant rounded-md text-xs sm:text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         />
         <button
           type="submit"
-          className="px-3 py-1.5 bg-primary text-on-primary font-bold rounded-lg text-xs sm:text-sm hover:opacity-90 shrink-0 cursor-pointer shadow-xs"
+          className="px-3 py-1.5 bg-primary text-on-primary font-semibold rounded-md text-xs hover:opacity-90 shrink-0 cursor-pointer transition-opacity"
         >
           추가
         </button>

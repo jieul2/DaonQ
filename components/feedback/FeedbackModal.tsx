@@ -93,7 +93,7 @@ export function FeedbackModal() {
       {/* 우측 하단 고정 플로팅 버튼 */}
       <button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-5 right-5 z-40 flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-primary text-on-primary font-semibold text-xs shadow-lg hover:opacity-90 active:scale-95 transition-all duration-200 cursor-pointer group"
+        className="fixed bottom-5 right-5 z-40 flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-primary text-on-primary font-semibold text-xs shadow-lg hover:opacity-90 active:scale-95 transition-[color,background-color,border-color,opacity,transform] duration-200 cursor-pointer group"
         title="다온큐 개선 피드백 & 버그 제보"
       >
         <MessageSquarePlus size={16} className="group-hover:rotate-12 transition-transform" />
@@ -154,7 +154,7 @@ export function FeedbackModal() {
                           key={t.id}
                           type="button"
                           onClick={() => setType(t.id)}
-                          className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg border ui-caption font-semibold transition-all cursor-pointer ${
+                          className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg border ui-caption font-semibold transition-[color,background-color,border-color,opacity,transform] cursor-pointer ${
                             isSelected
                               ? "bg-primary text-on-primary border-primary shadow-xs"
                               : "bg-surface-container-low border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
@@ -210,7 +210,7 @@ export function FeedbackModal() {
                     placeholder="간단한 핵심 요약을 적어주세요..."
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    className="w-full bg-surface-container-low px-3 py-2 rounded-lg border border-outline-variant ui-body text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary transition-all"
+                    className="w-full bg-surface-container-low px-3 py-2 rounded-lg border border-outline-variant ui-body text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary transition-[color,background-color,border-color,opacity,transform]"
                   />
                 </div>
 
@@ -225,7 +225,7 @@ export function FeedbackModal() {
                     placeholder="구체적인 상황이나 원하시는 개선 방향을 자세히 설명해주세요..."
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
-                    className="w-full bg-surface-container-low p-3 rounded-lg border border-outline-variant ui-body text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary transition-all resize-none"
+                    className="w-full bg-surface-container-low p-3 rounded-lg border border-outline-variant ui-body text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary transition-[color,background-color,border-color,opacity,transform] resize-none"
                   />
                 </div>
 
@@ -240,7 +240,7 @@ export function FeedbackModal() {
                       placeholder="reply@example.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full bg-surface-container-low px-3 py-2 rounded-lg border border-outline-variant ui-body text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary transition-all"
+                      className="w-full bg-surface-container-low px-3 py-2 rounded-lg border border-outline-variant ui-body text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary transition-[color,background-color,border-color,opacity,transform]"
                     />
                   </div>
                 )}

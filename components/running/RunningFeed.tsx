@@ -1,10 +1,9 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   Activity,
-  Calendar,
   ChevronDown,
   ChevronUp,
   CloudSun,
@@ -13,6 +12,7 @@ import {
   MessageSquareText,
   Trash2,
 } from "lucide-react";
+import { Pagination } from "@/components/common/Pagination";
 import type { RunningLogItem } from "./types";
 
 interface RunningFeedProps {
@@ -32,165 +32,148 @@ export function RunningFeed({
   onDeleteLog,
   onOpenAddModal,
 }: RunningFeedProps) {
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 10;
+  const safePage = Math.min(page, Math.max(1, Math.ceil(logs.length / PAGE_SIZE)));
+  const pagedLogs = logs.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
   return (
-    <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-5">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <h2 className="ui-section-title text-on-surface">기록 피드</h2>
-          <span className="ui-caption text-on-surface-variant font-mono">{logs.length}개</span>
-        </div>
+    <section className="space-y-3">
+      <div className="flex items-baseline gap-2 pb-2 border-b border-outline-variant">
+        <h2 className="ui-section-title text-on-surface">기록 목록</h2>
+        <span className="text-xs text-on-surface-variant tabular-nums">{logs.length}건</span>
       </div>
 
       {isLoading ? (
-        <div className="py-16 text-center text-on-surface-variant ui-caption">
-          기록을 불러오는 중입니다...
+        <div className="py-12 text-center text-on-surface-variant text-xs">
+          기록을 불러오는 중입니다.
         </div>
       ) : logs.length === 0 ? (
-        <div className="py-16 text-center text-on-surface-variant">
-          <Activity className="w-10 h-10 mx-auto mb-2 opacity-30 text-primary" />
-          <p className="ui-empty-state">아직 등록된 러닝 기록이 없습니다.</p>
-          <p className="ui-caption text-on-surface-variant/70 mt-1">
-            오늘 첫 러닝을 달리고 인증 사진과 함께 기록을 남겨보세요.
-          </p>
+        <div className="py-14 text-center space-y-2 border border-dashed border-outline-variant rounded-lg">
+          <Activity className="w-7 h-7 mx-auto text-on-surface-variant/40" />
+          <p className="text-sm font-medium text-on-surface">등록된 러닝 기록이 없습니다</p>
+          <p className="text-xs text-on-surface-variant">거리, 시간, 페이스를 추가해 기록을 시작하세요.</p>
           <button
             type="button"
             onClick={onOpenAddModal}
-            className="mt-4 px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold cursor-pointer hover:opacity-90 transition-opacity"
+            className="mt-2 px-3.5 py-1.5 rounded-md bg-primary text-on-primary text-xs font-semibold cursor-pointer hover:opacity-90 transition-opacity"
           >
-            첫 러닝 기록하기
+            러닝 기록 추가
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 w-full">
-          {logs.map((log) => {
+        <div className="divide-y divide-outline-variant border-b border-outline-variant">
+          {pagedLogs.map((log) => {
             const isExpanded = expandedFeedbackId === log._id;
-            const dateObj = new Date(log.date);
-            const formattedDate = `${dateObj.getFullYear()}.${String(
-              dateObj.getMonth() + 1
-            ).padStart(2, "0")}.${String(dateObj.getDate()).padStart(2, "0")}`;
+            const d = new Date(log.date);
+            const formattedDate = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
 
             return (
-              <div
-                key={log._id}
-                className="bg-surface-container-low border border-outline-variant rounded-xl p-4 flex flex-col justify-between hover:border-primary/40 transition-colors"
-              >
-                <div>
-                  <div className="flex items-center justify-between pb-3 border-b border-outline-variant/60">
-                    <div className="flex items-center gap-2">
-                      <Calendar className="w-3.5 h-3.5 text-on-surface-variant" />
-                      <span className="text-xs font-semibold text-on-surface">{formattedDate}</span>
-                      {log.weather && (
-                        <span className="flex items-center gap-1 text-[11px] text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-md">
-                          <CloudSun className="w-3 h-3 text-amber-500" />
-                          {log.weather}
+              <article key={log._id} className="py-4 space-y-2.5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start sm:items-center gap-4 min-w-0 flex-1">
+                    {log.proofImageUrl && (
+                      <img
+                        src={log.proofImageUrl}
+                        alt="러닝 인증 사진"
+                        className="w-16 h-16 rounded-md object-cover border border-outline-variant shrink-0 bg-surface-container-low"
+                      />
+                    )}
+
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-on-surface-variant">
+                        <span className="font-semibold text-on-surface tabular-nums">
+                          {formattedDate}
                         </span>
-                      )}
+                        {log.location && (
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin size={12} />
+                            {log.location}
+                          </span>
+                        )}
+                        {log.weather && (
+                          <span className="inline-flex items-center gap-1">
+                            <CloudSun size={12} />
+                            {log.weather}
+                          </span>
+                        )}
+                        {log.shoes && <span>{log.shoes}</span>}
+                      </div>
+
+                      <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 tabular-nums">
+                        <span className="text-base font-bold text-on-surface">
+                          {log.distanceKm}
+                          <span className="text-xs font-normal text-on-surface-variant ml-0.5">km</span>
+                        </span>
+                        <span className="text-sm text-on-surface">
+                          {log.durationMinutes}
+                          <span className="text-xs text-on-surface-variant ml-0.5">분</span>
+                        </span>
+                        <span className="text-sm text-primary font-semibold">
+                          {log.pace}
+                          <span className="text-xs font-normal text-on-surface-variant ml-0.5">/km</span>
+                        </span>
+                        <span className="text-xs text-on-surface-variant">
+                          {log.calories.toLocaleString()} kcal
+                        </span>
+                        {log.heartRateAvg && log.heartRateAvg > 0 ? (
+                          <span className="inline-flex items-center gap-1 text-xs text-on-surface-variant">
+                            <Heart size={11} className="text-rose-500" />
+                            {log.heartRateAvg} bpm
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                    {log.aiFeedback && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleFeedback(log._id)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-xs font-medium text-on-surface cursor-pointer transition-colors"
+                      >
+                        <MessageSquareText size={12} className="text-primary" />
+                        <span>피드백</span>
+                        {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                      </button>
+                    )}
 
                     <button
                       type="button"
                       onClick={() => onDeleteLog(log._id)}
-                      className="p-1 rounded-lg text-on-surface-variant hover:text-error hover:bg-surface-container transition-colors cursor-pointer"
+                      className="p-1.5 rounded-md text-on-surface-variant hover:text-error hover:bg-error-container/60 transition-colors cursor-pointer"
                       title="기록 삭제"
+                      aria-label="러닝 기록 삭제"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 size={14} />
                     </button>
                   </div>
-
-                  <div className="grid grid-cols-4 gap-2 my-3 text-center py-2 bg-surface-container-lowest rounded-lg border border-outline-variant/50">
-                    <div>
-                      <div className="text-[10px] text-on-surface-variant font-medium">거리</div>
-                      <div className="text-sm font-bold text-primary font-mono tabular-nums">
-                        {log.distanceKm} <span className="text-[9px] font-normal">km</span>
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] text-on-surface-variant font-medium">시간</div>
-                      <div className="text-sm font-bold text-on-surface font-mono tabular-nums">
-                        {log.durationMinutes} <span className="text-[9px] font-normal">분</span>
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] text-on-surface-variant font-medium">페이스</div>
-                      <div className="text-sm font-bold text-amber-600 dark:text-amber-400 font-mono tabular-nums">
-                        {log.pace}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] text-on-surface-variant font-medium">칼로리</div>
-                      <div className="text-sm font-bold text-rose-500 font-mono tabular-nums">
-                        {log.calories} <span className="text-[9px] font-normal">kcal</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 flex-wrap text-xs text-on-surface-variant mb-2">
-                    {log.location && (
-                      <span className="flex items-center gap-1">
-                        <MapPin className="w-3 h-3 text-primary" />
-                        {log.location}
-                      </span>
-                    )}
-                    {log.heartRateAvg && log.heartRateAvg > 0 ? (
-                      <span className="flex items-center gap-1 text-rose-500">
-                        <Heart className="w-3 h-3 fill-rose-500/20" />
-                        {log.heartRateAvg} bpm
-                      </span>
-                    ) : null}
-                    {log.shoes && (
-                      <span className="text-[11px] bg-surface-container px-2 py-0.5 rounded-md">
-                        {log.shoes}
-                      </span>
-                    )}
-                  </div>
-
-                  {log.proofImageUrl && (
-                    <div className="my-2.5 rounded-lg overflow-hidden border border-outline-variant/60 max-h-48 bg-surface-container">
-                      <img
-                        src={log.proofImageUrl}
-                        alt="러닝 인증 사진"
-                        className="w-full h-40 object-cover"
-                      />
-                    </div>
-                  )}
-
-                  {log.memo && (
-                    <p className="ui-body text-xs text-on-surface/90 bg-surface-container-lowest p-2.5 rounded-lg border border-outline-variant/50 my-2">
-                      {log.memo}
-                    </p>
-                  )}
                 </div>
 
-                {log.aiFeedback && (
-                  <div className="mt-3 pt-2.5 border-t border-outline-variant/60">
-                    <button
-                      type="button"
-                      onClick={() => onToggleFeedback(log._id)}
-                      className="w-full flex items-center justify-between text-xs text-primary font-semibold hover:underline cursor-pointer py-1"
-                    >
-                      <span className="flex items-center gap-1.5">
-                        <MessageSquareText className="w-3.5 h-3.5 text-primary" />
-                        코치 피드백 {isExpanded ? "접기" : "보기"}
-                      </span>
-                      {isExpanded ? (
-                        <ChevronUp className="w-3.5 h-3.5" />
-                      ) : (
-                        <ChevronDown className="w-3.5 h-3.5" />
-                      )}
-                    </button>
+                {log.memo && (
+                  <p className="text-xs text-on-surface-variant leading-relaxed max-w-3xl">
+                    {log.memo}
+                  </p>
+                )}
 
-                    {isExpanded && (
-                      <div className="mt-2 p-3 rounded-lg bg-primary/5 border border-primary/20 text-xs text-on-surface whitespace-pre-line leading-relaxed">
-                        {log.aiFeedback}
-                      </div>
-                    )}
+                {log.aiFeedback && isExpanded && (
+                  <div className="pl-3.5 border-l-2 border-primary/50 text-xs text-on-surface leading-relaxed whitespace-pre-line max-w-3xl">
+                    {log.aiFeedback}
                   </div>
                 )}
-              </div>
+              </article>
             );
           })}
         </div>
       )}
-    </div>
+
+      <Pagination
+        currentPage={safePage}
+        totalItems={logs.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+      />
+    </section>
   );
 }

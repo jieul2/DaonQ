@@ -346,12 +346,12 @@ export function ExamWorkspace() {
       <button
         type="button"
         onClick={() => setIsQuickNavModalOpen(true)}
-        className="fixed bottom-20 right-6 z-30 xl:hidden px-3.5 py-2.5 bg-primary text-on-primary rounded-full shadow-lg hover:opacity-90 active:scale-95 transition-all cursor-pointer flex items-center gap-2 text-xs font-bold"
+        className="fixed bottom-20 right-6 z-30 xl:hidden px-3.5 py-2.5 bg-primary text-on-primary rounded-full shadow-lg hover:opacity-90 active:scale-95 transition-[color,background-color,border-color,opacity,transform] cursor-pointer flex items-center gap-2 text-xs font-bold"
         title="문제 번호 바로가기 및 정답률 확인"
       >
         <ListOrdered size={16} />
         <span>문제 번호</span>
-        <span className="px-1.5 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-mono font-bold">
+        <span className="px-1.5 py-0.5 rounded-full bg-white/20 text-white text-[11px] tabular-nums font-semibold">
           {answeredCount}/{displayQuestions.length}
         </span>
       </button>
@@ -393,7 +393,7 @@ export function ExamWorkspace() {
       <button
         type="button"
         onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-        className="fixed bottom-6 right-6 z-30 p-3 bg-surface-container-lowest/90 backdrop-blur-md border border-outline-variant hover:border-primary text-on-surface hover:text-primary rounded-full shadow-lg transition-all cursor-pointer flex items-center gap-1.5 text-xs font-bold group"
+        className="fixed bottom-6 right-6 z-30 p-3 bg-surface-container-lowest/90 backdrop-blur-md border border-outline-variant hover:border-primary text-on-surface hover:text-primary rounded-full shadow-lg transition-[color,background-color,border-color,opacity,transform] cursor-pointer flex items-center gap-1.5 text-xs font-bold group"
         title="최상단으로 이동"
       >
         <ArrowUp size={16} className="group-hover:-translate-y-0.5 transition-transform" />

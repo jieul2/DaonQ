@@ -39,7 +39,7 @@ export function MarkdownDocsPanel({
     <aside className="bg-surface-container-lowest border border-outline-variant rounded-xl flex flex-col overflow-hidden h-full">
       <div className="p-3 border-b border-outline-variant space-y-2.5 shrink-0">
         <div className="flex items-center justify-between">
-          <h2 className="ui-card-title text-on-surface">문법 레퍼런스 (Docs)</h2>
+          <h2 className="ui-card-title text-on-surface">문법 레퍼런스</h2>
           <span className="ui-caption text-on-surface-variant">클릭 시 즉시 삽입</span>
         </div>
 

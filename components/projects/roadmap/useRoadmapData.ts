@@ -1,12 +1,11 @@
 "use client";
 
-import { useState, useMemo, useCallback, useEffect } from "react";
-import { getDaonqStorage } from "@/lib/storage";
-import { ProjectRoadmap, BacklogItem } from "@/lib/roadmapTypes";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { ProjectRoadmap, BacklogItem, RoadmapItem } from "@/lib/roadmapTypes";
 import { toast } from "@/lib/toast";
 import { SaveStatus } from "@/components/common/SaveStatusIndicator";
-import { INITIAL_ROADMAP } from "./types";
-import { formatLocalDate } from "./timelineUtils";
+import { RoadmapSummaryMeta } from "./types";
+import { formatLocalDate, getDefaultProjectPeriod } from "./timelineUtils";
 
 interface UseRoadmapDataOptions {
   userEmail: string;
@@ -14,17 +13,43 @@ interface UseRoadmapDataOptions {
   onSyncEditDates?: (startDate: string, endDate: string) => void;
 }
 
+function buildEmptyRoadmap(project: BacklogItem): ProjectRoadmap {
+  const defaults = getDefaultProjectPeriod();
+  return {
+    id: project.id,
+    name: project.title,
+    description: project.description || "",
+    startDate: project.startDate || defaults.startDate,
+    endDate: project.endDate || defaults.endDate,
+    createdAt: project.createdAt || formatLocalDate(new Date()),
+    isPublic: false,
+    members: [],
+    items: [],
+  };
+}
+
 export function useRoadmapData({
   userEmail,
   selectedProjectId,
   onSyncEditDates,
 }: UseRoadmapDataOptions) {
-  const [roadmap, setRoadmap] = useState<ProjectRoadmap>(INITIAL_ROADMAP);
   const [backlogList, setBacklogList] = useState<BacklogItem[]>([]);
+  const [roadmapMetaMap, setRoadmapMetaMap] = useState<Record<string, RoadmapSummaryMeta>>({});
   const [sharedRoadmapIds, setSharedRoadmapIds] = useState<Set<string>>(new Set());
+  const [isLoadingList, setIsLoadingList] = useState(true);
+
+  const [roadmapState, setRoadmapState] = useState<ProjectRoadmap | null>(null);
+  const [loadedProjectId, setLoadedProjectId] = useState<string | null>(null);
+  const [collabRoleMap, setCollabRoleMap] = useState<Record<string, "owner" | "editor" | "viewer">>({});
 
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
   const [savedTimeStr, setSavedTimeStr] = useState<string>("");
+
+  const activeRequestIdRef = useRef(0);
+  const onSyncEditDatesRef = useRef(onSyncEditDates);
+  useEffect(() => {
+    onSyncEditDatesRef.current = onSyncEditDates;
+  }, [onSyncEditDates]);
 
   const markSaved = useCallback(() => {
     const now = new Date();
@@ -35,8 +60,10 @@ export function useRoadmapData({
   }, []);
 
   const refreshBacklogs = useCallback(async () => {
-    if (!userEmail) return;
-    const backlogCacheKey = `daonq_backlog_items_${userEmail}`;
+    if (!userEmail) {
+      setIsLoadingList(false);
+      return;
+    }
     try {
       const [ideasRes, roadmapsRes] = await Promise.all([
         fetch("/api/ideas"),
@@ -44,7 +71,9 @@ export function useRoadmapData({
       ]);
 
       const mergedMap = new Map<string, BacklogItem>();
+      const metaRecord: Record<string, RoadmapSummaryMeta> = {};
       const sharedSet = new Set<string>();
+      const defaults = getDefaultProjectPeriod();
 
       if (ideasRes.ok) {
         const data = await ideasRes.json();
@@ -56,11 +85,13 @@ export function useRoadmapData({
             else if (item.status === "promoted") st = "promoted";
             else if (item.status === "review") st = "review";
 
-            const idVal = String(item.id || item._id || "");
+            const idVal = String(item.id || item._id || "").trim();
+            if (!idVal) continue;
+
             mergedMap.set(idVal, {
               id: idVal,
               _id: item._id ? String(item._id) : undefined,
-              title: String(item.title || "무제"),
+              title: String(item.title || "제목 없음"),
               description: String(item.description || ""),
               status: st,
               priority: (item.priority as BacklogItem["priority"]) || "medium",
@@ -75,8 +106,10 @@ export function useRoadmapData({
               startDate: item.startDate ? String(item.startDate) : undefined,
               endDate: item.endDate ? String(item.endDate) : undefined,
               color: item.color ? String(item.color) : undefined,
-              completedAt: item.completedAt ? String(item.completedAt) : undefined,
-              createdAt: item.createdAt ? String(item.createdAt).slice(0, 10) : "2026-11-04",
+              completedAt: item.completedAt ? String(item.completedAt).slice(0, 10) : undefined,
+              createdAt: item.createdAt
+                ? String(item.createdAt).slice(0, 10)
+                : formatLocalDate(new Date()),
             });
           }
         }
@@ -86,23 +119,44 @@ export function useRoadmapData({
         const rmList = await roadmapsRes.json();
         if (Array.isArray(rmList)) {
           for (const rm of rmList as Record<string, unknown>[]) {
-            const pid = String(rm.projectId || "");
+            const pid = String(rm.projectId || "").trim();
             if (!pid) continue;
-            if (rm.isOwner === false) {
+
+            const isOwner = rm.isOwner !== false;
+            const role = (rm.collabRole as "owner" | "editor" | "viewer") || (isOwner ? "owner" : "viewer");
+            metaRecord[pid] = {
+              itemCount:
+                typeof rm.itemCount === "number"
+                  ? rm.itemCount
+                  : Array.isArray(rm.items)
+                  ? rm.items.length
+                  : 0,
+              startDate: rm.startDate ? String(rm.startDate) : undefined,
+              endDate: rm.endDate ? String(rm.endDate) : undefined,
+              collabRole: role,
+              isOwner,
+              isShared: Boolean(rm.isShared),
+              ownerName: rm.ownerName ? String(rm.ownerName) : undefined,
+              memberCount: typeof rm.memberCount === "number" ? rm.memberCount : 1,
+            };
+
+            if (!isOwner) {
               sharedSet.add(pid);
               if (!mergedMap.has(pid)) {
                 mergedMap.set(pid, {
                   id: pid,
-                  title: String(rm.name || "공유 로드맵"),
+                  title: String(rm.name || "공유 프로젝트"),
                   description: String(rm.description || ""),
                   status: "promoted",
                   priority: "medium",
                   isPublic: false,
-                  tags: [`공유:${String(rm.ownerName || "팀원")}`],
+                  tags: [],
                   promotedToProjectId: pid,
-                  startDate: rm.startDate ? String(rm.startDate) : "2026-10-15",
-                  endDate: rm.endDate ? String(rm.endDate) : "2026-11-04",
-                  createdAt: rm.createdAt ? String(rm.createdAt).slice(0, 10) : "2026-11-04",
+                  startDate: rm.startDate ? String(rm.startDate) : defaults.startDate,
+                  endDate: rm.endDate ? String(rm.endDate) : defaults.endDate,
+                  createdAt: rm.createdAt
+                    ? String(rm.createdAt).slice(0, 10)
+                    : formatLocalDate(new Date()),
                 });
               }
             }
@@ -111,33 +165,21 @@ export function useRoadmapData({
       }
 
       setSharedRoadmapIds(sharedSet);
-      const normalized = Array.from(mergedMap.values());
-      setBacklogList(normalized);
-      if (typeof window !== "undefined") {
-        localStorage.setItem(backlogCacheKey, JSON.stringify(normalized));
-      }
-      return;
-    } catch {}
-
-    if (typeof window !== "undefined") {
-      const saved = getDaonqStorage(backlogCacheKey);
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setTimeout(() => setBacklogList(parsed), 0);
-          }
-        } catch {}
-      }
+      setRoadmapMetaMap(metaRecord);
+      setBacklogList(Array.from(mergedMap.values()));
+    } catch {
+      toast.error("프로젝트 목록을 불러오지 못했습니다.");
+    } finally {
+      setIsLoadingList(false);
     }
   }, [userEmail]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      refreshBacklogs();
+      void refreshBacklogs();
     }, 0);
     const handleCollabUpdate = () => {
-      refreshBacklogs();
+      void refreshBacklogs();
     };
     window.addEventListener("daonq:collab-updated", handleCollabUpdate);
     return () => {
@@ -146,218 +188,282 @@ export function useRoadmapData({
     };
   }, [refreshBacklogs]);
 
+  // 진행 중 프로젝트 (완료 상태 절대 제외)
   const confirmedProjects = useMemo(() => {
     return backlogList.filter(
       (b) =>
-        (b.status === "approved" || b.status === "promoted" || !!b.promotedToProjectId) &&
-        b.status !== "completed"
+        b.status !== "completed" &&
+        (b.status === "approved" || b.status === "promoted" || Boolean(b.promotedToProjectId))
     );
   }, [backlogList]);
 
+  // 완료된 프로젝트만 분리
   const completedProjects = useMemo(() => {
     return backlogList.filter((b) => b.status === "completed");
   }, [backlogList]);
 
+  // 로드맵 모달에서 가져올 미완료 백로그 항목만 노출
+  const selectableBacklogs = useMemo(() => {
+    return backlogList.filter((b) => b.status !== "completed");
+  }, [backlogList]);
+
+  // 선택된 프로젝트는 오직 selectedProjectId와 정확히 일치하는 프로젝트만 반환 (다른 프로젝트 fallback 금지!)
   const activeProject = useMemo(() => {
-    if (backlogList.length === 0) return null;
-    if (selectedProjectId) {
-      const found = backlogList.find(
+    if (!selectedProjectId) return null;
+    return (
+      backlogList.find(
         (p) =>
           p.id === selectedProjectId ||
           p._id === selectedProjectId ||
-          p.promotedToProjectId === selectedProjectId ||
-          (p.title && p.title === selectedProjectId)
-      );
-      if (found) return found;
-    }
-    return confirmedProjects[0] || completedProjects[0] || null;
-  }, [backlogList, confirmedProjects, completedProjects, selectedProjectId]);
+          p.promotedToProjectId === selectedProjectId
+      ) || null
+    );
+  }, [backlogList, selectedProjectId]);
 
-  const persistBacklogList = useCallback(
-    async (items: BacklogItem[]) => {
-      setBacklogList(items);
-      if (typeof window !== "undefined" && userEmail) {
-        try {
-          localStorage.setItem(`daonq_backlog_items_${userEmail}`, JSON.stringify(items));
-        } catch {}
-      }
+  const activeProjectId = activeProject?.id || null;
 
-      if (userEmail) {
-        try {
-          await fetch("/api/ideas", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(items),
-          });
-        } catch {}
-      }
-    },
-    [userEmail]
+  // 선택된 프로젝트 ID와 일치하는 로드맵만 노출 (다른 프로젝트 잔상 원천 차단)
+  const roadmap = useMemo(() => {
+    if (!activeProjectId || !roadmapState) return null;
+    return roadmapState.id === activeProjectId ? roadmapState : null;
+  }, [activeProjectId, roadmapState]);
+
+  const isLoadingRoadmap = Boolean(
+    selectedProjectId && activeProjectId && loadedProjectId !== activeProjectId
   );
 
-  const handleCompleteProject = useCallback(
-    (proj: BacklogItem) => {
-      const todayStr = formatLocalDate(new Date());
-      const updated = backlogList.map((b) =>
-        b.id === proj.id ? { ...b, status: "completed" as const, completedAt: todayStr } : b
-      );
-      persistBacklogList(updated);
-      toast.success(`'${proj.title}' 프로젝트가 완료 처리되어 '끝난 보관함'으로 이동되었습니다.`);
-    },
-    [backlogList, persistBacklogList]
-  );
+  const myCollabRole: "owner" | "editor" | "viewer" =
+    (activeProjectId && (collabRoleMap[activeProjectId] || roadmapMetaMap[activeProjectId]?.collabRole)) ||
+    "owner";
 
-  const handleRestoreProject = useCallback(
-    (proj: BacklogItem) => {
-      const updated = backlogList.map((b) =>
-        b.id === proj.id ? { ...b, status: "promoted" as const, completedAt: undefined } : b
-      );
-      persistBacklogList(updated);
-      toast.success(`'${proj.title}' 프로젝트가 다시 진행 중으로 복원되었습니다.`);
-    },
-    [backlogList, persistBacklogList]
-  );
-
-  // 선택된 프로젝트의 제목/기간으로 로드맵 메타데이터 동기화
+  // 선택 프로젝트가 바뀔 때마다 abort/requestId로 격리해 해당 프로젝트만 로드
   useEffect(() => {
-    if (!activeProject) return;
-    const timer = setTimeout(() => {
-      setRoadmap((prev) => {
-        if (prev.id === activeProject.id && prev.name === activeProject.title) return prev;
-        return {
-          ...prev,
-          id: activeProject.id,
-          name: activeProject.title,
-          description: activeProject.description || prev.description,
-          startDate: activeProject.startDate || prev.startDate,
-          endDate: activeProject.endDate || prev.endDate,
-        };
-      });
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [activeProject]);
+    if (!selectedProjectId || !activeProject) return;
+
+    const reqId = ++activeRequestIdRef.current;
+    const controller = new AbortController();
+    const targetProject = activeProject;
+    const emptyBase = buildEmptyRoadmap(targetProject);
+
+    async function fetchRoadmap() {
+      try {
+        const res = await fetch(
+          `/api/roadmap?projectId=${encodeURIComponent(targetProject.id)}`,
+          { signal: controller.signal }
+        );
+        if (reqId !== activeRequestIdRef.current) return;
+
+        if (res.ok) {
+          const data = await res.json();
+          if (reqId !== activeRequestIdRef.current) return;
+
+          if (data && typeof data === "object") {
+            const defaults = getDefaultProjectPeriod();
+            const items: RoadmapItem[] = Array.isArray(data.items) ? data.items : [];
+            const loaded: ProjectRoadmap = {
+              id: targetProject.id,
+              name: targetProject.title || data.name || "프로젝트 로드맵",
+              description: targetProject.description || data.description || "",
+              startDate: data.startDate || targetProject.startDate || defaults.startDate,
+              endDate: data.endDate || targetProject.endDate || defaults.endDate,
+              createdAt: data.createdAt
+                ? String(data.createdAt).slice(0, 10)
+                : emptyBase.createdAt,
+              isPublic: data.isPublic !== undefined ? Boolean(data.isPublic) : false,
+              members: Array.isArray(data.members) ? data.members : [],
+              items,
+            };
+            const role = (data.collabRole as "owner" | "editor" | "viewer") || "owner";
+            setRoadmapState(loaded);
+            setCollabRoleMap((prev) => ({ ...prev, [targetProject.id]: role }));
+            setLoadedProjectId(targetProject.id);
+            onSyncEditDatesRef.current?.(loaded.startDate, loaded.endDate);
+            markSaved();
+            return;
+          }
+        }
+        // DB에 해당 프로젝트 로드맵 문서가 없으면 빈 로드맵 반환
+        setRoadmapState(emptyBase);
+        setLoadedProjectId(targetProject.id);
+        onSyncEditDatesRef.current?.(emptyBase.startDate, emptyBase.endDate);
+        markSaved();
+      } catch (err) {
+        if ((err as { name?: string })?.name === "AbortError") return;
+        if (reqId === activeRequestIdRef.current) {
+          setRoadmapState(emptyBase);
+          setLoadedProjectId(targetProject.id);
+          setSaveStatus("error");
+          toast.error("로드맵 데이터를 불러오지 못했습니다.");
+        }
+      }
+    }
+
+    void fetchRoadmap();
+    return () => {
+      controller.abort();
+    };
+  }, [selectedProjectId, activeProjectId, activeProject, markSaved]);
 
   const persistRoadmap = useCallback(
     async (updated: ProjectRoadmap) => {
-      const projId = activeProject?.id || updated.id || "proj-1";
-      const payload = { ...updated, id: projId, projectId: projId };
-      setSaveStatus("saving");
-      setRoadmap(payload);
-      if (typeof window !== "undefined" && userEmail) {
-        try {
-          localStorage.setItem(`daonq_roadmap_data_${userEmail}_${projId}`, JSON.stringify(payload));
-        } catch {}
+      if (!activeProjectId) return;
+      if (myCollabRole === "viewer") {
+        toast.error("읽기 전용 로드맵은 수정할 수 없습니다.");
+        return;
       }
 
-      if (userEmail) {
-        try {
-          const res = await fetch("/api/roadmap", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-          });
-          if (!res.ok) throw new Error("DB 저장 실패");
-          markSaved();
-        } catch {
-          setSaveStatus("error");
+      const payload: ProjectRoadmap = { ...updated, id: activeProjectId };
+      setSaveStatus("saving");
+      setRoadmapState(payload);
+      setLoadedProjectId(activeProjectId);
+      setRoadmapMetaMap((prev) => ({
+        ...prev,
+        [activeProjectId]: {
+          ...prev[activeProjectId],
+          itemCount: payload.items.length,
+          startDate: payload.startDate,
+          endDate: payload.endDate,
+        },
+      }));
+
+      try {
+        const res = await fetch("/api/roadmap", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...payload, projectId: activeProjectId }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => null);
+          throw new Error(err?.error || "저장 실패");
         }
-      } else {
         markSaved();
+      } catch (err) {
+        setSaveStatus("error");
+        toast.error(err instanceof Error ? err.message : "로드맵 저장에 실패했습니다.");
       }
     },
-    [activeProject?.id, userEmail, markSaved]
+    [activeProjectId, myCollabRole, markSaved]
   );
 
-  // 프로젝트별 독립 로드맵 로드 (localStorage 캐시 선반영 -> DB 동기화)
-  useEffect(() => {
-    if (!activeProject?.id) return;
-    const projId = activeProject.id;
-    const currentProj = activeProject;
-    let isMounted = true;
+  // 단건 상태/기간 업데이트 (전체 배열 덮어쓰기 대신 PUT /api/ideas 사용)
+  const updateProjectMeta = useCallback(
+    async (proj: BacklogItem, patch: Partial<BacklogItem>): Promise<boolean> => {
+      const updatedItem: BacklogItem = { ...proj, ...patch };
+      setBacklogList((prev) => prev.map((b) => (b.id === proj.id ? updatedItem : b)));
 
-    const localTimer = setTimeout(() => {
-      if (typeof window !== "undefined" && isMounted && userEmail) {
-        const saved = getDaonqStorage(`daonq_roadmap_data_${userEmail}_${projId}`);
-        if (saved) {
-          try {
-            const parsed = JSON.parse(saved);
-            if (parsed) setRoadmap(parsed);
-          } catch {}
-        } else {
-          setRoadmap({
-            id: projId,
-            name: currentProj.title,
-            description: currentProj.description || "",
-            startDate: currentProj.startDate || "2026-10-15",
-            endDate: currentProj.endDate || "2026-11-04",
-            createdAt: currentProj.createdAt || "2026-11-04",
+      try {
+        const res = await fetch("/api/ideas", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: proj.id,
+            _id: proj._id,
+            title: updatedItem.title,
+            description: updatedItem.description,
+            status: updatedItem.status,
+            priority: updatedItem.priority,
+            tags: updatedItem.tags,
+            isPublic: updatedItem.isPublic,
+            assignee: updatedItem.assignee,
+            promotedToProjectId: updatedItem.promotedToProjectId || proj.id,
+            startDate: updatedItem.startDate,
+            endDate: updatedItem.endDate,
+            color: updatedItem.color,
+          }),
+        });
+        if (!res.ok) throw new Error("업데이트 실패");
+        return true;
+      } catch {
+        // 실패 시 롤백
+        setBacklogList((prev) => prev.map((b) => (b.id === proj.id ? proj : b)));
+        toast.error("프로젝트 정보를 저장하지 못했습니다.");
+        return false;
+      }
+    },
+    []
+  );
+
+  const handleCompleteProject = useCallback(
+    async (proj: BacklogItem) => {
+      const todayStr = formatLocalDate(new Date());
+      const ok = await updateProjectMeta(proj, { status: "completed", completedAt: todayStr });
+      if (ok) {
+        toast.success(`'${proj.title}'을 완료 보관함으로 이동했습니다.`);
+      }
+    },
+    [updateProjectMeta]
+  );
+
+  const handleRestoreProject = useCallback(
+    async (proj: BacklogItem) => {
+      const ok = await updateProjectMeta(proj, { status: "promoted", completedAt: undefined });
+      if (ok) {
+        toast.success(`'${proj.title}'을 진행 중으로 복원했습니다.`);
+      }
+    },
+    [updateProjectMeta]
+  );
+
+  const handleCreateProject = useCallback(
+    async (input: {
+      title: string;
+      description: string;
+      startDate: string;
+      endDate: string;
+      color: string;
+    }): Promise<BacklogItem | null> => {
+      const id = `proj-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      try {
+        const res = await fetch("/api/ideas", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id,
+            title: input.title,
+            description: input.description,
+            status: "promoted",
+            priority: "medium",
+            tags: [],
             isPublic: false,
-            members: [],
-            items:
-              currentProj.startDate && currentProj.endDate
-                ? [
-                    {
-                      id: `item-${projId}-main`,
-                      title: currentProj.title,
-                      startDate: currentProj.startDate,
-                      endDate: currentProj.endDate,
-                      color: currentProj.color || "#0284c7",
-                      comments: [],
-                    },
-                  ]
-                : [],
-          });
-        }
+            promotedToProjectId: id,
+            startDate: input.startDate,
+            endDate: input.endDate,
+            color: input.color,
+          }),
+        });
+        if (!res.ok) throw new Error("생성 실패");
+        const createdItem: BacklogItem = {
+          id,
+          title: input.title,
+          description: input.description,
+          status: "promoted",
+          priority: "medium",
+          isPublic: false,
+          tags: [],
+          promotedToProjectId: id,
+          startDate: input.startDate,
+          endDate: input.endDate,
+          color: input.color,
+          createdAt: formatLocalDate(new Date()),
+        };
+        setBacklogList((prev) => [createdItem, ...prev]);
+        toast.success("새 프로젝트를 생성했습니다.");
+        return createdItem;
+      } catch {
+        toast.error("프로젝트 생성에 실패했습니다.");
+        return null;
       }
-    }, 0);
-
-    async function loadProjectRoadmap() {
-      if (userEmail) {
-        try {
-          const res = await fetch(`/api/roadmap?projectId=${projId}`);
-          if (res.ok) {
-            const data = await res.json();
-            if (data && isMounted) {
-              const loaded: ProjectRoadmap = {
-                id: projId,
-                name: data.name || currentProj.title,
-                description: data.description || currentProj.description || "",
-                startDate: data.startDate || currentProj.startDate || "2026-10-15",
-                endDate: data.endDate || currentProj.endDate || "2026-11-04",
-                createdAt: data.createdAt ? String(data.createdAt).slice(0, 10) : "2026-11-04",
-                isPublic: data.isPublic !== undefined ? data.isPublic : false,
-                members: data.members || [],
-                items: data.items || [],
-              };
-              setRoadmap(loaded);
-              onSyncEditDates?.(loaded.startDate, loaded.endDate);
-              if (typeof window !== "undefined") {
-                localStorage.setItem(
-                  `daonq_roadmap_data_${userEmail}_${projId}`,
-                  JSON.stringify(loaded)
-                );
-              }
-              markSaved();
-              return;
-            }
-          }
-        } catch (e) {
-          console.warn("Roadmap DB fetch failed", e);
-        }
-      }
-      if (isMounted) markSaved();
-    }
-
-    loadProjectRoadmap();
-    return () => {
-      isMounted = false;
-      clearTimeout(localTimer);
-    };
-  }, [activeProject, userEmail, markSaved, onSyncEditDates]);
+    },
+    []
+  );
 
   return {
     roadmap,
-    backlogList,
+    isLoadingList,
+    isLoadingRoadmap,
+    myCollabRole,
+    backlogList: selectableBacklogs,
+    roadmapMetaMap,
     sharedRoadmapIds,
     confirmedProjects,
     completedProjects,
@@ -366,7 +472,9 @@ export function useRoadmapData({
     savedTimeStr,
     refreshBacklogs,
     persistRoadmap,
+    updateProjectMeta,
     handleCompleteProject,
     handleRestoreProject,
+    handleCreateProject,
   };
 }

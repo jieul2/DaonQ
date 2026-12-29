@@ -1,11 +1,7 @@
 "use client";
 
 import React from "react";
-import {
-  CalendarEvent,
-  getDaysDiff,
-  getLocalDateKey,
-} from "../calendarTypes";
+import { CalendarEvent, getDaysDiff, getLocalDateKey } from "../calendarTypes";
 
 interface CalendarResizeTooltipProps {
   resizingEvent: CalendarEvent | null;
@@ -16,7 +12,6 @@ interface CalendarResizeTooltipProps {
 
 export function CalendarResizeTooltip({
   resizingEvent,
-  resizingEdge,
   resizePreviewStartDate,
   resizePreviewEndDate,
 }: CalendarResizeTooltipProps) {
@@ -24,24 +19,17 @@ export function CalendarResizeTooltip({
     return null;
   }
 
-  const startKey =
-    resizePreviewStartDate || getLocalDateKey(resizingEvent.startDate);
-  const endKey =
-    resizePreviewEndDate || getLocalDateKey(resizingEvent.endDate);
+  const startKey = resizePreviewStartDate || getLocalDateKey(resizingEvent.startDate);
+  const endKey = resizePreviewEndDate || getLocalDateKey(resizingEvent.endDate);
   const durationDays = Math.max(1, getDaysDiff(startKey, endKey) + 1);
 
   return (
-    <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 bg-primary text-on-primary rounded-lg shadow-md text-xs font-semibold flex items-center gap-2 pointer-events-none transition-all duration-150">
-      <span className="w-2 h-2 rounded-full bg-on-primary shrink-0" />
-      <span>{resizingEvent.title}</span>
-      <span className="opacity-60">|</span>
-      <span className="font-mono">
-        {startKey} ~ {endKey}
+    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-3 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-md shadow-sm text-xs text-on-surface flex items-center gap-2.5 pointer-events-none tabular-nums">
+      <span className="font-medium truncate max-w-[180px]">{resizingEvent.title}</span>
+      <span className="text-on-surface-variant">
+        {startKey.slice(5).replace("-", ".")} – {endKey.slice(5).replace("-", ".")}
       </span>
-      <span className="text-[10px] bg-black/25 px-2 py-0.5 rounded-full font-semibold">
-        {resizingEdge === "start" ? "시작일 조절" : "종료일 조절"} (
-        {durationDays}일간)
-      </span>
+      <span className="text-primary font-medium">{durationDays}일</span>
     </div>
   );
 }

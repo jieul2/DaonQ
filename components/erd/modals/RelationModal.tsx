@@ -45,7 +45,7 @@ export function RelationModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl max-w-md w-full shadow-2xl p-5 space-y-4 animate-in fade-in-50 zoom-in-95">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg max-w-md w-full shadow-md p-5 space-y-4 animate-in fade-in-50 zoom-in-95">
         <div className="flex items-center justify-between pb-2 border-b border-outline-variant">
           <div className="flex items-center gap-2">
             <Link2 size={18} className="text-primary" />
@@ -70,7 +70,7 @@ export function RelationModal({
               <select
                 value={fromTable}
                 onChange={(e) => onFromTableChange(e.target.value)}
-                className="w-full px-2 py-1.5 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface font-medium focus:outline-none"
+                className="w-full px-2 py-1.5 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 {tables.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -82,12 +82,12 @@ export function RelationModal({
 
             <div>
               <label className="block text-on-surface-variant font-semibold mb-1">
-                출발 컬럼 (PK/FK)
+                출발 컬럼
               </label>
               <select
                 value={fromField}
                 onChange={(e) => onFromFieldChange(e.target.value)}
-                className="w-full px-2 py-1.5 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface font-medium focus:outline-none"
+                className="w-full px-2 py-1.5 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 {tables
                   .find((t) => t.id === fromTable)
@@ -104,12 +104,12 @@ export function RelationModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-on-surface-variant font-semibold mb-1">
-                대상 (Foreign) 테이블
+                대상 테이블
               </label>
               <select
                 value={toTable}
                 onChange={(e) => onToTableChange(e.target.value)}
-                className="w-full px-2 py-1.5 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface font-medium focus:outline-none"
+                className="w-full px-2 py-1.5 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 {tables.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -126,7 +126,7 @@ export function RelationModal({
               <select
                 value={toField}
                 onChange={(e) => onToFieldChange(e.target.value)}
-                className="w-full px-2 py-1.5 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface font-medium focus:outline-none"
+                className="w-full px-2 py-1.5 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 {tables
                   .find((t) => t.id === toTable)
@@ -142,7 +142,7 @@ export function RelationModal({
           {/* 관계 차수 */}
           <div>
             <label className="block text-on-surface-variant font-semibold mb-1">
-              관계 차수 (Cardinality)
+              관계 차수
             </label>
             <div className="flex items-center gap-2">
               {(["1:1", "1:N", "N:M"] as const).map((type) => (
@@ -169,7 +169,7 @@ export function RelationModal({
               value={comment}
               onChange={(e) => onCommentChange(e.target.value)}
               placeholder="예: 1명의 사용자가 여러 개의 일기 작성"
-              className="w-full px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface focus:outline-none focus:border-primary"
+              className="w-full px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
             />
           </div>
         </div>

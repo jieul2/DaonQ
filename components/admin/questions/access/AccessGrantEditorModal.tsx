@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Check, X } from "lucide-react";
 import { toast } from "@/lib/toast";
 import type {
@@ -55,6 +55,14 @@ function AccessGrantEditorModalContent({
   );
   const [adminNote, setAdminNote] = useState(target.initialNote);
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
 
   const selectedPairs = useMemo<AdminQuestionAccessPair[]>(() => {
     return Array.from(selectedKeys).map((k) => {

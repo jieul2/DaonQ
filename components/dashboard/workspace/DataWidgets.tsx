@@ -68,7 +68,7 @@ export function BookmarksWidget() {
             </span>
           </div>
           {bm.category && (
-            <span className="text-[10px] bg-surface-container-high px-1.5 py-0.5 rounded text-on-surface-variant shrink-0 ml-1.5">
+            <span className="text-[11px] bg-surface-container-low border border-outline-variant/60 px-1.5 py-0.5 rounded-sm text-on-surface-variant shrink-0 ml-1.5">
               {bm.category}
             </span>
           )}
@@ -157,7 +157,7 @@ export function FavoriteNotesWidget() {
               </span>
             </div>
             {dateStr && (
-              <span className="text-[11px] font-mono text-on-surface-variant shrink-0 ml-1.5">
+              <span className="text-[11px] tabular-nums text-on-surface-variant shrink-0 ml-1.5">
                 {dateStr}
               </span>
             )}
@@ -228,7 +228,7 @@ export function RecentFilesWidget() {
             </span>
           </div>
           {f.folder && (
-            <span className="text-[10px] bg-surface-container-high px-1.5 py-0.5 rounded text-on-surface-variant shrink-0 ml-1.5">
+            <span className="text-[11px] bg-surface-container-low border border-outline-variant/60 px-1.5 py-0.5 rounded-sm text-on-surface-variant shrink-0 ml-1.5">
               {f.folder}
             </span>
           )}
@@ -297,7 +297,7 @@ export function ProjectsWidget() {
               {item.title}
             </span>
           </div>
-          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant shrink-0">
+          <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-sm bg-surface-container-low border border-outline-variant/60 text-on-surface-variant shrink-0">
             {item.status || "진행중"}
           </span>
         </Link>

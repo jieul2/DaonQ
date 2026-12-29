@@ -36,7 +36,7 @@ export function ExamQuickNavModal({
       onClick={onClose}
     >
       <div
-        className="bg-surface-container-lowest border border-outline-variant rounded-t-2xl sm:rounded-2xl w-full max-w-lg max-h-[85vh] p-5 shadow-lg flex flex-col gap-4 animate-in slide-in-from-bottom duration-200"
+        className="bg-surface-container-lowest border border-outline-variant rounded-t-xl sm:rounded-lg w-full max-w-lg max-h-[85vh] p-5 shadow-md flex flex-col gap-4 animate-in slide-in-from-bottom duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 상단 헤더 & 정답률 */}
@@ -79,7 +79,7 @@ export function ExamQuickNavModal({
           </div>
           <div className="w-full h-2 bg-surface-container-highest rounded-full overflow-hidden">
             <div
-              className="h-full bg-primary transition-all duration-300 rounded-full"
+              className="h-full bg-primary transition-[color,background-color,border-color,opacity,transform] duration-300 rounded-full"
               style={{ width: `${accuracy}%` }}
             />
           </div>
@@ -99,8 +99,8 @@ export function ExamQuickNavModal({
                   "bg-surface-container-low hover:bg-surface-container text-on-surface border border-outline-variant";
                 if (isSubmitted) {
                   btnClass = isCorrect
-                    ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 font-extrabold ring-1 ring-emerald-500/50"
-                    : "bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30 font-extrabold ring-1 ring-red-500/50";
+                    ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 font-bold ring-1 ring-emerald-500/50"
+                    : "bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30 font-bold ring-1 ring-red-500/50";
                 }
                 return (
                   <li key={q._id} className="shrink-0 relative">
@@ -110,7 +110,7 @@ export function ExamQuickNavModal({
                         onJumpToQuestion(q._id);
                         onClose();
                       }}
-                      className={`w-full aspect-square flex items-center justify-center rounded-xl text-xs sm:text-sm font-bold transition-all shadow-2xs ${btnClass} cursor-pointer active:scale-95 relative`}
+                      className={`w-full aspect-square flex items-center justify-center rounded-xl text-xs sm:text-sm font-bold transition-[color,background-color,border-color,opacity,transform] shadow-2xs ${btnClass} cursor-pointer active:scale-95 relative`}
                     >
                       {idx + 1}
                     </button>

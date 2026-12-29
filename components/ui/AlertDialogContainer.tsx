@@ -100,7 +100,7 @@ export function AlertDialogContainer() {
       onClick={() => handleResolve(false)}
     >
       <div
-        className="bg-surface-container-lowest border border-outline-variant rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl relative space-y-4 animate-in zoom-in-95 duration-200"
+        className="bg-surface-container-lowest border border-outline-variant rounded-lg max-w-md w-full p-5 sm:p-6 shadow-md relative space-y-4 animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 상단 닫기 X 버튼 */}
@@ -116,7 +116,7 @@ export function AlertDialogContainer() {
         {/* 상단 헤더: 아이콘 + 뱃지 + 제목 */}
         <div className="flex items-start gap-3.5 pr-6">
           <div
-            className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border ${bgIconColor}`}
+            className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 border ${bgIconColor}`}
           >
             <Icon size={22} className={iconColor} />
           </div>
@@ -156,7 +156,7 @@ export function AlertDialogContainer() {
             ref={confirmBtnRef}
             type="button"
             onClick={() => handleResolve(true)}
-            className={`ui-button px-5 py-2 rounded-xl text-xs font-semibold transition-all shadow-xs ${
+            className={`ui-button px-5 py-2 rounded-xl text-xs font-semibold transition-[color,background-color,border-color,opacity,transform] shadow-xs ${
               currentDialog.isDestructive
                 ? "bg-error text-white hover:bg-error/90"
                 : "bg-primary text-on-primary hover:bg-primary/90"

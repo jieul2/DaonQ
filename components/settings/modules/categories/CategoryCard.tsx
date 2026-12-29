@@ -19,68 +19,56 @@ export function CategoryCard({
 }: CategoryCardProps) {
   return (
     <div
-      className={`bg-surface-container-lowest border rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-xs transition-all ${
-        category.isActive
-          ? "border-outline-variant hover:border-primary/50"
-          : "border-outline-variant/40 opacity-60 bg-surface-container-low/40"
+      className={`px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-surface-container-low/60 transition-colors ${
+        category.isActive ? "" : "opacity-60"
       }`}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span
-            className={`ui-badge px-2.5 py-1 rounded-lg border font-bold text-xs ${getCategoryColorClass(
-              category.color
-            )}`}
-          >
-            {category.name}
+      <div className="min-w-0 flex-1 flex items-center gap-3 flex-wrap">
+        <span
+          className={`px-2 py-0.5 rounded border text-xs font-medium shrink-0 ${getCategoryColorClass(
+            category.color
+          )}`}
+        >
+          {category.name}
+        </span>
+        <span className="text-xs text-on-surface-variant tabular-nums shrink-0">
+          순서 {category.order}
+        </span>
+        {category.description && (
+          <span className="text-xs text-on-surface-variant truncate">
+            {category.description}
           </span>
-          <span className="ui-caption text-on-surface-variant font-mono text-[11px]">
-            순서: {category.order}
+        )}
+        {!category.isActive && (
+          <span className="text-[11px] px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant shrink-0">
+            숨김
           </span>
-          {!category.isActive && (
-            <span className="px-2 py-0.5 rounded-md bg-error/10 text-error text-[10px] font-bold">
-              비공개 (숨김)
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onClick={() => onEdit(category)}
-            className="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
-            title="카테고리 수정"
-          >
-            <Edit2 size={14} />
-          </button>
-          <button
-            type="button"
-            onClick={() => onDelete(category)}
-            className="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-error transition-colors cursor-pointer"
-            title="카테고리 삭제"
-          >
-            <Trash2 size={14} />
-          </button>
-        </div>
+        )}
       </div>
 
-      <p className="ui-caption text-on-surface-variant line-clamp-2">
-        {category.description || "등록된 카테고리 설명이 없습니다."}
-      </p>
-
-      <div className="pt-2 border-t border-outline-variant/60 flex items-center justify-between text-xs">
-        <span className="text-[11px] text-on-surface-variant font-medium">
-          사용자 노출 여부
-        </span>
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-semibold text-on-surface">
-            {category.isActive ? "노출 중" : "비노출"}
-          </span>
-          <SwitchToggle
-            checked={category.isActive}
-            onChange={() => onToggleActive(category)}
-          />
-        </div>
+      <div className="flex items-center gap-2 shrink-0">
+        <SwitchToggle
+          checked={category.isActive}
+          onChange={() => onToggleActive(category)}
+        />
+        <button
+          type="button"
+          onClick={() => onEdit(category)}
+          aria-label="수정"
+          title="수정"
+          className="p-1.5 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
+        >
+          <Edit2 size={14} />
+        </button>
+        <button
+          type="button"
+          onClick={() => onDelete(category)}
+          aria-label="삭제"
+          title="삭제"
+          className="p-1.5 rounded hover:bg-error/10 text-on-surface-variant hover:text-error transition-colors cursor-pointer"
+        >
+          <Trash2 size={14} />
+        </button>
       </div>
     </div>
   );

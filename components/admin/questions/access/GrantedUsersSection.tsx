@@ -54,10 +54,10 @@ export function GrantedUsersSection({
   };
 
   return (
-    <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-3">
+    <section className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-outline-variant">
         <div>
-          <h3 className="ui-card-title text-on-surface">
+          <h3 className="ui-card-title text-on-surface tabular-nums">
             권한 부여된 사용자 ({filteredGrants.length}명)
           </h3>
           <p className="ui-caption text-on-surface-variant mt-0.5">
@@ -74,44 +74,44 @@ export function GrantedUsersSection({
             value={grantSearch}
             onChange={(e) => setGrantSearch(e.target.value)}
             placeholder="이름, 이메일 검색..."
-            className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-surface-container-low border border-outline-variant text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-hidden focus:border-primary"
+            className="w-full pl-8 pr-3 py-1.5 rounded-md bg-surface-container-lowest border border-outline-variant text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           />
         </div>
       </div>
 
       <form
         onSubmit={handleOpenManualGrant}
-        className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-3 rounded-lg bg-surface-container-low border border-outline-variant"
+        className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pb-3 border-b border-outline-variant/60"
       >
         <input
           type="email"
           value={manualEmail}
           onChange={(e) => setManualEmail(e.target.value)}
-          placeholder="권한을 부여할 사용자 이메일 입력 (예: user@example.com)"
-          className="flex-1 px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-hidden focus:border-primary"
+          placeholder="권한을 부여할 이메일 입력 (예: user@example.com)"
+          className="flex-1 px-3 py-1.5 rounded-md bg-surface-container-lowest border border-outline-variant text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         />
         <button
           type="submit"
-          className="ui-button inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary text-on-primary text-xs hover:opacity-90 cursor-pointer shrink-0"
+          className="ui-button inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-md bg-primary text-on-primary text-xs hover:opacity-90 cursor-pointer shrink-0"
         >
           <Plus size={14} />
-          <span>이메일로 권한 부여</span>
+          <span>이메일로 부여</span>
         </button>
       </form>
 
       {isLoading ? (
         <div className="py-8 text-center">
-          <Loader2 size={20} className="animate-spin text-primary mx-auto mb-1.5" />
+          <Loader2 size={18} className="animate-spin text-primary mx-auto mb-1.5" />
           <p className="ui-caption text-on-surface-variant">불러오는 중...</p>
         </div>
       ) : filteredGrants.length === 0 ? (
-        <div className="py-8 text-center ui-caption text-on-surface-variant">
+        <div className="py-8 text-center ui-caption text-on-surface-variant border-b border-outline-variant">
           {grantSearch.trim()
-            ? "검색 조건과 일치하는 권한 부여 사용자가 없습니다."
-            : "현재 접근 권한이 부여된 일반 사용자가 없습니다. 요청을 승인하거나 위 입력창에서 이메일로 직접 권한을 부여해 주세요."}
+            ? "검색 조건과 일치하는 사용자가 없습니다."
+            : "권한이 부여된 일반 사용자가 없습니다."}
         </div>
       ) : (
-        <div className="divide-y divide-outline-variant/60">
+        <div className="divide-y divide-outline-variant/60 border-b border-outline-variant">
           {filteredGrants.map((grant) => (
             <div
               key={grant._id}
@@ -119,16 +119,16 @@ export function GrantedUsersSection({
             >
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-semibold text-on-surface truncate">
+                  <span className="text-sm font-medium text-on-surface truncate">
                     {grant.userName || "사용자"}
                   </span>
-                  <span className="text-xs font-mono text-on-surface-variant truncate">
+                  <span className="text-xs text-on-surface-variant truncate">
                     {grant.userEmail}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {grant.grantAll ? (
-                    <span className="ui-badge px-2 py-0.5 rounded bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
+                    <span className="ui-badge px-1.5 py-0.5 rounded bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
                       전체 과목·회차 허용
                     </span>
                   ) : (
@@ -136,13 +136,13 @@ export function GrantedUsersSection({
                       {grant.grants.slice(0, 4).map((g, i) => (
                         <span
                           key={`${g.subject}-${g.examType}-${i}`}
-                          className="ui-badge px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant border border-outline-variant"
+                          className="ui-badge px-1.5 py-0.5 rounded bg-surface-container-low text-on-surface-variant border border-outline-variant"
                         >
                           {g.subject} · {g.examType}
                         </span>
                       ))}
                       {grant.grants.length > 4 && (
-                        <span className="ui-caption text-on-surface-variant">
+                        <span className="ui-caption text-on-surface-variant tabular-nums">
                           외 {grant.grants.length - 4}개
                         </span>
                       )}
@@ -167,15 +167,16 @@ export function GrantedUsersSection({
                       initialNote: grant.note || "",
                     })
                   }
-                  className="ui-button px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface text-xs cursor-pointer"
+                  className="ui-button px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface text-xs cursor-pointer"
                 >
                   권한 설정
                 </button>
                 <button
                   type="button"
                   onClick={() => onRevokeGrant(grant.userEmail, grant.userName)}
-                  className="p-1.5 rounded-lg border border-outline-variant text-on-surface-variant hover:text-error hover:bg-error/10 cursor-pointer"
+                  className="p-1.5 rounded-md border border-outline-variant text-on-surface-variant hover:text-error hover:bg-error/10 cursor-pointer"
                   title="권한 전체 해제"
+                  aria-label="권한 전체 해제"
                 >
                   <Trash2 size={14} />
                 </button>
@@ -184,6 +185,6 @@ export function GrantedUsersSection({
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 }

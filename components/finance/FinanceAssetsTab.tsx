@@ -218,7 +218,7 @@ export function FinanceAssetsTab({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="divide-y divide-outline-variant/60 border-t border-outline-variant/60">
             {assets.map((a) => {
               const isLoan = a.type === "loan";
               const isSavings = a.type === "savings";
@@ -227,7 +227,7 @@ export function FinanceAssetsTab({
               return (
                 <div
                   key={a._id}
-                  className="p-3.5 rounded-lg bg-surface-container-low border border-outline-variant/60 hover:border-primary/40 transition-colors flex items-start justify-between gap-3 group"
+                  className="py-3 px-1.5 -mx-1.5 rounded-md hover:bg-surface-container-low transition-colors flex items-start justify-between gap-3 group"
                 >
                   <div className="flex items-start gap-2.5 min-w-0 flex-1">
                     <div

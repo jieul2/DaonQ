@@ -1,10 +1,11 @@
 import type { BacklogItem, ProjectRoadmap, RoadmapItem } from "@/lib/roadmapTypes";
 import { alertModal } from "@/lib/alert";
-import { getDaonqStorage } from "@/lib/storage";
+import { toast } from "@/lib/toast";
 import { generateBacklogId } from "./types";
 
 interface PromoteBacklogParams {
   promotingItem: BacklogItem;
+  itemTitle?: string;
   startDate: string;
   endDate: string;
   color: string;
@@ -18,6 +19,7 @@ interface PromoteBacklogParams {
 
 export async function promoteBacklogToRoadmap({
   promotingItem,
+  itemTitle,
   startDate,
   endDate,
   color,
@@ -28,112 +30,87 @@ export async function promoteBacklogToRoadmap({
   onDone,
   onNavigate,
 }: PromoteBacklogParams): Promise<void> {
-  let roadmapData: ProjectRoadmap | null = null;
-  if (typeof window !== "undefined") {
-    const savedRoadmap = getDaonqStorage("daonq_roadmap_data");
-    if (savedRoadmap) {
-      try {
-        roadmapData = JSON.parse(savedRoadmap);
-      } catch {}
-    }
-  }
+  const projectId = promotingItem.id;
+  const milestoneTitle = (itemTitle || promotingItem.title).trim() || promotingItem.title;
+  const todayStr = new Date().toISOString().slice(0, 10);
 
-  if (!roadmapData) {
-    roadmapData = {
-      id: promotingItem.id,
-      name: promotingItem.title,
-      description: promotingItem.description || "프로젝트 로드맵 타임라인",
-      startDate,
-      endDate,
-      createdAt: new Date().toISOString().slice(0, 10),
-      isPublic: true,
-      members: [
-        {
-          email: userEmail || "leader@daonq.com",
-          name: userName || "프로젝트 리더",
-          role: "admin",
-        },
-      ],
-      items: [],
-    };
-  } else {
-    roadmapData.id = promotingItem.id;
-    roadmapData.name = promotingItem.title;
-    if (promotingItem.description) {
-      roadmapData.description = promotingItem.description;
-    }
-  }
-
-  const newRoadmapItem: RoadmapItem = {
+  // 이전 프로젝트의 localStorage 잔상을 절대 읽거나 복사하지 않고, 해당 프로젝트 전용 로드맵만 새로 생성
+  const initialItem: RoadmapItem = {
     id: generateBacklogId("item"),
-    title: promotingItem.title,
+    title: milestoneTitle,
     startDate,
     endDate,
     color,
-    sourceBacklogId: promotingItem.id,
-    assignee: promotingItem.assignee,
-    comments: [
-      {
-        id: generateBacklogId("c"),
-        authorName: userName || "시스템",
-        authorEmail: userEmail || "system@daonq.com",
-        content: `백로그 '${promotingItem.title}'에서 프로젝트 로드맵으로 승격 등록되었습니다.`,
-        createdAt: new Date().toLocaleString("ko-KR", {
-          month: "numeric",
-          day: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
-      },
-    ],
+    sourceBacklogId: projectId,
+    assignee: promotingItem.assignee || undefined,
+    comments: [],
   };
 
-  roadmapData.items.push(newRoadmapItem);
-
-  if (startDate < roadmapData.startDate) {
-    roadmapData.startDate = startDate;
-  }
-  if (endDate > roadmapData.endDate) {
-    roadmapData.endDate = endDate;
-  }
+  const roadmapData: ProjectRoadmap = {
+    id: projectId,
+    name: promotingItem.title,
+    description: promotingItem.description || "",
+    startDate,
+    endDate,
+    createdAt: todayStr,
+    isPublic: false,
+    members: userEmail
+      ? [
+          {
+            email: userEmail,
+            name: userName || userEmail.split("@")[0],
+            role: "admin",
+          },
+        ]
+      : [],
+    items: [initialItem],
+  };
 
   if (typeof window !== "undefined") {
-    localStorage.setItem(`daonq_roadmap_data_${promotingItem.id}`, JSON.stringify(roadmapData));
-    localStorage.setItem("daonq_roadmap_data", JSON.stringify(roadmapData));
-    localStorage.setItem("daonq_selected_project_id", promotingItem.id);
+    // 레거시 전역 키 정리 (재발 방지)
+    localStorage.removeItem("daonq_roadmap_data");
+    localStorage.removeItem("daonq_selected_project_id");
   }
 
   if (userEmail) {
     try {
-      fetch("/api/roadmap", {
+      const rmRes = await fetch("/api/roadmap", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...roadmapData, projectId: promotingItem.id }),
+        body: JSON.stringify({ ...roadmapData, projectId }),
       });
-    } catch {}
+      if (!rmRes.ok) {
+        const err = await rmRes.json().catch(() => null);
+        toast.error(err?.error || "로드맵 생성에 실패했습니다.");
+        return;
+      }
+    } catch {
+      toast.error("로드맵 저장 중 네트워크 오류가 발생했습니다.");
+      return;
+    }
   }
 
   const updatedBacklogs = backlogs.map((b) =>
-    b.id === promotingItem.id
+    b.id === projectId
       ? {
           ...b,
           status: "promoted" as const,
-          promotedToProjectId: promotingItem.id,
+          promotedToProjectId: projectId,
           startDate,
           endDate,
           color,
         }
       : b
   );
-  persistBacklogs(updatedBacklogs);
+  persistBacklogs(updatedBacklogs, true);
 
   onDone();
 
   const shouldMove = await alertModal.confirm(
-    `'${promotingItem.title}' 항목이 프로젝트로 성공적으로 전환되었습니다!\n\n지금 바로 프로젝트 로드맵 타임라인을 확인하시겠습니까?`,
+    `'${promotingItem.title}' 항목을 프로젝트로 전환했습니다.\n지금 바로 로드맵 화면으로 이동하시겠습니까?`,
     "프로젝트 전환 완료"
   );
   if (shouldMove) {
-    onNavigate(promotingItem.id);
+    onNavigate(projectId);
   }
 }

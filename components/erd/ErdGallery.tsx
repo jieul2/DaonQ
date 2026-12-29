@@ -1,7 +1,9 @@
 "use client";
 
-import React from "react";
-import { Plus, Search, Trash2 } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Plus, Search, Trash2, X } from "lucide-react";
+import { PageHeader } from "@/components/common/PageHeader";
+import { Pagination } from "@/components/common/Pagination";
 import { ProjectSummary } from "./types";
 
 interface ErdGalleryProps {
@@ -13,6 +15,46 @@ interface ErdGalleryProps {
   onDeleteProject: (id: string, title: string) => void;
 }
 
+const PAGE_SIZE = 10;
+
+function ErdThumbnail() {
+  return (
+    <div
+      aria-hidden="true"
+      className="w-16 h-11 rounded-md border border-outline-variant bg-surface-container-low flex items-center justify-center shrink-0"
+    >
+      <svg width="52" height="36" viewBox="0 0 56 40" fill="none">
+        <rect
+          x="3"
+          y="6"
+          width="18"
+          height="16"
+          rx="2"
+          className="fill-surface-container-lowest stroke-primary/70"
+          strokeWidth="1.2"
+        />
+        <rect x="3" y="6" width="18" height="5" rx="1" className="fill-primary/25" />
+        <path
+          d="M21 14 H30 V26 H35"
+          stroke="currentColor"
+          strokeWidth="1.2"
+          className="text-outline-variant"
+        />
+        <rect
+          x="35"
+          y="18"
+          width="18"
+          height="16"
+          rx="2"
+          className="fill-surface-container-lowest stroke-outline-variant"
+          strokeWidth="1.2"
+        />
+        <rect x="35" y="18" width="18" height="5" rx="1" className="fill-primary/20" />
+      </svg>
+    </div>
+  );
+}
+
 export function ErdGallery({
   projectsList,
   searchQuery,
@@ -21,118 +63,155 @@ export function ErdGallery({
   onOpenNewProjectModal,
   onDeleteProject,
 }: ErdGalleryProps) {
-  const filteredProjects = projectsList.filter(
-    (p) =>
-      p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (p.description && p.description.toLowerCase().includes(searchQuery.toLowerCase()))
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const filteredProjects = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return projectsList;
+    return projectsList.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        (p.description && p.description.toLowerCase().includes(q))
+    );
+  }, [projectsList, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredProjects.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const pagedProjects = useMemo(
+    () => filteredProjects.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filteredProjects, safePage]
   );
 
+  const handleSearch = (value: string) => {
+    onSearchChange(value);
+    setCurrentPage(1);
+  };
+
   return (
-    <div className="w-full space-y-6 pb-12 animate-fade-in select-none">
-      {/* 상단 표준 페이지 헤더 (Rule 52 & Rule 4) */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-outline-variant pb-4">
-        <div className="min-w-0 space-y-0.5">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="ui-page-title text-on-surface">ERD &amp; 설계 명세서</h1>
-            <span className="ui-caption text-on-surface-variant font-mono">
-              {projectsList.length}개
-            </span>
-          </div>
-          <p className="ui-page-subtitle">
-            프로젝트별 데이터베이스 ERD 다이어그램, 아키텍처 및 API 명세 형상관리
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={onOpenNewProjectModal}
-          className="ui-button flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary hover:opacity-90 transition-opacity cursor-pointer self-start sm:self-auto shrink-0"
-        >
-          <Plus size={15} />
-          <span>새 프로젝트 개설</span>
-        </button>
-      </div>
-
-      {/* 검색창 */}
-      <div className="flex justify-end">
-        <div className="relative w-full sm:w-72">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" />
-          <input
-            type="text"
-            placeholder="프로젝트 제목 및 설명 검색..."
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full bg-surface-container-low border border-outline-variant rounded-xl pl-9 pr-3 py-2 text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-hidden focus:border-primary font-medium"
-          />
-        </div>
-      </div>
-
-      {/* 프로젝트 카드 그리드 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-5 w-full">
-        {/* 새 프로젝트 개설 점선 카드 */}
-        <div
-          onClick={onOpenNewProjectModal}
-          className="group min-h-[190px] border-2 border-dashed border-outline-variant hover:border-primary rounded-2xl p-6 flex flex-col items-center justify-center text-center gap-3 cursor-pointer transition-all hover:bg-surface-container-low/50"
-        >
-          <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
-            <Plus size={24} />
-          </div>
-          <div>
-            <div className="font-bold text-sm text-on-surface group-hover:text-primary transition-colors">
-              새 프로젝트 개설하기
+    <div className="w-full space-y-4 pb-12 select-none">
+      <PageHeader
+        title="ERD · 설계 명세서"
+        badge={`${filteredProjects.length}개`}
+        actions={
+          <>
+            <div className="relative w-44 sm:w-56 shrink-0">
+              <Search
+                size={13}
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none"
+              />
+              <input
+                type="text"
+                placeholder="프로젝트 검색"
+                value={searchQuery}
+                onChange={(e) => handleSearch(e.target.value)}
+                aria-label="프로젝트 제목 및 설명 검색"
+                className="w-full bg-surface-container-lowest border border-outline-variant rounded-md pl-8 pr-7 py-1.5 text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => handleSearch("")}
+                  aria-label="검색어 지우기"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface cursor-pointer"
+                >
+                  <X size={12} />
+                </button>
+              )}
             </div>
-            <p className="ui-caption text-on-surface-variant mt-0.5">
-              엔티티 ERD 및 API 명세서를 자유롭게 설계할 새 워크스페이스
-            </p>
-          </div>
-        </div>
+            <button
+              type="button"
+              onClick={onOpenNewProjectModal}
+              className="ui-button inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-on-primary hover:opacity-90 transition-opacity cursor-pointer shrink-0 whitespace-nowrap"
+            >
+              <Plus size={14} />
+              <span>새 프로젝트</span>
+            </button>
+          </>
+        }
+      />
 
-        {/* 프로젝트 카드 목록 */}
-        {filteredProjects.map((p) => (
-          <div
-            key={p._id}
-            onClick={() => onSelectProject(p._id)}
-            className="group relative bg-surface-container-lowest hover:bg-surface-container-low border border-outline-variant hover:border-primary/50 rounded-2xl p-5 flex flex-col justify-between transition-all duration-200 hover:shadow-md cursor-pointer min-h-[190px]"
-          >
-            <div>
-              <div className="flex items-start justify-between gap-2 mb-2">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="ui-badge text-[10px] font-mono px-2 py-0.5 rounded-md bg-primary/10 text-primary font-bold">
+      {filteredProjects.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-outline-variant bg-surface-container-lowest px-6 py-16 text-center space-y-2">
+          <p className="text-sm font-medium text-on-surface">
+            {searchQuery.trim() ? "검색 결과가 없습니다." : "등록된 설계 프로젝트가 없습니다."}
+          </p>
+          {searchQuery.trim() ? (
+            <button
+              type="button"
+              onClick={() => handleSearch("")}
+              className="ui-button px-3 py-1.5 rounded-md border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low cursor-pointer"
+            >
+              검색 초기화
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenNewProjectModal}
+              className="ui-button inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-on-primary hover:opacity-90 cursor-pointer"
+            >
+              <Plus size={14} />
+              <span>첫 프로젝트 만들기</span>
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="rounded-lg border border-outline-variant bg-surface-container-lowest divide-y divide-outline-variant overflow-hidden">
+          {pagedProjects.map((p) => (
+            <div
+              key={p._id}
+              onClick={() => onSelectProject(p._id)}
+              className="group flex items-center gap-3.5 px-4 py-3 hover:bg-surface-container-low transition-colors cursor-pointer"
+            >
+              <ErdThumbnail />
+
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                  <h3 className="text-sm font-medium text-on-surface group-hover:text-primary truncate transition-colors">
+                    {p.title}
+                  </h3>
+                  <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[11px] font-medium tabular-nums shrink-0">
                     v{p.version}
                   </span>
-                  <span className="ui-badge text-[10px] px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-medium">
-                    테이블 {p.tableCount}개
-                  </span>
                 </div>
+                <p className="text-xs text-on-surface-variant truncate mt-0.5">
+                  {p.description || "설명 없음"}
+                </p>
+              </div>
 
+              <div className="flex items-center gap-3 shrink-0">
+                <span className="hidden sm:inline text-xs text-on-surface-variant tabular-nums">
+                  테이블 {p.tableCount}개
+                </span>
+                <span className="hidden lg:inline text-xs text-on-surface-variant tabular-nums">
+                  리비전 {p.revisionCount}회
+                </span>
+                <span className="hidden md:inline text-xs text-on-surface-variant tabular-nums">
+                  {new Date(p.updatedAt).toLocaleDateString("ko-KR")}
+                </span>
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     onDeleteProject(p._id, p.title);
                   }}
-                  className="p-1.5 rounded-lg text-on-surface-variant opacity-0 group-hover:opacity-100 hover:text-rose-500 hover:bg-rose-500/10 transition-all cursor-pointer"
+                  className="p-1.5 rounded-md text-on-surface-variant hover:text-error hover:bg-error/10 transition-colors cursor-pointer"
                   title="프로젝트 삭제"
+                  aria-label="프로젝트 삭제"
                 >
                   <Trash2 size={14} />
                 </button>
               </div>
-
-              <h3 className="font-bold text-sm text-on-surface group-hover:text-primary transition-colors line-clamp-1">
-                {p.title}
-              </h3>
-              <p className="ui-caption text-on-surface-variant line-clamp-2 mt-1">
-                {p.description || "설명이 등록되지 않은 데이터베이스 설계 프로젝트입니다."}
-              </p>
             </div>
+          ))}
+        </div>
+      )}
 
-            <div className="mt-4 pt-3 border-t border-outline-variant/60 flex items-center justify-between text-[11px] text-on-surface-variant font-mono">
-              <span>리비전 {p.revisionCount}회</span>
-              <span>{new Date(p.updatedAt).toLocaleDateString()}</span>
-            </div>
-          </div>
-        ))}
-      </div>
+      <Pagination
+        currentPage={safePage}
+        totalItems={filteredProjects.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setCurrentPage}
+      />
     </div>
   );
 }

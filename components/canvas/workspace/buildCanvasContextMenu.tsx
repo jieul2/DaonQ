@@ -166,7 +166,7 @@ export function buildCanvasContextMenu({
         items: [
           {
             id: "auto-layout",
-            label: "스마트 자동 정렬",
+            label: "자동 정렬",
             icon: <LayoutGrid size={14} className="text-emerald-500" />,
             onClick: onAutoLayout,
           },

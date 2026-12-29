@@ -1,6 +1,6 @@
 "use client";
 
-import { Database, Plus, RefreshCw } from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
 
 interface DatabaseHeaderProps {
   collectionsCount: number;
@@ -24,76 +24,47 @@ export function DatabaseHeader({
   const isRefreshing = isLoadingCollections || isLoadingDocs;
 
   return (
-    <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 sm:p-6 shadow-sm">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
-              <Database size={22} />
-            </div>
-            <div>
-              <h1 className="ui-page-title text-on-surface flex items-center gap-2">
-                데이터베이스 (MongoDB) 스키마 관리
-                <span className="ui-badge bg-primary/15 text-primary border border-primary/30 font-mono px-2 py-0.5 rounded-full">
-                  Admin CRUD
-                </span>
-              </h1>
-              <p className="ui-page-subtitle text-on-surface-variant">
-                다온큐 플랫폼 전체 26+개 컬렉션의 스키마 문서 조회, 실시간 검색, 생성, 수정, 영구
-                삭제 통합 콘솔
-              </p>
-            </div>
-          </div>
+    <div className="space-y-3 pb-4 border-b border-outline-variant">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="space-y-0.5 min-w-0">
+          <h2 className="ui-section-title text-on-surface">DB 관리</h2>
+          <p className="ui-caption text-on-surface-variant">
+            컬렉션별 문서를 조회하고 추가·수정·삭제합니다.
+          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={onRefresh}
             disabled={isRefreshing}
-            className="ui-button px-3.5 py-2 rounded-xl border border-outline-variant hover:bg-surface-container-high transition-colors text-on-surface flex items-center gap-2"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface ui-caption font-medium transition-colors cursor-pointer disabled:opacity-50"
             title="새로고침"
           >
-            <RefreshCw size={16} className={isRefreshing ? "animate-spin text-primary" : ""} />
-            <span className="hidden sm:inline">새로고침</span>
+            <RefreshCw size={13} className={isRefreshing ? "animate-spin text-primary" : ""} />
+            <span>새로고침</span>
           </button>
           <button
             type="button"
             onClick={onCreate}
-            className="ui-button px-4 py-2 rounded-xl bg-primary text-on-primary hover:bg-primary/90 transition-all shadow-sm flex items-center gap-2 font-medium"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-primary text-on-primary hover:opacity-90 ui-button transition-opacity cursor-pointer"
           >
-            <Plus size={16} />
-            <span>새 문서 등록</span>
+            <Plus size={14} />
+            <span>새 문서</span>
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-5 border-t border-outline-variant">
-        <div className="bg-surface-container-low border border-outline-variant/60 rounded-xl p-3">
-          <div className="ui-caption text-on-surface-variant">총 컬렉션 수</div>
-          <div className="text-xl font-bold text-on-surface mt-0.5 tabular-nums">
-            {isLoadingCollections ? "..." : `${collectionsCount}개`}
-          </div>
-        </div>
-        <div className="bg-surface-container-low border border-outline-variant/60 rounded-xl p-3">
-          <div className="ui-caption text-on-surface-variant">DB 전체 적재 문서</div>
-          <div className="text-xl font-bold text-primary mt-0.5 tabular-nums">
-            {isLoadingCollections ? "..." : `${totalAllDocuments.toLocaleString()}건`}
-          </div>
-        </div>
-        <div className="bg-surface-container-low border border-outline-variant/60 rounded-xl p-3">
-          <div className="ui-caption text-on-surface-variant">선택된 컬렉션 문서</div>
-          <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">
-            {isLoadingDocs ? "..." : `${selectedCollectionTotal.toLocaleString()}건`}
-          </div>
-        </div>
-        <div className="bg-surface-container-low border border-outline-variant/60 rounded-xl p-3">
-          <div className="ui-caption text-on-surface-variant">감사 로그 연동</div>
-          <div className="text-xl font-bold text-indigo-600 dark:text-indigo-400 mt-0.5 flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span>withAudit 활성</span>
-          </div>
-        </div>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-on-surface-variant tabular-nums">
+        <span>
+          컬렉션 <strong className="text-on-surface font-semibold">{isLoadingCollections ? "-" : `${collectionsCount}개`}</strong>
+        </span>
+        <span>
+          전체 문서 <strong className="text-on-surface font-semibold">{isLoadingCollections ? "-" : `${totalAllDocuments.toLocaleString()}건`}</strong>
+        </span>
+        <span>
+          현재 컬렉션 <strong className="text-primary font-semibold">{isLoadingDocs ? "-" : `${selectedCollectionTotal.toLocaleString()}건`}</strong>
+        </span>
       </div>
     </div>
   );

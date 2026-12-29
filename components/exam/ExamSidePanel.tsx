@@ -27,7 +27,7 @@ export function ExamSidePanel({
   onJumpToQuestion,
 }: ExamSidePanelProps) {
   return (
-    <aside className="hidden xl:flex xl:w-72 bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-xs p-4 sm:p-5 flex-col gap-4 shrink-0 sticky top-6">
+    <aside className="hidden xl:flex xl:w-72 bg-surface-container-lowest border border-outline-variant rounded-lg shadow-xs p-4 sm:p-5 flex-col gap-4 shrink-0 sticky top-6">
       {/* 상단 성적 위젯 */}
       <div className="bg-surface-container-low border border-outline-variant rounded-xl p-4 flex flex-col gap-2">
         <div className="flex items-center justify-between">
@@ -36,7 +36,7 @@ export function ExamSidePanel({
             <span>실시간 정답률</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="text-xl font-extrabold text-primary font-mono">{accuracy}%</span>
+            <span className="text-xl font-bold text-primary font-mono">{accuracy}%</span>
             <button
               type="button"
               onClick={onClose}
@@ -51,7 +51,7 @@ export function ExamSidePanel({
         {/* 프로그레스 바 */}
         <div className="w-full h-2 bg-surface-container-highest rounded-full overflow-hidden">
           <div
-            className="h-full bg-primary transition-all duration-300 rounded-full"
+            className="h-full bg-primary transition-[color,background-color,border-color,opacity,transform] duration-300 rounded-full"
             style={{ width: `${accuracy}%` }}
           />
         </div>
@@ -80,15 +80,15 @@ export function ExamSidePanel({
                 "bg-surface-container-low hover:bg-surface-container text-on-surface border border-outline-variant";
               if (isSubmitted) {
                 btnClass = isCorrect
-                  ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 font-extrabold"
-                  : "bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30 font-extrabold ring-1 ring-red-500/30";
+                  ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 font-bold"
+                  : "bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30 font-bold ring-1 ring-red-500/30";
               }
               return (
                 <li key={q._id} className="shrink-0 relative">
                   <button
                     type="button"
                     onClick={() => onJumpToQuestion(q._id)}
-                    className={`w-full aspect-square flex items-center justify-center rounded-xl text-xs font-bold transition-all shadow-2xs ${btnClass} cursor-pointer relative`}
+                    className={`w-full aspect-square flex items-center justify-center rounded-xl text-xs font-bold transition-[color,background-color,border-color,opacity,transform] shadow-2xs ${btnClass} cursor-pointer relative`}
                   >
                     {idx + 1}
                   </button>

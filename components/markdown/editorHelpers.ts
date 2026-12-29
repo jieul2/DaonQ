@@ -62,3 +62,37 @@ export function computeTabIndent(
     selEnd: Math.max(lineStart, end + totalDelta),
   };
 }
+
+export function computeWrapSelection(
+  content: string,
+  start: number,
+  end: number,
+  prefix: string,
+  suffix = "",
+  fallbackText = "",
+  blockPrefix = false
+): { nextContent: string; selStart: number; selEnd: number } {
+  const target = content.slice(start, end) || fallbackText;
+  const leading = blockPrefix && start > 0 && content[start - 1] !== "\n" ? "\n" : "";
+  const inserted = `${leading}${prefix}${target}${suffix}`;
+  const selStart = start + leading.length + prefix.length;
+  return {
+    nextContent: content.slice(0, start) + inserted + content.slice(end),
+    selStart,
+    selEnd: selStart + target.length,
+  };
+}
+
+export function computeSnippetInsert(
+  content: string,
+  start: number,
+  end: number,
+  snippet: string
+): { nextContent: string; cursor: number } {
+  const leading = snippet.includes("\n") && start > 0 && content[start - 1] !== "\n" ? "\n\n" : "";
+  const inserted = `${leading}${snippet}`;
+  return {
+    nextContent: content.slice(0, start) + inserted + content.slice(end),
+    cursor: start + inserted.length,
+  };
+}

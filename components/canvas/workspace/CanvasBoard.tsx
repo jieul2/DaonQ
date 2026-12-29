@@ -109,12 +109,12 @@ export function CanvasBoard({
       {/* 안내 워터마크 */}
       {items.length === 0 && (
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center gap-2">
-          <div className="w-12 h-12 rounded-2xl bg-surface-container flex items-center justify-center text-primary/70">
+          <div className="w-12 h-12 rounded-lg bg-surface-container flex items-center justify-center text-primary/70">
             <StickyNote size={24} />
           </div>
           <h3 className="ui-section-title text-on-surface">캔버스가 비어 있습니다</h3>
           <p className="ui-caption text-on-surface-variant max-w-sm">
-            상단의 [포스트잇 메모지 붙이기] 버튼을 눌러 아이디어를 등록하고, 마우스나 터치로 자유롭게 드래그하여 배치하세요.
+            상단의 포스트잇 버튼으로 메모를 추가하고 드래그해 배치하세요.
           </p>
         </div>
       )}

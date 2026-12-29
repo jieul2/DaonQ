@@ -18,8 +18,8 @@ export default function GlobalError({
 
   return (
     <div className="min-h-screen bg-background text-on-surface flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 sm:p-8 shadow-xl text-center space-y-5">
-        <div className="w-14 h-14 mx-auto rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center ring-4 ring-rose-500/20">
+      <div className="max-w-md w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-6 sm:p-8 shadow-md text-center space-y-5">
+        <div className="w-14 h-14 mx-auto rounded-lg bg-rose-500/10 text-rose-500 flex items-center justify-center ring-4 ring-rose-500/20">
           <AlertTriangle size={28} />
         </div>
 
@@ -43,7 +43,7 @@ export default function GlobalError({
           <button
             type="button"
             onClick={() => reset()}
-            className="flex-1 py-2.5 px-4 rounded-xl bg-primary text-on-primary font-bold text-xs sm:text-sm hover:opacity-95 active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+            className="flex-1 py-2.5 px-4 rounded-xl bg-primary text-on-primary font-bold text-xs sm:text-sm hover:opacity-95 active:scale-[0.98] transition-[color,background-color,border-color,opacity,transform] flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
           >
             <RefreshCw size={14} />
             <span>다시 시도하기</span>

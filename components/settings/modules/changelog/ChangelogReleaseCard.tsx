@@ -49,19 +49,19 @@ export function ChangelogReleaseCard({
   const totalItems = release.sections.reduce((acc, s) => acc + s.items.length, 0);
 
   return (
-    <div className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+    <div>
       <button
         type="button"
         onClick={onToggle}
-        className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low transition-colors cursor-pointer"
+        className="w-full py-3.5 px-1 flex items-center justify-between gap-3 text-left hover:bg-surface-container-low/60 transition-colors cursor-pointer"
       >
         <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
           {isExpanded ? (
-            <ChevronDown size={16} className="text-on-surface-variant shrink-0" />
+            <ChevronDown size={15} className="text-on-surface-variant shrink-0" />
           ) : (
-            <ChevronRight size={16} className="text-on-surface-variant shrink-0" />
+            <ChevronRight size={15} className="text-on-surface-variant shrink-0" />
           )}
-          <span className="ui-badge font-mono px-2 py-0.5 rounded bg-surface-container text-on-surface border border-outline-variant shrink-0">
+          <span className="ui-badge tabular-nums px-1.5 py-0.5 rounded bg-surface-container-low text-on-surface border border-outline-variant shrink-0">
             {release.version}
           </span>
           {release.title && (
@@ -69,29 +69,29 @@ export function ChangelogReleaseCard({
           )}
         </div>
 
-        <span className="ui-caption text-on-surface-variant font-mono tabular-nums shrink-0">
+        <span className="ui-caption text-on-surface-variant tabular-nums shrink-0">
           {totalItems}건
         </span>
       </button>
 
       {isExpanded && (
-        <div className="px-4 pb-4 pt-2 border-t border-outline-variant/60 space-y-3.5">
+        <div className="pl-6 pr-2 pb-4 pt-1 space-y-3">
           {release.sections.map((section) => (
             <div key={section.category} className="space-y-1.5">
               <div className="flex items-center gap-2">
                 <span
-                  className={`ui-badge px-2 py-0.5 rounded border font-semibold ${
+                  className={`ui-badge px-1.5 py-0.5 rounded border font-medium ${
                     CATEGORY_BADGE_CLASS[section.category]
                   }`}
                 >
                   {section.category}
                 </span>
-                <span className="text-[11px] text-on-surface-variant font-mono tabular-nums">
+                <span className="text-[11px] text-on-surface-variant tabular-nums">
                   {section.items.length}
                 </span>
               </div>
 
-              <ul className="space-y-1.5 pl-1">
+              <ul className="space-y-1 pl-1">
                 {section.items.map((item, idx) => (
                   <li
                     key={idx}

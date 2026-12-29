@@ -81,7 +81,9 @@ export function useTasksData(userEmail?: string | null) {
                     ? String(t.updatedAt)
                     : null
                   : null,
-                createdAt: t.createdAt ? String(t.createdAt).slice(0, 10) : "2026-11-04",
+                createdAt: t.createdAt
+                  ? String(t.createdAt).slice(0, 10)
+                  : new Date().toISOString().slice(0, 10),
               })
             );
             setTasks(mapped);

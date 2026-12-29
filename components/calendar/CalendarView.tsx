@@ -5,7 +5,6 @@ import { useTheme } from "next-themes";
 import { ContextMenu } from "@/components/common/ContextMenu";
 import { useContextMenu } from "@/lib/hooks/useContextMenu";
 import { useMounted } from "@/lib/hooks/useMounted";
-import { THEME_LIST } from "@/lib/themes/themeList";
 import {
   CalendarEvent,
   CalendarViewMode,
@@ -19,10 +18,7 @@ import { CalendarHeader } from "./CalendarHeader";
 import { CalendarAgendaViews } from "./CalendarAgendaViews";
 import { GoogleCalendarModal } from "./modals/GoogleCalendarModal";
 import type { CalendarContextTarget } from "./workspace/types";
-import {
-  buildEventsByDateMap,
-  buildMonthWeeks,
-} from "./workspace/calendarLayout";
+import { buildEventsByDateMap, buildMonthWeeks } from "./workspace/calendarLayout";
 import { useCalendarData } from "./workspace/useCalendarData";
 import { useCalendarInteractions } from "./workspace/useCalendarInteractions";
 import { buildCalendarContextMenu } from "./workspace/calendarContextMenu";
@@ -31,13 +27,10 @@ import { CalendarMonthGrid } from "./workspace/CalendarMonthGrid";
 
 export function CalendarView() {
   const mounted = useMounted();
-  const { theme } = useTheme();
-  const isDark = useMemo(() => {
-    const current = THEME_LIST.find((t) => t.id === theme);
-    return current ? current.type === "dark" : false;
-  }, [theme]);
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
 
-  const [currentDate, setCurrentDate] = useState(() => new Date(2026, 10, 4));
+  const [currentDate, setCurrentDate] = useState<Date>(() => new Date());
   useEffect(() => {
     const timer = setTimeout(() => {
       setCurrentDate(new Date());
@@ -49,27 +42,18 @@ export function CalendarView() {
   const { menuState, openContextMenu, closeContextMenu } =
     useContextMenu<CalendarContextTarget>();
 
-  // 모달 및 팝오버 상태
-  const [selectedDayForModal, setSelectedDayForModal] = useState<Date | null>(
-    null
-  );
-  const [selectedDayAnchorRect, setSelectedDayAnchorRect] =
-    useState<DOMRect | null>(null);
+  const [selectedDayForModal, setSelectedDayForModal] = useState<Date | null>(null);
+  const [selectedDayAnchorRect, setSelectedDayAnchorRect] = useState<DOMRect | null>(null);
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
 
   const [isEventFormOpen, setIsEventFormOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
-  const [formInitialDate, setFormInitialDate] = useState<Date | undefined>(
-    undefined
-  );
+  const [formInitialDate, setFormInitialDate] = useState<Date | undefined>(undefined);
 
-  // Google Calendar 모달 및 카테고리 필터 상태
   const [isGoogleModalOpen, setIsGoogleModalOpen] = useState(false);
   const [isCategoryFilterOpen, setIsCategoryFilterOpen] = useState(false);
-  const [selectedCategoryFilter, setSelectedCategoryFilter] =
-    useState<string>("all");
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>("all");
 
-  // 서버 일정 데이터 및 Google Calendar 연동 훅
   const {
     events,
     setEvents,
@@ -84,7 +68,6 @@ export function CalendarView() {
     handleDeleteEvent,
   } = useCalendarData();
 
-  // DND 이동 및 양방향 리사이즈 인터랙션 훅
   const {
     draggingEvent,
     dragOverDate,
@@ -103,43 +86,68 @@ export function CalendarView() {
     onSaveEvent: handleSaveEvent,
   });
 
-  // 월 네비게이션
-  const goPrevMonth = () => {
-    setCurrentDate(
-      (prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1)
-    );
+  // 보기 모드에 맞춘 이전 / 다음 이동
+  const goPrev = () => {
+    setCurrentDate((prev) => {
+      if (viewMode === "week") {
+        const d = new Date(prev);
+        d.setDate(d.getDate() - 7);
+        return d;
+      }
+      if (viewMode === "day") {
+        const d = new Date(prev);
+        d.setDate(d.getDate() - 1);
+        return d;
+      }
+      return new Date(prev.getFullYear(), prev.getMonth() - 1, 1);
+    });
   };
-  const goNextMonth = () => {
-    setCurrentDate(
-      (prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1)
-    );
+
+  const goNext = () => {
+    setCurrentDate((prev) => {
+      if (viewMode === "week") {
+        const d = new Date(prev);
+        d.setDate(d.getDate() + 7);
+        return d;
+      }
+      if (viewMode === "day") {
+        const d = new Date(prev);
+        d.setDate(d.getDate() + 1);
+        return d;
+      }
+      return new Date(prev.getFullYear(), prev.getMonth() + 1, 1);
+    });
   };
-  const goToday = () => {
-    setCurrentDate(new Date());
+
+  const goToday = () => setCurrentDate(new Date());
+  const goToYearMonth = (targetYear: number, targetMonthIndex: number) => {
+    setCurrentDate(new Date(targetYear, targetMonthIndex, 1));
   };
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
-  const todayKey = mounted ? formatDateKey(new Date()) : "2026-11-04";
+  const todayKey = mounted ? formatDateKey(new Date()) : "";
+  const activeKey = formatDateKey(currentDate);
 
   const weeks = useMemo(() => buildMonthWeeks(year, month), [year, month]);
 
+  // 주간 보기에 실제 currentDate가 포함된 주를 전달
+  const activeWeekDays = useMemo(() => {
+    const found = weeks.find((w) => w.some((d) => d.dateKey === activeKey));
+    return found || weeks[0] || [];
+  }, [weeks, activeKey]);
+
   const filteredEvents = useMemo(() => {
     if (selectedCategoryFilter === "all") return events;
-    return events.filter(
-      (e) => (e.category || "work") === selectedCategoryFilter
-    );
+    return events.filter((e) => (e.category || "work") === selectedCategoryFilter);
   }, [events, selectedCategoryFilter]);
 
-  // 실시간 리사이즈 프리뷰 날짜가 주입된 동적 이벤트 목록
   const effectiveEvents = useMemo(() => {
     if (!resizingEvent || (!resizePreviewStartDate && !resizePreviewEndDate)) {
       return filteredEvents;
     }
-    const currentStart =
-      resizePreviewStartDate || getLocalDateKey(resizingEvent.startDate);
-    const currentEnd =
-      resizePreviewEndDate || getLocalDateKey(resizingEvent.endDate);
+    const currentStart = resizePreviewStartDate || getLocalDateKey(resizingEvent.startDate);
+    const currentEnd = resizePreviewEndDate || getLocalDateKey(resizingEvent.endDate);
 
     return filteredEvents.map((e) =>
       e._id === resizingEvent._id
@@ -150,19 +158,10 @@ export function CalendarView() {
           }
         : e
     );
-  }, [
-    filteredEvents,
-    resizingEvent,
-    resizePreviewStartDate,
-    resizePreviewEndDate,
-  ]);
+  }, [filteredEvents, resizingEvent, resizePreviewStartDate, resizePreviewEndDate]);
 
-  const eventsByDate = useMemo(
-    () => buildEventsByDateMap(effectiveEvents),
-    [effectiveEvents]
-  );
+  const eventsByDate = useMemo(() => buildEventsByDateMap(effectiveEvents), [effectiveEvents]);
 
-  // 모달 핸들러
   const handleSelectDayCell = (day: DayCellData, elem: HTMLElement) => {
     setSelectedDateKey(day.dateKey);
     setSelectedDayForModal(day.date);
@@ -204,7 +203,7 @@ export function CalendarView() {
   });
 
   return (
-    <div className="w-full space-y-4 text-on-surface">
+    <div className="w-full space-y-3 pb-10 text-on-surface">
       <CalendarHeader
         year={year}
         month={month}
@@ -222,9 +221,10 @@ export function CalendarView() {
         setIsCategoryFilterOpen={setIsCategoryFilterOpen}
         selectedCategoryFilter={selectedCategoryFilter}
         setSelectedCategoryFilter={setSelectedCategoryFilter}
-        onPrevMonth={goPrevMonth}
-        onNextMonth={goNextMonth}
+        onPrevMonth={goPrev}
+        onNextMonth={goNext}
         onToday={goToday}
+        onJumpToYearMonth={goToYearMonth}
       />
 
       <CalendarResizeTooltip
@@ -234,7 +234,7 @@ export function CalendarView() {
         resizePreviewEndDate={resizePreviewEndDate}
       />
 
-      {viewMode === "month" && (
+      {viewMode === "month" ? (
         <CalendarMonthGrid
           weeks={weeks}
           effectiveEvents={effectiveEvents}
@@ -258,12 +258,11 @@ export function CalendarView() {
           onResizeStart={handleResizeStart}
           onOpenContextMenu={openContextMenu}
         />
-      )}
-
-      {viewMode !== "month" && (
+      ) : (
         <CalendarAgendaViews
           viewMode={viewMode}
-          weekDays={weeks[0] || []}
+          currentDate={currentDate}
+          weekDays={activeWeekDays}
           eventsByDate={eventsByDate}
           filteredEvents={filteredEvents}
           todayKey={todayKey}

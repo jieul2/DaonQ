@@ -123,7 +123,7 @@ export function ErdCanvas({
         onMouseUp={handleCanvasMouseUp}
         onMouseLeave={handleCanvasMouseUp}
         onContextMenu={handleCanvasContextMenu}
-        className="relative w-full h-[520px] sm:h-[640px] md:h-[720px] rounded-2xl border border-outline-variant bg-surface-container-lowest overflow-hidden cursor-grab active:cursor-grabbing shadow-inner select-none"
+        className="relative w-full h-[520px] sm:h-[640px] md:h-[720px] rounded-lg border border-outline-variant bg-surface-container-lowest overflow-hidden cursor-grab active:cursor-grabbing shadow-inner select-none"
         style={{
           backgroundImage: `radial-gradient(var(--outline-variant) 1.2px, transparent 1.2px)`,
           backgroundSize: `${28 * zoom}px ${28 * zoom}px`,

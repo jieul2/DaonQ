@@ -24,4 +24,8 @@ const ReportSchema = new Schema<IReport>({
   createdAt: { type: Date, default: Date.now },
 });
 
+ReportSchema.index({ status: 1, createdAt: -1 });
+ReportSchema.index({ userEmail: 1, createdAt: -1 });
+ReportSchema.index({ questionId: 1 });
+
 export default mongoose.models.Report || mongoose.model<IReport>('Report', ReportSchema);

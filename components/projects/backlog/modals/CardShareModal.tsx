@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { Mail, Share2, X } from "lucide-react";
+import React, { useEffect } from "react";
+import { Mail, X } from "lucide-react";
 import type { BacklogItem } from "@/lib/roadmapTypes";
 
 interface CardShareModalProps {
@@ -23,25 +23,38 @@ export function CardShareModal({
   onAddEmail,
   onRemoveEmail,
 }: CardShareModalProps) {
+  useEffect(() => {
+    if (!targetCard) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [targetCard, onClose]);
+
   if (!targetCard) return null;
 
   const sharedEmails = targetCard.sharedWithEmails || [];
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 w-full max-w-md space-y-4 text-on-surface">
+    <div
+      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-md space-y-4 text-on-surface"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-start justify-between gap-2 pb-3 border-b border-outline-variant">
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <Share2 size={15} className="text-primary shrink-0" />
-              <h3 className="ui-card-title text-on-surface truncate">백로그 카드 즉시 공유</h3>
-            </div>
-            <p className="ui-caption truncate mt-0.5">카드: {targetCard.title}</p>
+            <h3 className="text-base font-semibold text-on-surface">항목 공유</h3>
+            <p className="text-xs text-on-surface-variant truncate mt-0.5">{targetCard.title}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded text-on-surface-variant hover:text-on-surface cursor-pointer"
+            aria-label="닫기"
+            className="p-1 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low cursor-pointer"
           >
             <X size={16} />
           </button>
@@ -52,61 +65,62 @@ export function CardShareModal({
             e.preventDefault();
             onAddEmail(targetCard, emailInput);
           }}
-          className="space-y-2.5"
+          className="space-y-2"
         >
-          <p className="ui-caption">
-            수락/거절 절차 없이 이메일을 추가하면 상대방의 백로그 보드에 이 카드가 즉시 표시됩니다.
+          <p className="text-xs text-on-surface-variant">
+            이메일을 추가하면 상대방 백로그에 이 항목이 표시됩니다.
           </p>
           <div className="flex gap-2">
             <div className="relative flex-1">
               <Mail
-                size={14}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none"
+                size={13}
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none"
               />
               <input
                 type="email"
                 required
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
-                placeholder="user@example.com"
-                className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant text-xs text-on-surface focus:outline-none focus:border-primary"
+                placeholder="name@example.com"
+                className="w-full pl-8 pr-3 py-2 rounded-md bg-surface-container-low border border-outline-variant text-xs text-on-surface focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
               />
             </div>
             <button
               type="submit"
               disabled={isBusy || !emailInput.trim()}
-              className="px-3.5 py-2 rounded-lg bg-primary text-on-primary text-xs font-bold hover:opacity-90 disabled:opacity-50 cursor-pointer shrink-0"
+              className="ui-button px-3.5 py-2 rounded-md bg-primary text-on-primary hover:opacity-90 disabled:opacity-50 cursor-pointer shrink-0"
             >
               {isBusy ? "처리 중" : "추가"}
             </button>
           </div>
         </form>
 
-        <div className="space-y-2 pt-2 border-t border-outline-variant">
-          <span className="text-xs font-bold text-on-surface">
-            공유된 이메일 ({sharedEmails.length})
-          </span>
+        <div className="space-y-2 pt-3 border-t border-outline-variant">
+          <div className="flex items-center justify-between text-xs text-on-surface-variant">
+            <span>공유된 사용자</span>
+            <span className="tabular-nums">{sharedEmails.length}명</span>
+          </div>
           {sharedEmails.length === 0 ? (
-            <p className="ui-caption py-1">아직 이 카드를 공유한 이메일이 없습니다.</p>
+            <p className="text-xs text-on-surface-variant py-2">공유된 이메일이 없습니다.</p>
           ) : (
-            <div className="space-y-1.5 max-h-40 overflow-y-auto">
+            <ul className="divide-y divide-outline-variant border border-outline-variant rounded-md max-h-40 overflow-y-auto">
               {sharedEmails.map((em) => (
-                <div
+                <li
                   key={em}
-                  className="px-3 py-1.5 rounded-lg bg-surface-container-low border border-outline-variant flex items-center justify-between gap-2 text-xs"
+                  className="px-3 py-2 flex items-center justify-between gap-2 text-xs"
                 >
-                  <span className="font-mono text-on-surface truncate">{em}</span>
+                  <span className="text-on-surface truncate">{em}</span>
                   <button
                     type="button"
                     disabled={isBusy}
                     onClick={() => onRemoveEmail(targetCard, em)}
-                    className="text-[11px] font-semibold text-red-600 dark:text-red-400 hover:underline cursor-pointer shrink-0"
+                    className="text-xs text-error hover:underline cursor-pointer shrink-0"
                   >
                     해제
                   </button>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </div>
       </div>

@@ -30,7 +30,7 @@ export function ExamImageLightbox({ imageUrl, onClose }: ExamImageLightboxProps)
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative max-w-5xl w-full rounded-2xl overflow-hidden border border-white/15 bg-black shadow-lg"
+        className="relative max-w-5xl w-full rounded-lg overflow-hidden border border-white/15 bg-black shadow-lg"
       >
         <button
           type="button"

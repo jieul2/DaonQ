@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Edit3, MessageSquareText, Star, Undo2 } from "lucide-react";
+import React, { useState } from "react";
+import { Check, ChevronDown, ChevronUp, Edit3, Star, Undo2 } from "lucide-react";
 import type { FeedbackItem } from "./types";
 
 interface FeedbackCardProps {
@@ -16,45 +17,30 @@ interface FeedbackCardProps {
   onEditQuestion: (questionId: string | undefined, fb: FeedbackItem) => void;
 }
 
-const TYPE_BADGES: Record<FeedbackItem["type"], { label: string; color: string }> = {
-  report: {
-    label: "문제 오류 신고",
-    color: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25",
-  },
-  bug: {
-    label: "버그 제보",
-    color: "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25",
-  },
-  feature: {
-    label: "기능 제안",
-    color: "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/25",
-  },
-  inquiry: {
-    label: "문의 사항",
-    color: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25",
-  },
-  feedback: {
-    label: "일반 피드백",
-    color: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25",
-  },
+const TYPE_LABELS: Record<FeedbackItem["type"], string> = {
+  report: "문항 신고",
+  bug: "버그",
+  feature: "기능 제안",
+  inquiry: "문의",
+  feedback: "피드백",
 };
 
 const STATUS_BADGES: Record<FeedbackItem["status"], { label: string; color: string }> = {
   pending: {
-    label: "접수 대기",
-    color: "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/25",
+    label: "대기",
+    color: "text-amber-600 dark:text-amber-400 bg-amber-500/10",
   },
   in_progress: {
     label: "처리 중",
-    color: "text-blue-600 dark:text-blue-400 bg-blue-500/10 border-blue-500/25",
+    color: "text-primary bg-primary/10",
   },
   resolved: {
-    label: "해결 완료",
-    color: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/25",
+    label: "해결",
+    color: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10",
   },
   dismissed: {
-    label: "제외됨",
-    color: "text-on-surface-variant bg-surface-container border-outline-variant",
+    label: "제외",
+    color: "text-on-surface-variant bg-surface-container",
   },
 };
 
@@ -79,205 +65,146 @@ export function FeedbackCard({
   onUpdateStatus,
   onEditQuestion,
 }: FeedbackCardProps) {
-  const typeBadge = TYPE_BADGES[fb.type] || {
-    label: "피드백",
-    color: "bg-primary/10 text-primary border-primary/25",
-  };
+  const [expanded, setExpanded] = useState(false);
   const statusBadge = STATUS_BADGES[fb.status];
   const isCompleted = fb.status === "resolved" || fb.status === "dismissed";
 
   return (
-    <div
-      className={`bg-surface-container-lowest border rounded-xl p-4 space-y-3.5 transition-colors ${
-        isCompleted
-          ? "border-emerald-500/30 dark:border-emerald-500/20"
-          : "border-outline-variant hover:border-primary/40"
-      }`}
-    >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-outline-variant pb-3">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className={`ui-badge px-2.5 py-0.5 rounded-md font-semibold border ${typeBadge.color}`}>
-            {typeBadge.label}
+    <div className="transition-colors">
+      {/* 컴팩트 목록 행 */}
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => setExpanded((v) => !v)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setExpanded((v) => !v);
+          }
+        }}
+        className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-surface-container-low/60 cursor-pointer transition-colors"
+      >
+        <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap sm:flex-nowrap">
+          <span className="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant text-[11px] shrink-0">
+            {TYPE_LABELS[fb.type] || "피드백"}
           </span>
-          <span className={`ui-badge px-2.5 py-0.5 rounded-md font-semibold border ${statusBadge.color}`}>
+          <span className={`px-1.5 py-0.5 rounded text-[11px] font-medium shrink-0 ${statusBadge.color}`}>
             {statusBadge.label}
           </span>
+          <span className="text-sm font-medium text-on-surface truncate">{fb.title}</span>
           {typeof fb.rating === "number" && fb.rating > 0 && (
-            <div className="flex items-center gap-0.5 text-amber-400 ml-1">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Star
-                  key={i}
-                  size={12}
-                  className={
-                    i < (fb.rating || 0)
-                      ? "fill-amber-400"
-                      : "text-on-surface-variant/30"
-                  }
-                />
-              ))}
-            </div>
+            <span className="inline-flex items-center gap-0.5 text-amber-500 text-[11px] tabular-nums shrink-0">
+              <Star size={11} className="fill-amber-400" />
+              {fb.rating}
+            </span>
           )}
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap text-on-surface-variant ui-caption">
-          <span className="font-semibold text-on-surface">{fb.userName || "익명"}</span>
-          <span>·</span>
-          <span className="font-mono text-[11px]">{fb.userEmail}</span>
-          <span>·</span>
-          <span>
-            {new Date(fb.createdAt).toLocaleString("ko-KR", {
-              month: "numeric",
-              day: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
+        <div className="flex items-center gap-3 text-xs text-on-surface-variant shrink-0">
+          <span className="truncate max-w-[100px]">{fb.userName || "익명"}</span>
+          <span className="tabular-nums">
+            {new Date(fb.createdAt).toLocaleDateString("ko-KR", {
+              month: "2-digit",
+              day: "2-digit",
             })}
           </span>
-
-          {!isCompleted ? (
-            <button
-              type="button"
-              onClick={() => onUpdateStatus(fb._id, "resolved", replyValue)}
-              disabled={isUpdating}
-              className="flex items-center gap-1 ml-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[11px] font-semibold cursor-pointer transition-colors"
-              title="해결 완료로 처리하고 완료 보관함으로 이동"
-            >
-              <Check size={12} />
-              <span>해결 완료로 보관</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onUpdateStatus(fb._id, "in_progress", replyValue)}
-              disabled={isUpdating}
-              className="flex items-center gap-1 ml-1 px-2.5 py-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-primary border border-outline-variant text-[11px] font-semibold cursor-pointer transition-colors"
-              title="다시 접수함으로 이동"
-            >
-              <Undo2 size={12} />
-              <span>접수함으로 복원</span>
-            </button>
-          )}
+          {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h3 className="ui-card-title text-on-surface font-semibold text-sm sm:text-base">
-          {fb.title}
-        </h3>
-        {(fb.questionId || fb.type === "report") && (
-          <button
-            type="button"
-            onClick={() => onEditQuestion(fb.questionId, fb)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-on-primary hover:opacity-90 text-xs font-semibold transition-opacity cursor-pointer shrink-0"
-            title="신고된 문항 내용 및 정답 바로 수정하기"
-          >
-            <Edit3 size={13} />
-            <span>수정하기</span>
-          </button>
-        )}
-      </div>
-
-      <p className="ui-body text-on-surface whitespace-pre-wrap bg-surface-container-low p-3.5 rounded-lg border border-outline-variant/60 leading-relaxed">
-        {formatFeedbackBody(fb)}
-      </p>
-
-      <div className="pt-2 border-t border-outline-variant/60 space-y-2.5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <label className="ui-caption font-semibold text-on-surface flex items-center gap-1.5">
-            <MessageSquareText size={13} className="text-primary" />
-            <span>관리자 답변 및 상태 업데이트</span>
-            {fb.repliedAt && (
-              <span className="ui-caption font-normal text-on-surface-variant text-[11px]">
-                (답변일:{" "}
-                {new Date(fb.repliedAt).toLocaleString("ko-KR", {
-                  month: "numeric",
-                  day: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-                )
-              </span>
-            )}
-          </label>
-
-          <div className="flex items-center gap-1">
-            {(["pending", "in_progress", "resolved", "dismissed"] as const).map((st) => {
-              const labels = {
-                pending: "대기",
-                in_progress: "처리중",
-                resolved: "해결완료",
-                dismissed: "제외",
-              };
-              const isActive = fb.status === st;
-              return (
+      {/* 펼친 상세 내용 + 답변 */}
+      {expanded && (
+        <div className="px-4 pb-4 pt-2 bg-surface-container-low/30 border-t border-outline-variant/50 space-y-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap text-xs text-on-surface-variant">
+            <span>
+              {fb.userName || "익명"} ({fb.userEmail}) ·{" "}
+              {new Date(fb.createdAt).toLocaleString("ko-KR")}
+            </span>
+            <div className="flex items-center gap-1.5">
+              {(fb.questionId || fb.type === "report") && (
                 <button
-                  key={st}
                   type="button"
-                  onClick={() => onUpdateStatus(fb._id, st, replyValue)}
-                  disabled={isUpdating}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
-                    isActive
-                      ? st === "resolved"
-                        ? "bg-emerald-600 text-white"
-                        : "bg-primary text-on-primary"
-                      : "bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high border border-outline-variant/60"
-                  }`}
+                  onClick={() => onEditQuestion(fb.questionId, fb)}
+                  className="ui-button inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary/10 text-primary hover:bg-primary/20 cursor-pointer"
                 >
-                  {labels[st]}
+                  <Edit3 size={12} />
+                  <span>문항 수정</span>
                 </button>
-              );
-            })}
+              )}
+              {!isCompleted ? (
+                <button
+                  type="button"
+                  onClick={() => onUpdateStatus(fb._id, "resolved", replyValue)}
+                  disabled={isUpdating}
+                  className="ui-button inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-outline-variant bg-surface-container-lowest hover:bg-surface-container text-on-surface cursor-pointer"
+                >
+                  <Check size={12} />
+                  <span>해결 완료</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onUpdateStatus(fb._id, "in_progress", replyValue)}
+                  disabled={isUpdating}
+                  className="ui-button inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-outline-variant bg-surface-container-lowest hover:bg-surface-container text-on-surface cursor-pointer"
+                >
+                  <Undo2 size={12} />
+                  <span>복원</span>
+                </button>
+              )}
+            </div>
           </div>
-        </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <input
-            type="text"
-            value={replyValue}
-            onChange={(e) => onReplyChange(e.target.value)}
-            placeholder="사용자에게 남길 답변 또는 내부 조치 메모를 입력하세요..."
-            className="flex-1 bg-surface-container-low px-3.5 py-2 rounded-lg border border-outline-variant ui-caption text-on-surface focus:outline-hidden focus:border-primary"
-          />
+          <p className="text-sm text-on-surface whitespace-pre-wrap leading-relaxed bg-surface-container-lowest border border-outline-variant rounded-md p-3">
+            {formatFeedbackBody(fb)}
+          </p>
 
-          {!isCompleted ? (
-            <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <input
+              type="text"
+              value={replyValue}
+              onChange={(e) => onReplyChange(e.target.value)}
+              placeholder="답변 또는 조치 메모"
+              className="flex-1 bg-surface-container-lowest px-3 py-1.5 rounded-md border border-outline-variant text-xs text-on-surface focus:outline-none focus:border-primary"
+            />
+
+            <div className="flex items-center gap-1 shrink-0">
+              {(["pending", "in_progress", "resolved", "dismissed"] as const).map((st) => {
+                const labels = {
+                  pending: "대기",
+                  in_progress: "처리 중",
+                  resolved: "해결",
+                  dismissed: "제외",
+                };
+                const active = fb.status === st;
+                return (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => onUpdateStatus(fb._id, st, replyValue)}
+                    disabled={isUpdating}
+                    className={`px-2 py-1 rounded text-[11px] font-medium cursor-pointer border transition-colors ${
+                      active
+                        ? "bg-primary/10 text-primary border-primary/40"
+                        : "bg-surface-container-lowest text-on-surface-variant border-outline-variant hover:text-on-surface"
+                    }`}
+                  >
+                    {labels[st]}
+                  </button>
+                );
+              })}
               <button
                 type="button"
-                onClick={() => onUpdateStatus(fb._id, "resolved", replyValue)}
+                onClick={() => onUpdateStatus(fb._id, fb.status, replyValue)}
                 disabled={isUpdating}
-                className="flex items-center justify-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
-                title="답변을 저장하고 완료 보관함으로 이동"
+                className="px-2.5 py-1 rounded bg-primary text-on-primary text-[11px] font-medium hover:opacity-90 cursor-pointer ml-1"
               >
-                <Check size={13} />
-                <span>답변 & 완료 보관</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  onUpdateStatus(
-                    fb._id,
-                    fb.status === "pending" ? "in_progress" : fb.status,
-                    replyValue
-                  )
-                }
-                disabled={isUpdating}
-                className="px-3 py-2 bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-semibold rounded-lg border border-outline-variant transition-colors cursor-pointer"
-                title="접수함에 유지하며 답변만 저장"
-              >
-                임시 저장
+                저장
               </button>
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onUpdateStatus(fb._id, fb.status, replyValue)}
-              disabled={isUpdating}
-              className="px-4 py-2 bg-primary hover:opacity-90 text-on-primary text-xs font-semibold rounded-lg transition-opacity cursor-pointer shrink-0"
-            >
-              답변 수정 저장
-            </button>
-          )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

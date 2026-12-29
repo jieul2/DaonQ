@@ -34,7 +34,7 @@ export function NewProjectModal({
       onClick={onClose}
     >
       <div
-        className="bg-surface-container-lowest border border-outline-variant rounded-2xl max-w-md w-full shadow-2xl p-5 space-y-4 animate-in fade-in zoom-in-95"
+        className="bg-surface-container-lowest border border-outline-variant rounded-lg max-w-md w-full shadow-md p-5 space-y-4 animate-in fade-in zoom-in-95"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between pb-2 border-b border-outline-variant">
@@ -63,8 +63,8 @@ export function NewProjectModal({
               required
               value={title}
               onChange={(e) => onTitleChange(e.target.value)}
-              placeholder="예: 이커머스 백엔드, 스터디 일정 관리 플랫폼"
-              className="w-full px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface focus:outline-none focus:border-primary font-medium"
+              placeholder="예: 쇼핑몰 백엔드, 스터디 일정 관리"
+              className="w-full px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary font-medium"
             />
           </div>
 
@@ -77,7 +77,7 @@ export function NewProjectModal({
               onChange={(e) => onDescriptionChange(e.target.value)}
               rows={2}
               placeholder="데이터베이스 설계 목적 및 도메인 설명"
-              className="w-full px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface focus:outline-none focus:border-primary text-xs"
+              className="w-full px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary text-xs"
             />
           </div>
 
@@ -89,7 +89,7 @@ export function NewProjectModal({
               <button
                 type="button"
                 onClick={() => onTemplateChange("blank")}
-                className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                className={`p-3 rounded-xl border text-left transition-[color,background-color,border-color,opacity,transform] cursor-pointer ${
                   template === "blank"
                     ? "bg-primary/10 border-primary ring-1 ring-primary/40 text-on-surface"
                     : "bg-surface-container-low border-outline-variant text-on-surface-variant hover:bg-surface-container"
@@ -97,14 +97,14 @@ export function NewProjectModal({
               >
                 <div className="font-bold text-on-surface">⬜ 빈 캔버스 (추천)</div>
                 <div className="text-[11px] text-on-surface-variant mt-0.5">
-                  테이블 0개, 백지 상태에서 자유롭게 설계
+                  테이블 0개, 빈 캔버스에서 시작
                 </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => onTemplateChange("sample")}
-                className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                className={`p-3 rounded-xl border text-left transition-[color,background-color,border-color,opacity,transform] cursor-pointer ${
                   template === "sample"
                     ? "bg-primary/10 border-primary ring-1 ring-primary/40 text-on-surface"
                     : "bg-surface-container-low border-outline-variant text-on-surface-variant hover:bg-surface-container"

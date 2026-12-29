@@ -38,7 +38,7 @@ export function ErdCanvasToolbar({
         <button
           type="button"
           onClick={onAddTable}
-          className="ui-button px-3 py-1.5 rounded-xl bg-primary text-on-primary hover:bg-primary/90 text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer transition-all active:scale-95"
+          className="ui-button px-3 py-1.5 rounded-xl bg-primary text-on-primary hover:bg-primary/90 text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer transition-[color,background-color,border-color,opacity,transform] active:scale-95"
         >
           <Plus size={14} />
           <span>테이블 추가</span>
@@ -47,7 +47,7 @@ export function ErdCanvasToolbar({
         <button
           type="button"
           onClick={onAddRelation}
-          className="ui-button px-3 py-1.5 rounded-xl border border-outline-variant hover:bg-surface-container text-on-surface text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
+          className="ui-button px-3 py-1.5 rounded-xl border border-outline-variant hover:bg-surface-container text-on-surface text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-[color,background-color,border-color,opacity,transform] active:scale-95"
           title="테이블 간 외래키(FK) 관계 생성"
         >
           <Link2 size={14} className="text-primary" />
@@ -58,7 +58,7 @@ export function ErdCanvasToolbar({
           <button
             type="button"
             onClick={onAutoLayout}
-            className="ui-button px-3 py-1.5 rounded-xl border border-outline-variant hover:bg-surface-container text-on-surface text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
+            className="ui-button px-3 py-1.5 rounded-xl border border-outline-variant hover:bg-surface-container text-on-surface text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-[color,background-color,border-color,opacity,transform] active:scale-95"
             title="테이블 겹침을 방지하고 컬럼 크기에 맞춰 자동 정렬"
           >
             <LayoutGrid size={14} className="text-secondary" />
@@ -73,12 +73,12 @@ export function ErdCanvasToolbar({
           <button
             type="button"
             onClick={() => onLineStyleChange("orthogonal")}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg transition-[color,background-color,border-color,opacity,transform] cursor-pointer ${
               lineStyle === "orthogonal"
                 ? "bg-surface-container-lowest text-primary font-bold shadow-xs"
                 : "text-on-surface-variant hover:text-on-surface"
             }`}
-            title="직각으로 꺾이는 직각선 (Orthogonal / Manhattan)"
+            title="직각선"
           >
             <CornerDownRight size={13} />
             <span>직각선</span>
@@ -86,12 +86,12 @@ export function ErdCanvasToolbar({
           <button
             type="button"
             onClick={() => onLineStyleChange("bezier")}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg transition-[color,background-color,border-color,opacity,transform] cursor-pointer ${
               lineStyle === "bezier"
                 ? "bg-surface-container-lowest text-primary font-bold shadow-xs"
                 : "text-on-surface-variant hover:text-on-surface"
             }`}
-            title="부드럽게 이어지는 베지어 곡선 (Smooth Bezier)"
+            title="곡선"
           >
             <Spline size={13} />
             <span>곡선</span>

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { X } from "lucide-react";
 
 interface ProjectPeriodModalProps {
@@ -20,56 +20,91 @@ export function ProjectPeriodModal({
   onSubmit,
   onClose,
 }: ProjectPeriodModalProps) {
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (startDate > endDate) {
+      setError("종료일은 시작일 이후여야 합니다.");
+      return;
+    }
+    setError("");
+    onSubmit(e);
+  };
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 animate-fade-in">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 w-full max-w-sm shadow-md space-y-4 text-on-surface">
-        <div className="flex justify-between items-center border-b border-outline-variant pb-3">
-          <h3 className="font-bold text-base text-on-surface">프로젝트 전체 기간 수정</h3>
+    <div
+      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-sm rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-md space-y-4 text-on-surface"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-outline-variant pb-3">
+          <h3 className="text-base font-semibold">프로젝트 기간 수정</h3>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded text-on-surface-variant hover:text-on-surface cursor-pointer"
+            aria-label="닫기"
+            className="p-1 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low cursor-pointer"
           >
             <X size={16} />
           </button>
         </div>
 
-        <form onSubmit={onSubmit} className="space-y-3.5 text-sm">
+        <form onSubmit={handleSubmit} className="space-y-3.5 text-sm">
           <div>
-            <label className="block font-bold text-on-surface mb-1 text-sm">시작일</label>
+            <label htmlFor="period-start" className="block text-xs font-medium text-on-surface-variant mb-1">
+              시작일
+            </label>
             <input
+              id="period-start"
               type="date"
               value={startDate}
               onChange={(e) => onStartDateChange(e.target.value)}
-              className="w-full p-2.5 bg-surface-container-low border border-outline-variant rounded-xl text-sm"
+              className="w-full px-3 py-2 rounded-md border border-outline-variant bg-surface-container-low text-sm tabular-nums focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
               required
             />
           </div>
 
           <div>
-            <label className="block font-bold text-on-surface mb-1 text-sm">종료일</label>
+            <label htmlFor="period-end" className="block text-xs font-medium text-on-surface-variant mb-1">
+              종료일
+            </label>
             <input
+              id="period-end"
               type="date"
               value={endDate}
               onChange={(e) => onEndDateChange(e.target.value)}
-              className="w-full p-2.5 bg-surface-container-low border border-outline-variant rounded-xl text-sm"
+              className="w-full px-3 py-2 rounded-md border border-outline-variant bg-surface-container-low text-sm tabular-nums focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
               required
             />
           </div>
 
-          <div className="flex gap-2 pt-2">
+          {error && <p className="text-xs text-error">{error}</p>}
+
+          <div className="flex justify-end gap-2 pt-2 border-t border-outline-variant">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2.5 bg-surface-container-low hover:bg-surface-container rounded-xl font-bold text-sm cursor-pointer"
+              className="ui-button px-3.5 py-2 rounded-md border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface cursor-pointer"
             >
               취소
             </button>
             <button
               type="submit"
-              className="flex-1 py-2.5 bg-primary text-on-primary font-bold rounded-xl shadow-xs text-sm cursor-pointer"
+              className="ui-button px-4 py-2 rounded-md bg-primary text-on-primary hover:opacity-90 cursor-pointer"
             >
-              저장하기
+              저장
             </button>
           </div>
         </form>

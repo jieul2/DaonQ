@@ -156,7 +156,7 @@ export function VocabSetFormModal({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="예: 필수 숙어 30선 / TOEIC Day 1"
-                className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus:border-primary"
+                className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
                 required
               />
             </div>
@@ -166,7 +166,7 @@ export function VocabSetFormModal({
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus:border-primary"
+                className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
               >
                 {VOCAB_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -187,7 +187,7 @@ export function VocabSetFormModal({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="단어장 설명이나 학습 범위를 적어주세요"
-                className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus:border-primary"
+                className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
               />
             </div>
 
@@ -245,7 +245,7 @@ export function VocabSetFormModal({
                 onChange={(e) => setBulkText(e.target.value)}
                 rows={8}
                 placeholder={`take off = 이륙하다, 벗다 | The plane took off on time.\nput off = 미루다, 연기하다\nbreak down = 고장 나다, 분석하다\ncome across = 우연히 마주치다`}
-                className="w-full p-3 bg-surface-container-low border border-outline-variant rounded-lg text-xs font-mono text-on-surface focus:outline-none focus:border-primary resize-y leading-relaxed"
+                className="w-full p-3 bg-surface-container-low border border-outline-variant rounded-lg text-xs font-mono text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary resize-y leading-relaxed"
               />
               <div className="flex justify-end">
                 <button
@@ -271,21 +271,21 @@ export function VocabSetFormModal({
                       value={entry.term}
                       onChange={(e) => handleUpdateRow(idx, "term", e.target.value)}
                       placeholder="영어 단어/숙어"
-                      className="col-span-4 px-2.5 py-1.5 bg-surface-container-low border border-outline-variant rounded text-xs text-on-surface focus:outline-none focus:border-primary"
+                      className="col-span-4 px-2.5 py-1.5 bg-surface-container-low border border-outline-variant rounded text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
                     />
                     <input
                       type="text"
                       value={entry.meaning}
                       onChange={(e) => handleUpdateRow(idx, "meaning", e.target.value)}
                       placeholder="뜻 (쉼표로 복수 가능)"
-                      className="col-span-3 px-2.5 py-1.5 bg-surface-container-low border border-outline-variant rounded text-xs text-on-surface focus:outline-none focus:border-primary"
+                      className="col-span-3 px-2.5 py-1.5 bg-surface-container-low border border-outline-variant rounded text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
                     />
                     <input
                       type="text"
                       value={entry.example || ""}
                       onChange={(e) => handleUpdateRow(idx, "example", e.target.value)}
                       placeholder="예문 (선택)"
-                      className="col-span-3 px-2.5 py-1.5 bg-surface-container-low border border-outline-variant rounded text-xs text-on-surface focus:outline-none focus:border-primary"
+                      className="col-span-3 px-2.5 py-1.5 bg-surface-container-low border border-outline-variant rounded text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
                     />
                     <button
                       type="button"

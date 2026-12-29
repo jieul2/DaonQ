@@ -7,9 +7,10 @@ import { TimelineDay } from "./types";
 import { parseLocalDate } from "./timelineUtils";
 
 interface UseGanttDragAndResizeOptions {
-  roadmap: ProjectRoadmap;
+  roadmap: ProjectRoadmap | null;
   timelineDays: TimelineDay[];
   dayWidth: number;
+  readOnly?: boolean;
   persistRoadmap: (updated: ProjectRoadmap) => Promise<void>;
 }
 
@@ -17,11 +18,11 @@ export function useGanttDragAndResize({
   roadmap,
   timelineDays,
   dayWidth,
+  readOnly = false,
   persistRoadmap,
 }: UseGanttDragAndResizeOptions) {
   const timelineScrollRef = useRef<HTMLDivElement>(null);
 
-  // 바 리사이즈 상태 (시작일/종료일 양방향)
   const [resizingItemId, setResizingItemId] = useState<string | null>(null);
   const [resizePreviewStartDate, setResizePreviewStartDate] = useState<string | null>(null);
   const [resizePreviewEndDate, setResizePreviewEndDate] = useState<string | null>(null);
@@ -30,7 +31,6 @@ export function useGanttDragAndResize({
   const resizingItemRef = useRef<RoadmapItem | null>(null);
   const resizingEdgeRef = useRef<"start" | "end" | null>(null);
 
-  // 바 전체 드래그 이동 상태 (DND & 스켈레톤 프리뷰)
   const [draggingItemId, setDraggingItemId] = useState<string | null>(null);
   const [dragPreviewStartDate, setDragPreviewStartDate] = useState<string | null>(null);
   const [dragPreviewEndDate, setDragPreviewEndDate] = useState<string | null>(null);
@@ -45,39 +45,37 @@ export function useGanttDragAndResize({
   const dragDurationDaysRef = useRef(0);
   const justDraggedRef = useRef(false);
 
+  const getLeftColWidth = useCallback(() => {
+    const col = timelineScrollRef.current?.querySelector("[data-roadmap-left-col]");
+    return col ? col.getBoundingClientRect().width : 224;
+  }, []);
+
   const resolveDayIndexFromPointer = useCallback(
     (clientX: number): number | null => {
-      if (!timelineScrollRef.current) return null;
-      const rect = timelineScrollRef.current.getBoundingClientRect();
-      const scrollLeft = timelineScrollRef.current.scrollLeft;
-      const leftColElem = timelineScrollRef.current.querySelector(
-        ".border-r.border-outline-variant"
-      );
-      const leftColWidth = leftColElem ? leftColElem.getBoundingClientRect().width : 224;
-      const x = clientX - rect.left + scrollLeft - leftColWidth;
+      const container = timelineScrollRef.current;
+      if (!container) return null;
+      const rect = container.getBoundingClientRect();
+      const leftColWidth = getLeftColWidth();
+      const x = clientX - rect.left + container.scrollLeft - leftColWidth;
       return Math.floor(x / dayWidth);
     },
-    [dayWidth]
+    [dayWidth, getLeftColWidth]
   );
 
   useEffect(() => {
     const handleGlobalMouseMove = (e: MouseEvent) => {
-      // 1. 바 리사이즈 처리
       if (isResizingRef.current && resizingItemRef.current) {
         const dayElem = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement)?.closest(
           "[data-roadmap-date]"
         );
-        let targetDateStr: string | null = null;
+        let targetDateStr: string | null = dayElem?.getAttribute("data-roadmap-date") || null;
 
-        if (dayElem) {
-          targetDateStr = dayElem.getAttribute("data-roadmap-date");
-        } else {
+        if (!targetDateStr) {
           const dayIdx = resolveDayIndexFromPointer(e.clientX);
           if (dayIdx !== null && timelineDays[dayIdx]) {
             targetDateStr = timelineDays[dayIdx].dateStr;
           }
         }
-
         if (!targetDateStr) return;
 
         if (resizingEdgeRef.current === "end") {
@@ -92,7 +90,6 @@ export function useGanttDragAndResize({
         return;
       }
 
-      // 2. 바 전체 드래그 이동 처리
       if (isDraggingBarRef.current && draggingItemRef.current) {
         if (!hasDraggedRef.current) {
           const dist = Math.hypot(
@@ -105,20 +102,14 @@ export function useGanttDragAndResize({
           window.getSelection()?.removeAllRanges();
         }
 
-        // 좌우 경계 접근 시 자동 가로 스크롤
-        if (timelineScrollRef.current) {
-          const rect = timelineScrollRef.current.getBoundingClientRect();
-          const leftColElem = timelineScrollRef.current.querySelector(
-            ".border-r.border-outline-variant"
-          );
-          const leftColWidth = leftColElem ? leftColElem.getBoundingClientRect().width : 224;
-          const timelineVisibleLeft = rect.left + leftColWidth;
-          const timelineVisibleRight = rect.right;
-
-          if (e.clientX < timelineVisibleLeft + 36) {
-            timelineScrollRef.current.scrollLeft -= 14;
-          } else if (e.clientX > timelineVisibleRight - 36) {
-            timelineScrollRef.current.scrollLeft += 14;
+        const container = timelineScrollRef.current;
+        if (container) {
+          const rect = container.getBoundingClientRect();
+          const leftColWidth = getLeftColWidth();
+          if (e.clientX < rect.left + leftColWidth + 32) {
+            container.scrollLeft -= 14;
+          } else if (e.clientX > rect.right - 32) {
+            container.scrollLeft += 14;
           }
         }
 
@@ -144,7 +135,6 @@ export function useGanttDragAndResize({
           const maxStartIdx = Math.max(0, timelineDays.length - 1 - duration);
           const newStartIdx = Math.max(0, Math.min(maxStartIdx, boundedTargetIdx - grabOffset));
           const newEndIdx = Math.min(timelineDays.length - 1, newStartIdx + duration);
-
           const startDay = timelineDays[newStartIdx];
           const endDay = timelineDays[newEndIdx];
           if (startDay && endDay) {
@@ -157,16 +147,13 @@ export function useGanttDragAndResize({
 
     const handleGlobalMouseUp = () => {
       if (isResizingRef.current && resizingItemRef.current) {
-        const targetId = resizingItemRef.current.id;
-        const newStart = resizePreviewStartDate || resizingItemRef.current.startDate;
-        const newEnd = resizePreviewEndDate || resizingItemRef.current.endDate;
+        const target = resizingItemRef.current;
+        const newStart = resizePreviewStartDate || target.startDate;
+        const newEnd = resizePreviewEndDate || target.endDate;
 
-        if (
-          newStart !== resizingItemRef.current.startDate ||
-          newEnd !== resizingItemRef.current.endDate
-        ) {
+        if (roadmap && (newStart !== target.startDate || newEnd !== target.endDate)) {
           const updatedItems = roadmap.items.map((it) =>
-            it.id === targetId ? { ...it, startDate: newStart, endDate: newEnd } : it
+            it.id === target.id ? { ...it, startDate: newStart, endDate: newEnd } : it
           );
           persistRoadmap({ ...roadmap, items: updatedItems });
         }
@@ -189,12 +176,12 @@ export function useGanttDragAndResize({
           const newStart = dragPreviewStartDate || item.startDate;
           const newEnd = dragPreviewEndDate || item.endDate;
 
-          if (newStart !== item.startDate || newEnd !== item.endDate) {
+          if (roadmap && (newStart !== item.startDate || newEnd !== item.endDate)) {
             const updatedItems = roadmap.items.map((it) =>
               it.id === item.id ? { ...it, startDate: newStart, endDate: newEnd } : it
             );
             persistRoadmap({ ...roadmap, items: updatedItems });
-            toast.success(`'${item.title}' 일정이 이동되었습니다. (${newStart} ~ ${newEnd})`);
+            toast.success(`일정을 이동했습니다. (${newStart} ~ ${newEnd})`);
           }
         }
 
@@ -222,11 +209,13 @@ export function useGanttDragAndResize({
     dragPreviewEndDate,
     persistRoadmap,
     resolveDayIndexFromPointer,
+    getLeftColWidth,
     timelineDays,
   ]);
 
   const handleResizeStart = useCallback(
     (e: React.MouseEvent, item: RoadmapItem, edge: "start" | "end") => {
+      if (readOnly) return;
       e.stopPropagation();
       e.preventDefault();
       window.getSelection()?.removeAllRanges();
@@ -237,12 +226,12 @@ export function useGanttDragAndResize({
       setResizePreviewStartDate(item.startDate);
       setResizePreviewEndDate(item.endDate);
     },
-    []
+    [readOnly]
   );
 
   const handleBarMouseDown = useCallback(
     (e: React.MouseEvent, item: RoadmapItem) => {
-      if (e.button !== 0) return;
+      if (readOnly || e.button !== 0) return;
       window.getSelection()?.removeAllRanges();
 
       isDraggingBarRef.current = true;
@@ -260,7 +249,7 @@ export function useGanttDragAndResize({
       } else {
         const sMs = parseLocalDate(item.startDate).getTime();
         const eMs = parseLocalDate(item.endDate).getTime();
-        duration = Math.max(0, Math.round((eMs - sMs) / (1000 * 60 * 60 * 24)));
+        duration = Math.max(0, Math.round((eMs - sMs) / 86400000));
       }
       dragDurationDaysRef.current = duration;
 
@@ -277,7 +266,7 @@ export function useGanttDragAndResize({
       setDragPreviewStartDate(item.startDate);
       setDragPreviewEndDate(item.endDate);
     },
-    [resolveDayIndexFromPointer, timelineDays]
+    [readOnly, resolveDayIndexFromPointer, timelineDays]
   );
 
   const shouldSuppressClick = useCallback(() => {

@@ -112,52 +112,6 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
     { id: "feedback", label: "피드백접수함", href: "/settings/feedback", icon: MessageSquareText },
   ];
 
-  // 상단 소제목 계산
-  const getSubTitle = (mod: string) => {
-    switch (mod) {
-      case "overview":
-        return "다온큐 계정 연동 및 기본 설정";
-      case "changelog":
-        return "다온큐의 새로운 기능과 개선 사항 안내";
-      case "calendar":
-        return "캘린더 및 일정 동기화 설정";
-      case "notes":
-        return "지식노트 및 일기 회고 설정";
-      case "tasks":
-        return "할일 보드 및 일정 관리 설정";
-      case "drive":
-        return "클라우드 드라이브 스토리지 연동";
-      case "bookmarks":
-        return "즐겨찾기 및 학습 북마크 관리";
-      case "contacts":
-        return "팀원 주소록 및 연락처 연동";
-      case "mindmap":
-        return "마인드맵 캔버스 및 레이아웃 설정";
-      case "projects":
-        return "프로젝트 간트 로드맵 설정";
-      case "chat":
-        return "그룹 스터디 채팅 환경 설정";
-      case "categories":
-        return "커뮤니티·블로그·캔버스 전역 카테고리 CRUD 관리";
-      case "questions":
-        return "기출문제 문항 및 시험 과목 관리";
-      case "vocab":
-        return "공용 영단어·숙어(a=b) 세트 등록 및 공개 관리";
-      case "database":
-        return "MongoDB 전체 스키마 데이터 CRUD 및 컬렉션 관리";
-      case "accounts":
-        return "전체 사용자 계정 및 권한 관리";
-      case "logs":
-        return "보안 및 시스템 감사 로그 모니터링";
-      case "system":
-        return "시스템 운영 정책 및 공지 배너 제어";
-      case "feedback":
-        return "사용자 피드백 접수 및 답변 관리";
-      default:
-        return "다온큐 서비스 설정";
-    }
-  };
-
   // 모듈 키 정규화
   const currentKey = activeModule === "admin-settings" ? "system" :
     activeModule === "admin-categories" ? "categories" :
@@ -174,9 +128,6 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
         <div className="min-w-0 flex-1 w-full">
           <h1 className="ui-page-title text-on-surface break-keep">설정</h1>
-          <span className="ui-page-subtitle block mt-0.5 break-keep text-xs sm:text-sm text-on-surface-variant">
-            {getSubTitle(currentKey)}
-          </span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0 self-start md:self-auto">
@@ -191,9 +142,9 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
           <Link
             key={tab.id}
             href={tab.href}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors flex items-center gap-1 ${
+            className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors flex items-center gap-1 ${
               currentKey === tab.id
-                ? "bg-primary text-on-primary shadow-xs"
+                ? "bg-primary text-on-primary font-semibold"
                 : "bg-surface-container-low text-on-surface-variant hover:text-on-surface border border-outline-variant"
             }`}
           >
@@ -205,9 +156,9 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
           <Link
             key={tab.id}
             href={tab.href}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+            className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
               currentKey === tab.id
-                ? "bg-primary text-on-primary shadow-xs"
+                ? "bg-primary text-on-primary font-semibold"
                 : "bg-surface-container-low text-on-surface-variant hover:text-on-surface border border-outline-variant"
             }`}
           >
@@ -218,9 +169,9 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
           <Link
             key={tab.id}
             href={tab.href}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors flex items-center gap-1 ${
+            className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors flex items-center gap-1 ${
               currentKey === tab.id
-                ? "bg-primary text-on-primary shadow-xs"
+                ? "bg-primary text-on-primary font-semibold"
                 : "bg-surface-container-low text-on-surface-variant hover:text-on-surface border border-outline-variant"
             }`}
           >
@@ -231,7 +182,7 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-        <div className="hidden md:block md:col-span-3 space-y-0.5 bg-surface-container-lowest p-1.5 rounded-lg border border-outline-variant select-none">
+        <div className="hidden md:block md:col-span-3 space-y-0.5 pr-3 border-r border-outline-variant/70 select-none">
           {/* 1. 일반 서비스 탭 */}
           {navTabs.map((tab) => {
             const isActive = currentKey === tab.id;
@@ -241,8 +192,8 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
                 href={tab.href}
                 className={`w-full flex items-center justify-between px-3 py-2 rounded-md ui-body transition-colors cursor-pointer ${
                   isActive
-                    ? "bg-surface-container text-on-surface font-semibold"
-                    : "text-on-surface-variant font-light hover:bg-surface-container-low hover:text-on-surface"
+                    ? "bg-surface-container-low text-on-surface font-semibold"
+                    : "text-on-surface-variant font-normal hover:bg-surface-container-low/70 hover:text-on-surface"
                 }`}
               >
                 <span>{tab.label}</span>
@@ -262,8 +213,8 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
                 href={tab.href}
                 className={`w-full flex items-center justify-between px-3 py-2 rounded-md ui-body transition-colors cursor-pointer ${
                   isActive
-                    ? "bg-surface-container text-on-surface font-semibold"
-                    : "text-on-surface-variant font-light hover:bg-surface-container-low hover:text-on-surface"
+                    ? "bg-surface-container-low text-on-surface font-semibold"
+                    : "text-on-surface-variant font-normal hover:bg-surface-container-low/70 hover:text-on-surface"
                 }`}
               >
                 <span>{tab.label}</span>
@@ -275,8 +226,8 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
           {isAdmin && (
             <>
               <div className="h-px bg-outline-variant my-2 mx-1" />
-              <div className="px-3 py-1.5 text-primary flex items-center justify-between">
-                <span className="ui-caption font-bold">관리자 설정</span>
+              <div className="px-3 py-1.5 text-on-surface-variant flex items-center justify-between">
+                <span className="ui-caption font-semibold">관리자</span>
                 <span className="ui-badge px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
                   ADMIN
                 </span>
@@ -292,8 +243,8 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
                     href={tab.href}
                     className={`w-full flex items-center justify-between px-3 py-2 rounded-md ui-body transition-colors cursor-pointer group ${
                       isActive
-                        ? "bg-surface-container text-on-surface font-semibold"
-                        : "text-on-surface-variant font-light hover:bg-surface-container-low hover:text-on-surface"
+                        ? "bg-surface-container-low text-on-surface font-semibold"
+                        : "text-on-surface-variant font-normal hover:bg-surface-container-low/70 hover:text-on-surface"
                     }`}
                   >
                     <div className="flex items-center gap-2">
@@ -305,20 +256,20 @@ export function SettingsLayout({ activeModule, children }: SettingsLayoutProps) 
                     </div>
 
                     {tab.id === "questions" && pendingQuestionAccessCount > 0 ? (
-                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-error text-on-error font-mono tabular-nums">
+                      <span className="px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-error text-on-error tabular-nums">
                         {pendingQuestionAccessCount}
                       </span>
                     ) : tab.id === "questions" ? (
                       <ArrowRight
                         size={13}
-                        className="text-on-surface-variant group-hover:text-primary group-hover:translate-x-0.5 transition-all"
+                        className="text-on-surface-variant group-hover:text-primary group-hover:translate-x-0.5 transition-transform"
                       />
                     ) : tab.id === "feedback" && pendingFeedbackCount > 0 ? (
-                      <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-error text-white font-mono">
+                      <span className="px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-error text-white tabular-nums">
                         {pendingFeedbackCount}
                       </span>
                     ) : tab.id === "vocab" && pendingVocabOcrCount > 0 ? (
-                      <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-error text-white font-mono">
+                      <span className="px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-error text-white tabular-nums">
                         {pendingVocabOcrCount}
                       </span>
                     ) : (

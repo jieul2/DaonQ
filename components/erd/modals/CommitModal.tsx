@@ -34,7 +34,7 @@ export function CommitModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl max-w-md w-full shadow-2xl p-5 space-y-4 animate-in fade-in-50 zoom-in-95">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg max-w-md w-full shadow-md p-5 space-y-4 animate-in fade-in-50 zoom-in-95">
         <div className="flex items-center justify-between pb-2 border-b border-outline-variant">
           <div className="flex items-center gap-2">
             <GitBranch size={18} className="text-primary" />
@@ -57,7 +57,7 @@ export function CommitModal({
               value={version}
               onChange={(e) => onVersionChange(e.target.value)}
               placeholder="예: 1.1.0, 2.0.0-rc1"
-              className="w-full px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface font-mono focus:outline-none focus:border-primary"
+              className="w-full px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
             />
           </div>
 
@@ -70,7 +70,7 @@ export function CommitModal({
               onChange={(e) => onMessageChange(e.target.value)}
               rows={3}
               placeholder="예: 스케치 그림판 및 일기 연동 스키마 추가, 기출문제 풀이 이력 분리"
-              className="w-full px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface focus:outline-none focus:border-primary leading-relaxed"
+              className="w-full px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary leading-relaxed"
             />
           </div>
 

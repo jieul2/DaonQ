@@ -33,7 +33,7 @@ export function TableModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl max-w-sm w-full shadow-2xl p-5 space-y-4 animate-in fade-in-50 zoom-in-95">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg max-w-sm w-full shadow-md p-5 space-y-4 animate-in fade-in-50 zoom-in-95">
         <div className="flex items-center justify-between pb-2 border-b border-outline-variant">
           <h3 className="ui-card-title text-on-surface font-bold">
             {editingTable ? "테이블 정보 수정" : "새 엔티티 테이블 추가"}
@@ -50,7 +50,7 @@ export function TableModal({
         <div className="space-y-3 text-xs">
           <div>
             <label className="block text-on-surface-variant font-semibold mb-1">
-              테이블명 (PascalCase)
+              테이블명
             </label>
             <input
               type="text"
@@ -58,7 +58,7 @@ export function TableModal({
               onChange={(e) => onNameChange(e.target.value)}
               placeholder="예: User, Payment, Article"
               autoFocus
-              className="w-full px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface font-mono focus:outline-none focus:border-primary"
+              className="w-full px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
             />
           </div>
 
@@ -69,7 +69,7 @@ export function TableModal({
               value={comment}
               onChange={(e) => onCommentChange(e.target.value)}
               placeholder="예: 회원 및 인증 프로필 관리"
-              className="w-full px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface focus:outline-none focus:border-primary"
+              className="w-full px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
             />
           </div>
 

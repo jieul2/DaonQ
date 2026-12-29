@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Upload, Sparkles, CheckCircle2, XCircle, Loader2, Save } from "lucide-react";
+import { Upload, ScanText, CheckCircle2, XCircle, Loader2, Save } from "lucide-react";
 import { gradeVocabAnswer } from "@/lib/vocab/grader";
 import { toast } from "@/lib/toast";
 import type { VocabWorksheetDoc, VocabWorksheetItem } from "../types";
@@ -115,7 +115,7 @@ export function SheetUploadGrader({
           return;
         }
         setOcrNotice(
-          "AI 채점 요청이 접수되었습니다. 관리자(ADMIN)가 승인하면 자동으로 판독·채점되어 시험지 이력에 반영됩니다."
+          "AI 채점 요청을 접수했습니다. 관리자가 승인하면 판독 결과가 시험지 이력에 반영됩니다."
         );
         window.dispatchEvent(new CustomEvent("daonq:vocab-ocr-updated"));
         onRequestSubmitted?.();
@@ -250,7 +250,7 @@ export function SheetUploadGrader({
             <select
               value={selectedCode}
               onChange={(e) => setSelectedCode(e.target.value)}
-              className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface font-mono focus:outline-none focus:border-primary"
+              className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
             >
               <option value="">자동 인식 (또는 직접 선택)</option>
               {worksheets.map((w) => (
@@ -284,7 +284,7 @@ export function SheetUploadGrader({
               disabled={isAnalyzing || !fileDataUrl}
               className="flex-1 ui-button inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-primary text-on-primary hover:opacity-90 cursor-pointer disabled:opacity-50 whitespace-nowrap"
             >
-              {isAnalyzing ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
+              {isAnalyzing ? <Loader2 size={13} className="animate-spin" /> : <ScanText size={13} />}
               <span>
                 {isAnalyzing
                   ? isAdmin
@@ -392,7 +392,7 @@ export function SheetUploadGrader({
                               value={it.userAnswer || ""}
                               onChange={(e) => handleUpdateAnswer(idx, e.target.value)}
                               placeholder="직접 입력/보정"
-                              className="w-full px-2 py-1 rounded border border-outline-variant bg-surface-container-low text-xs text-on-surface focus:outline-none focus:border-primary"
+                              className="w-full px-2 py-1 rounded border border-outline-variant bg-surface-container-low text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
                             />
                           </td>
                           <td className="py-2 px-2 text-center">

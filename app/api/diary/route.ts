@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import dbConnect from "@/lib/mongodb";
 import Diary from "@/models/Diary";
 import { withAudit } from "@/lib/withAudit";
@@ -35,7 +36,7 @@ function isTodayInKST(targetDate: Date) {
 }
 
 async function handleGet() {
-  const session = await getServerSession();
+  const session = await getServerSession(authOptions);
   if (!session || !session.user?.email) {
     return NextResponse.json({ error: "인증되지 않은 사용자입니다." }, { status: 401 });
   }
@@ -46,7 +47,7 @@ async function handleGet() {
 }
 
 async function handlePost(req: Request) {
-  const session = await getServerSession();
+  const session = await getServerSession(authOptions);
   if (!session || !session.user?.email) {
     return NextResponse.json({ error: "인증되지 않은 사용자입니다." }, { status: 401 });
   }
@@ -100,7 +101,7 @@ async function handlePost(req: Request) {
 }
 
 async function handlePut(req: Request) {
-  const session = await getServerSession();
+  const session = await getServerSession(authOptions);
   if (!session || !session.user?.email) {
     return NextResponse.json({ error: "인증되지 않은 사용자입니다." }, { status: 401 });
   }

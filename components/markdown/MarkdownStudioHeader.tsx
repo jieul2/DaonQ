@@ -60,7 +60,7 @@ export function MarkdownStudioHeader({
             onChange={(e) => onTitleChange(e.target.value)}
             aria-label="문서 제목"
             placeholder="문서 제목 입력"
-            className="ui-page-title w-full max-w-md bg-transparent text-on-surface focus:outline-none border-b border-transparent focus:border-primary"
+            className="ui-page-title w-full max-w-md bg-transparent text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 border-b border-transparent focus:border-primary"
           />
           <p className="ui-page-subtitle text-xs text-on-surface-variant break-keep">
             내 계정에 자동 저장됩니다. (Ctrl+S 즉시 저장)

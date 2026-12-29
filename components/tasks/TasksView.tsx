@@ -2,18 +2,18 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { useSession } from "next-auth/react";
-import { CheckSquare, Plus } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { alertModal } from "@/lib/alert";
 import { ContextMenu } from "@/components/common/ContextMenu";
 import { useContextMenu } from "@/lib/hooks/useContextMenu";
 import { getDaonqStorage } from "@/lib/storage";
-import { TaskItem, CategoryItem } from "./types";
+import { TaskItem, CategoryItem, type TaskViewMode } from "./types";
 import { TaskModal } from "./TaskModal";
 import { TaskDetailModal } from "./TaskDetailModal";
 import { TaskCategoryModal } from "./TaskCategoryModal";
 import { TaskKanbanBoard } from "./TaskKanbanBoard";
 import { TaskSwimlaneBoard } from "./TaskSwimlaneBoard";
+import { TaskListView } from "./TaskListView";
 import { TaskToolbar } from "./TaskToolbar";
 import { useTasksData } from "./useTasksData";
 import { buildTaskContextMenu, type TaskContextTarget } from "./buildTaskContextMenu";
@@ -39,7 +39,7 @@ export function TasksView() {
   const { categories, tasks, saveStatus, savedTimeStr, persistTasks, persistCategories } =
     useTasksData(userEmail);
 
-  const [viewMode, setViewMode] = useState<"kanban" | "swimlane">("kanban");
+  const [viewMode, setViewMode] = useState<TaskViewMode>("list");
   const [searchQuery, setSearchQuery] = useState("");
   const [showDoneColumn, setShowDoneColumn] = useState<boolean>(false);
   const [collapsedLanes, setCollapsedLanes] = useState<Record<string, boolean>>({});
@@ -63,7 +63,9 @@ export function TasksView() {
     const timer = setTimeout(() => {
       if (typeof window !== "undefined") {
         const savedMode = getDaonqStorage("daonq_tasks_view_mode");
-        if (savedMode === "kanban" || savedMode === "swimlane") setViewMode(savedMode);
+        if (savedMode === "list" || savedMode === "kanban" || savedMode === "swimlane") {
+          setViewMode(savedMode);
+        }
         const savedDone = getDaonqStorage("daonq_tasks_show_done_board");
         if (savedDone !== null) setShowDoneColumn(savedDone === "true");
       }
@@ -81,7 +83,7 @@ export function TasksView() {
     });
   };
 
-  const handleChangeViewMode = (mode: "kanban" | "swimlane") => {
+  const handleChangeViewMode = (mode: TaskViewMode) => {
     setViewMode(mode);
     if (typeof window !== "undefined") localStorage.setItem("daonq_tasks_view_mode", mode);
   };
@@ -98,6 +100,10 @@ export function TasksView() {
         };
       })
     );
+  };
+
+  const handleChangeCategory = (taskId: string, categoryId: string) => {
+    persistTasks(tasks.map((t) => (t.id === taskId ? { ...t, categoryId } : t)));
   };
 
   const handleDeleteTask = (taskId: string) => {
@@ -119,7 +125,7 @@ export function TasksView() {
     setModalCategoryId(task.categoryId);
     setModalTitle(task.title);
     setModalMemo(task.memo || "");
-    setModalHasDueDate(!!task.dueDate);
+    setModalHasDueDate(Boolean(task.dueDate));
     setModalDueDate(task.dueDate || new Date().toISOString().slice(0, 10));
     setIsTaskModalOpen(true);
   };
@@ -235,12 +241,17 @@ export function TasksView() {
   };
 
   const filteredTasks = useMemo(() => {
-    const q = searchQuery.toLowerCase();
-    return tasks.filter((t) => t.title.toLowerCase().includes(q) || (t.memo && t.memo.toLowerCase().includes(q)));
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return tasks;
+    return tasks.filter(
+      (t) =>
+        t.title.toLowerCase().includes(q) || (t.memo && t.memo.toLowerCase().includes(q))
+    );
   }, [tasks, searchQuery]);
 
+  const activeCount = useMemo(() => tasks.filter((t) => !t.completed).length, [tasks]);
   const doneTasks = useMemo(() => filteredTasks.filter((t) => t.completed), [filteredTasks]);
-  const doneCount = tasks.filter((t) => t.completed).length;
+  const doneCount = useMemo(() => tasks.filter((t) => t.completed).length, [tasks]);
   const olderDoneCount = useMemo(
     () => tasks.filter((t) => t.completed && !isCompletedTodayLocal(t.completedAt)).length,
     [tasks]
@@ -254,7 +265,7 @@ export function TasksView() {
     );
     if (!ok) return;
     persistTasks(tasks.filter((t) => !(t.completed && !isCompletedTodayLocal(t.completedAt))));
-    toast.success("하루 이상 지난 완료 항목을 정리했습니다.");
+    toast.success("이전 완료 항목을 정리했습니다.");
   };
 
   const draggingTask = useMemo(
@@ -262,7 +273,8 @@ export function TasksView() {
     [tasks, draggingTaskId]
   );
 
-  const { menuState: taskMenuState, openContextMenu, closeContextMenu } = useContextMenu<TaskContextTarget>();
+  const { menuState: taskMenuState, openContextMenu, closeContextMenu } =
+    useContextMenu<TaskContextTarget>();
 
   const taskContextMenuView = buildTaskContextMenu({
     target: taskMenuState?.data ?? null,
@@ -279,9 +291,10 @@ export function TasksView() {
   });
 
   return (
-    <div className="w-full space-y-4 text-on-surface">
+    <div className="w-full space-y-4 pb-12 text-on-surface">
       <TaskToolbar
         isLoggedIn={Boolean(session?.user)}
+        activeCount={activeCount}
         saveStatus={saveStatus}
         savedTimeStr={savedTimeStr}
         showDoneColumn={showDoneColumn}
@@ -291,32 +304,25 @@ export function TasksView() {
         onToggleShowDone={handleToggleShowDone}
         onChangeViewMode={handleChangeViewMode}
         onOpenCategoryModal={() => setIsCategoryModalOpen(true)}
+        onOpenCreateTask={() => handleOpenCreateModal(categories[0]?.id || "cat-today")}
         onSearchChange={setSearchQuery}
       />
 
-      {tasks.length === 0 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between p-4 rounded-lg bg-surface-container-lowest border border-dashed border-outline-variant gap-3">
-          <div className="flex items-center gap-3">
-            <CheckSquare size={18} className="text-primary shrink-0" />
-            <div>
-              <p className="ui-card-title">등록된 할일이 없습니다</p>
-              <p className="ui-caption">
-                카테고리별 + 버튼이나 새 할일 추가 버튼으로 오늘의 목표를 기록해보세요.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => handleOpenCreateModal(categories[0]?.id || "cat-today")}
-            className="ui-button flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-primary text-on-primary hover:opacity-90 transition-opacity cursor-pointer shrink-0"
-          >
-            <Plus size={15} />
-            <span>새 할일 추가</span>
-          </button>
-        </div>
-      )}
-
-      {viewMode === "kanban" ? (
+      {viewMode === "list" ? (
+        <TaskListView
+          categories={categories}
+          tasks={filteredTasks}
+          showDone={showDoneColumn}
+          olderDoneCount={olderDoneCount}
+          onToggleTask={handleToggleTask}
+          onChangeCategory={handleChangeCategory}
+          onViewTask={setViewingTask}
+          onEditTask={handleOpenEditModal}
+          onDeleteTask={handleDeleteTask}
+          onClearOlderCompleted={handleClearOlderCompleted}
+          onTaskContextMenu={(e, task) => openContextMenu(e, { kind: "task", task })}
+        />
+      ) : viewMode === "kanban" ? (
         <TaskKanbanBoard
           categories={categories}
           filteredTasks={filteredTasks}

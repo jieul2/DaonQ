@@ -45,6 +45,7 @@ next-env.d.ts
 AGENTS.md
 PROJECT_CONTEXT.md
 *.context.md
+.agents/
 .antigravity/
 .antigravity*
 .gemini/

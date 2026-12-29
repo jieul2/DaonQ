@@ -32,7 +32,7 @@ export function AIImportMetadataFields({
             <select
               value={subject}
               onChange={(e) => onSubjectChange(e.target.value)}
-              className="flex-1 p-2 bg-surface-container-lowest border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus:border-primary font-medium"
+              className="flex-1 p-2 bg-surface-container-lowest border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary font-medium"
             >
               {subjectsList.map((s) => (
                 <option key={s} value={s}>
@@ -45,7 +45,7 @@ export function AIImportMetadataFields({
               value={subject}
               onChange={(e) => onSubjectChange(e.target.value)}
               placeholder="직접 입력"
-              className="w-28 p-2 bg-surface-container-lowest border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus:border-primary"
+              className="w-28 p-2 bg-surface-container-lowest border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
             />
           </div>
         ) : (
@@ -54,7 +54,7 @@ export function AIImportMetadataFields({
             value={subject}
             onChange={(e) => onSubjectChange(e.target.value)}
             placeholder="예: 소프트웨어공학"
-            className="w-full p-2 bg-surface-container-lowest border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus:border-primary"
+            className="w-full p-2 bg-surface-container-lowest border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
           />
         )}
       </div>
@@ -69,7 +69,7 @@ export function AIImportMetadataFields({
             <select
               value={examType}
               onChange={(e) => onExamTypeChange(e.target.value)}
-              className="flex-1 p-2 bg-surface-container-lowest border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus:border-primary font-medium"
+              className="flex-1 p-2 bg-surface-container-lowest border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary font-medium"
             >
               {examTypesList.map((et) => (
                 <option key={et} value={et}>
@@ -82,7 +82,7 @@ export function AIImportMetadataFields({
               value={examType}
               onChange={(e) => onExamTypeChange(e.target.value)}
               placeholder="직접 입력"
-              className="w-28 p-2 bg-surface-container-lowest border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus:border-primary"
+              className="w-28 p-2 bg-surface-container-lowest border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
             />
           </div>
         ) : (
@@ -91,7 +91,7 @@ export function AIImportMetadataFields({
             value={examType}
             onChange={(e) => onExamTypeChange(e.target.value)}
             placeholder="예: 2024년 2회차"
-            className="w-full p-2 bg-surface-container-lowest border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus:border-primary"
+            className="w-full p-2 bg-surface-container-lowest border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
           />
         )}
       </div>

@@ -5,13 +5,16 @@ import dbConnect from '@/lib/mongodb';
 import Question from '@/models/Question';
 import QuestionAttempt from '@/models/QuestionAttempt';
 import LearningLog from '@/models/LearningLog';
-import CommunityPost from '@/models/CommunityPost';
 import { withAudit } from '@/lib/withAudit';
 import {
   buildAllowedQuestionsFilter,
   canUserAccessQuestion,
   checkIsQuestionAdmin,
 } from '@/lib/questions/access';
+import {
+  fetchPaginatedAdminQuestions,
+  publishQuestionRevisionNotice,
+} from '@/lib/questions/adminQuery';
 import { buildQuestionPackKey, getSharedAccess } from '@/lib/sharing/access';
 
 function formatDate(d: Date): string {
@@ -128,119 +131,16 @@ async function handleGet(req: Request) {
   if (!isAdmin) {
     return NextResponse.json({ error: '관리자 권한이 필요합니다.' }, { status: 403 });
   }
-  const page = Math.max(1, parseInt(pageParam, 10) || 1);
-  const limit = Math.max(1, parseInt(searchParams.get('limit') || '20', 10));
-  const subject = searchParams.get('subject');
-  const examType = searchParams.get('examType');
-  const search = searchParams.get('search')?.trim();
-  const sortBy = searchParams.get('sortBy') || 'default';
-
-  const filter: Record<string, unknown> = { scope: { $ne: 'personal' } };
-
-  if (subject && subject !== 'All') {
-    filter.subject = subject;
-  }
-  if (examType && examType !== 'All') {
-    filter.examType = examType;
-  }
-  if (search) {
-    filter.$or = [
-      { title: { $regex: search, $options: 'i' } },
-      { subject: { $regex: search, $options: 'i' } },
-      { examType: { $regex: search, $options: 'i' } },
-    ];
-  }
-
-  const skip = (page - 1) * limit;
-
-  // 정렬 조건에 따른 쿼리 분기
-  let questionsPromise;
-  if (sortBy === 'attempts-desc' || sortBy === 'attempts-asc') {
-    const sortDir = sortBy === 'attempts-desc' ? -1 : 1;
-    questionsPromise = Question.aggregate([
-      { $match: filter },
-      { $addFields: { historyCount: { $size: { $ifNull: ['$history', []] } } } },
-      { $sort: { historyCount: sortDir, questionNumber: 1 } },
-      { $skip: skip },
-      { $limit: limit },
-    ]);
-  } else {
-    questionsPromise = Question.find(filter)
-      .sort({ subject: 1, examType: 1, questionNumber: 1 })
-      .skip(skip)
-      .limit(limit)
-      .lean();
-  }
-
-  const [total, questions, subjectsAgg, examTypesAgg, examTypes] = await Promise.all([
-    Question.countDocuments(filter),
-    questionsPromise,
-    // 전체 과목별 통계 (전체 문항수, 활성화 문항수)
-    Question.aggregate([
-      {
-        $group: {
-          _id: '$subject',
-          total: { $sum: 1 },
-          activeCount: {
-            $sum: {
-              $cond: [{ $ne: ['$isActive', false] }, 1, 0],
-            },
-          },
-        },
-      },
-      { $sort: { _id: 1 } },
-    ]),
-    // 전체 회차별 통계 (전체 문항수, 활성화 문항수)
-    Question.aggregate([
-      {
-        $group: {
-          _id: '$examType',
-          total: { $sum: 1 },
-          activeCount: {
-            $sum: {
-              $cond: [{ $ne: ['$isActive', false] }, 1, 0],
-            },
-          },
-        },
-      },
-      { $sort: { _id: 1 } },
-    ]),
-    // 현재 선택된 과목 기준 회차 목록 (과목이 All이면 전체 회차)
-    Question.distinct('examType', subject && subject !== 'All' ? { subject } : {}),
-  ]);
-
-  const totalPages = Math.ceil(total / limit) || 1;
-
-  const subjects = subjectsAgg
-    .filter((s) => s._id)
-    .map((s) => ({
-      name: s._id as string,
-      total: s.total as number,
-      activeCount: s.activeCount as number,
-      isActive: (s.activeCount as number) > 0,
-      isAllActive: s.activeCount === s.total,
-    }));
-
-  const examTypeStats = examTypesAgg
-    .filter((e) => e._id)
-    .map((e) => ({
-      name: e._id as string,
-      total: e.total as number,
-      activeCount: e.activeCount as number,
-      isActive: (e.activeCount as number) > 0,
-      isAllActive: e.activeCount === e.total,
-    }));
-
-  return NextResponse.json({
-    questions,
-    total,
-    page,
-    limit,
-    totalPages,
-    subjects,
-    examTypes,
-    examTypeStats,
+  const result = await fetchPaginatedAdminQuestions({
+    pageParam,
+    limitParam: searchParams.get('limit'),
+    subject: searchParams.get('subject'),
+    examType: searchParams.get('examType'),
+    search: searchParams.get('search')?.trim(),
+    sortBy: searchParams.get('sortBy') || 'default',
   });
+
+  return NextResponse.json(result);
 }
 
 // 2. 새 문제 등록 (관리자 전용)
@@ -409,17 +309,13 @@ async function handlePut(req: Request) {
 
   let updatedQuestion;
   let communityPostCreated = false;
-  const session =
-    trimmedSummary || trimmedReason || shouldPublishNotice
-      ? await getServerSession(authOptions)
-      : null;
 
   if (trimmedSummary || trimmedReason) {
     const revisionEntry = {
       summary: trimmedSummary || "문항 내용 수정",
       reason: trimmedReason || "문항 정확성 및 가독성 개선",
       updatedAt: new Date(),
-      updatedBy: session?.user?.name || session?.user?.email || "관리자",
+      updatedBy: authSession.user.name || authSession.user.email || "관리자",
     };
 
     updatedQuestion = await Question.findByIdAndUpdate(
@@ -435,32 +331,14 @@ async function handlePut(req: Request) {
   }
 
   if (updatedQuestion && shouldPublishNotice) {
-    const subj = updatedQuestion.subject || "공통 과목";
-    const exam = updatedQuestion.examType || "기출";
-    const num = updatedQuestion.questionNumber ? `#${updatedQuestion.questionNumber}번` : "";
-    const noticeSummary = trimmedSummary || "문항 지문·보기·해설 내용 수정";
-    const noticeReason = trimmedReason || "문항 정확성 및 학습 품질 개선을 위해 정정되었습니다.";
-    const formattedTime = new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
-
-    await CommunityPost.create({
-      authorEmail: session?.user?.email || "admin@daonq.com",
-      authorName: session?.user?.name || "관리자",
-      category: "공지",
-      title: `[문항 수정 공지] ${subj} ${exam} ${num}`.replace(/\s+/g, " ").trim(),
-      content: [
-        `■ 대상 문항: ${subj} · ${exam} ${num}`.trim(),
-        `■ 수정 일시: ${formattedTime}`,
-        "",
-        `[수정 내용]`,
-        noticeSummary,
-        "",
-        `[수정 이유]`,
-        noticeReason,
-      ].join("\n"),
-      tags: ["문항수정", "공지", subj].filter(Boolean),
-      views: 0,
-      likes: [],
-      comments: [],
+    await publishQuestionRevisionNotice({
+      subject: updatedQuestion.subject,
+      examType: updatedQuestion.examType,
+      questionNumber: updatedQuestion.questionNumber,
+      summary: trimmedSummary,
+      reason: trimmedReason,
+      authorEmail: authSession.user.email || "admin@daonq.com",
+      authorName: authSession.user.name || "관리자",
     });
     communityPostCreated = true;
   }

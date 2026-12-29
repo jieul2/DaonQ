@@ -110,7 +110,7 @@ export function ErdTableCard({
         transform: `translate(${table.x}px, ${table.y}px)`,
         width: CARD_WIDTH,
       }}
-      className={`absolute pointer-events-auto bg-surface-container-lowest border rounded-2xl shadow-sm overflow-visible transition-shadow duration-100 z-20 group ${
+      className={`absolute pointer-events-auto bg-surface-container-lowest border rounded-lg shadow-sm overflow-visible transition-shadow duration-100 z-20 group ${
         isDropTargetTable
           ? "border-emerald-500 ring-4 ring-emerald-500/35 scale-[1.01] shadow-md"
           : isHovered
@@ -143,7 +143,7 @@ export function ErdTableCard({
             type="button"
             data-connect-handle
             onMouseDown={(e) => onStartConnectTable(e, table)}
-            className="p-1 rounded-md text-primary bg-primary/10 hover:bg-primary hover:text-on-primary transition-all cursor-crosshair"
+            className="p-1 rounded-md text-primary bg-primary/10 hover:bg-primary hover:text-on-primary transition-[color,background-color,border-color,opacity,transform] cursor-crosshair"
             title="이 테이블의 기본키(PK)를 드래그하여 다른 테이블로 관계선을 연결하세요"
           >
             <Link2 size={13} />
@@ -203,7 +203,7 @@ export function ErdTableCard({
                 }
               }}
               style={{ height: ROW_HEIGHT }}
-              className={`relative flex items-center justify-between px-2 rounded-lg text-xs transition-all group/field ${
+              className={`relative flex items-center justify-between px-2 rounded-lg text-xs transition-[color,background-color,border-color,opacity,transform] group/field ${
                 isFieldTarget
                   ? "bg-emerald-500/15 ring-2 ring-emerald-500 text-emerald-600 font-semibold scale-[1.01]"
                   : isFieldSource
@@ -220,7 +220,7 @@ export function ErdTableCard({
                       isPrimaryKey: !field.isPrimaryKey,
                     })
                   }
-                  className={`shrink-0 p-1 rounded-md transition-all cursor-pointer ${
+                  className={`shrink-0 p-1 rounded-md transition-[color,background-color,border-color,opacity,transform] cursor-pointer ${
                     field.isPrimaryKey
                       ? "text-amber-500 bg-amber-500/15 ring-1 ring-amber-500/40"
                       : "text-on-surface-variant/30 hover:text-amber-500 hover:bg-surface-container"
@@ -243,7 +243,7 @@ export function ErdTableCard({
                   onChange={(e) =>
                     onUpdateField(table.id, field.id, { name: e.target.value })
                   }
-                  className="bg-transparent font-medium text-on-surface focus:bg-surface-container-high px-1 py-0.5 rounded text-xs truncate focus:outline-none flex-1 min-w-0"
+                  className="bg-transparent font-medium text-on-surface focus:bg-surface-container-high px-1 py-0.5 rounded text-xs truncate focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 flex-1 min-w-0"
                   placeholder="column_name"
                 />
               </div>
@@ -254,7 +254,7 @@ export function ErdTableCard({
                   type="button"
                   data-connect-handle
                   onMouseDown={(e) => onStartConnectField(e, table, field)}
-                  className={`p-1 rounded-md transition-all cursor-crosshair ${
+                  className={`p-1 rounded-md transition-[color,background-color,border-color,opacity,transform] cursor-crosshair ${
                     isFieldSource
                       ? "bg-primary text-on-primary ring-1 ring-primary"
                       : isFieldTarget
@@ -278,7 +278,7 @@ export function ErdTableCard({
                       onCustomTypeInputChange(field.type);
                     }
                   }}
-                  className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold transition-all cursor-pointer ${
+                  className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold transition-[color,background-color,border-color,opacity,transform] cursor-pointer ${
                     isPickerOpen
                       ? "bg-primary text-on-primary shadow-xs"
                       : "bg-surface-container border border-outline-variant/60 text-primary hover:bg-primary/15"
@@ -294,7 +294,7 @@ export function ErdTableCard({
                     className="absolute right-0 top-full mt-1 z-50 bg-surface-container-lowest border border-outline-variant rounded-xl shadow-md p-2 w-48 text-xs animate-in fade-in zoom-in-95 duration-100"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <div className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mb-1 px-1">
+                    <div className="text-[11px] font-semibold text-on-surface-variant mb-1 px-1">
                       자료형 선택
                     </div>
                     <div className="grid grid-cols-2 gap-1 mb-2">
@@ -335,7 +335,7 @@ export function ErdTableCard({
                           }
                         }}
                         placeholder="직접 입력..."
-                        className="w-full text-[11px] font-mono px-2 py-1 rounded bg-surface-container border border-outline-variant/60 focus:outline-none focus:border-primary text-on-surface"
+                        className="w-full text-[11px] font-mono px-2 py-1 rounded bg-surface-container border border-outline-variant/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary text-on-surface"
                       />
                       <button
                         type="button"

@@ -10,9 +10,11 @@ import {
   ChevronDown,
   Trash2,
   Copy,
+  X,
 } from "lucide-react";
 import { SaveStatusIndicator, SaveStatus } from "@/components/common/SaveStatusIndicator";
 import { ContextMenu } from "@/components/common/ContextMenu";
+import { Pagination } from "@/components/common/Pagination";
 import { useContextMenu } from "@/lib/hooks/useContextMenu";
 import { toast } from "@/lib/toast";
 import { alertModal } from "@/lib/alert";
@@ -30,12 +32,21 @@ type DriveContextTarget =
   | { kind: "doc"; doc: DriveDoc }
   | { kind: "board" };
 
-const DEFAULT_DOCS: DriveDoc[] = [];
+const TYPE_META = {
+  text: { label: "텍스트 문서", ext: "docx", Icon: FileText, color: "text-primary" },
+  sheet: { label: "스프레드시트", ext: "xlsx", Icon: Table, color: "text-emerald-600 dark:text-emerald-400" },
+  draw: { label: "캔버스", ext: "draw", Icon: PenTool, color: "text-rose-600 dark:text-rose-400" },
+} as const;
 
 export function DriveView() {
   const { data: session } = useSession();
-  const [docs, setDocs] = useState<DriveDoc[]>(DEFAULT_DOCS);
+  const [docs, setDocs] = useState<DriveDoc[]>([]);
   const [showCreateMenu, setShowCreateMenu] = useState(false);
+  const [createType, setCreateType] = useState<"text" | "sheet" | "draw" | null>(null);
+  const [newDocName, setNewDocName] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 15;
 
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
   const [savedTimeStr, setSavedTimeStr] = useState<string>("");
@@ -48,7 +59,6 @@ export function DriveView() {
     setSaveStatus("saved");
   }, []);
 
-  // 1. DB 또는 localStorage 로드
   useEffect(() => {
     let isMounted = true;
     async function loadData() {
@@ -63,7 +73,7 @@ export function DriveView() {
                   id: d.id || d._id || String(Date.now()),
                   name: d.name,
                   type: d.type || "text",
-                  updatedAt: d.updatedAt ? String(d.updatedAt).slice(0, 10) : "2026-11-04",
+                  updatedAt: d.updatedAt ? String(d.updatedAt).slice(0, 10) : new Date().toISOString().slice(0, 10),
                   size: d.size || "12 KB",
                 }))
               );
@@ -131,33 +141,36 @@ export function DriveView() {
     [session, markSaved]
   );
 
-  const handleCreateDoc = async (type: "text" | "sheet" | "draw") => {
-    const typeNames = { text: "텍스트 문서", sheet: "스프레드시트", draw: "캔버스 다이어그램" };
-    const name = prompt(`새 ${typeNames[type]} 이름을 입력하세요:`, `새 문서 ${docs.length + 1}`);
-    if (!name || !name.trim()) return;
+  const openCreateDialog = (type: "text" | "sheet" | "draw") => {
+    setCreateType(type);
+    setNewDocName(`새 문서 ${docs.length + 1}`);
+    setShowCreateMenu(false);
+  };
 
+  const handleConfirmCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!createType || !newDocName.trim()) return;
+    const meta = TYPE_META[createType];
+    const trimmed = newDocName.trim();
     const newDoc: DriveDoc = {
       id: Date.now().toString(),
-      name: name.includes(".")
-        ? name.trim()
-        : `${name.trim()}.${type === "text" ? "docx" : type === "sheet" ? "xlsx" : "draw"}`,
-      type,
+      name: trimmed.includes(".") ? trimmed : `${trimmed}.${meta.ext}`,
+      type: createType,
       updatedAt: new Date().toISOString().slice(0, 10),
       size: "12 KB",
     };
 
-    const updated = [newDoc, ...docs];
-    await persistDocs(updated);
-    setShowCreateMenu(false);
-    toast.success("새 문서가 생성되었습니다.");
+    await persistDocs([newDoc, ...docs]);
+    setCreateType(null);
+    setNewDocName("");
+    toast.success("문서를 생성했습니다.");
   };
 
   const handleDelete = async (id: string) => {
     const ok = await alertModal.confirm("이 문서를 삭제하시겠습니까?", "문서 삭제");
     if (!ok) return;
-    const updated = docs.filter((d) => d.id !== id);
-    await persistDocs(updated);
-    toast.info("문서가 삭제되었습니다.");
+    await persistDocs(docs.filter((d) => d.id !== id));
+    toast.info("문서를 삭제했습니다.");
   };
 
   const {
@@ -166,133 +179,218 @@ export function DriveView() {
     closeContextMenu,
   } = useContextMenu<DriveContextTarget>();
 
-  const getTypeIcon = (type: string) => {
-    switch (type) {
-      case "sheet":
-        return <Table className="w-5 h-5 text-emerald-500" />;
-      case "draw":
-        return <PenTool className="w-5 h-5 text-rose-500" />;
-      default:
-        return <FileText className="w-5 h-5 text-primary" />;
-    }
-  };
+  const filteredDocs = docs.filter((d) =>
+    !searchQuery.trim() || d.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
+  );
+  const safePage = Math.min(page, Math.max(1, Math.ceil(filteredDocs.length / PAGE_SIZE)));
+  const pagedDocs = filteredDocs.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
-    <div className="flex flex-col w-full gap-space-lg text-on-surface">
-      {/* 1. 플랫 헤더 표준 */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
-        <div className="flex items-center gap-2 min-w-0 flex-1 w-full">
+    <div className="flex flex-col w-full gap-5 text-on-surface pb-10">
+      {/* 상단 헤더 */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
+        <div className="flex items-baseline gap-2.5 min-w-0">
           <h1 className="ui-page-title break-keep">드라이브</h1>
-          <span className="ui-badge px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono shrink-0">
-            {docs.length}개
-          </span>
+          <span className="text-xs text-on-surface-variant tabular-nums">{docs.length}개</span>
         </div>
 
-        <div className="flex items-center gap-2 relative text-sm overflow-x-auto no-scrollbar scrollbar-none flex-nowrap py-0.5 max-w-full w-full md:w-auto md:shrink-0">
+        <div className="flex items-center gap-2 relative">
           {session?.user ? (
             <SaveStatusIndicator status={saveStatus} savedAt={savedTimeStr} />
           ) : (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-container-low text-on-surface-variant text-xs font-mono border border-outline-variant">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-              <span>게스트 모드</span>
-            </div>
+            <span className="px-2.5 py-1 rounded-md bg-surface-container-low text-on-surface-variant text-xs border border-outline-variant">
+              게스트 모드
+            </span>
           )}
 
           <button
-            onClick={() => setShowCreateMenu(!showCreateMenu)}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-primary text-on-primary text-sm font-semibold hover:opacity-90 shadow-xs cursor-pointer transition-opacity"
+            type="button"
+            onClick={() => setShowCreateMenu((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-on-primary text-xs sm:text-sm font-semibold hover:opacity-90 cursor-pointer transition-opacity shrink-0"
           >
             <Plus className="w-4 h-4" />
-            <span>문서 생성</span>
-            <ChevronDown className="w-4 h-4" />
+            <span>새 문서</span>
+            <ChevronDown className="w-3.5 h-3.5" />
           </button>
 
           {showCreateMenu && (
-            <div className="absolute right-0 top-11 w-48 bg-surface-container-lowest border border-outline-variant rounded-lg shadow-xl z-20 p-1 flex flex-col gap-0.5 text-sm">
-              <button
-                onClick={() => handleCreateDoc("text")}
-                className="flex items-center gap-2 px-3 py-2 rounded-md hover:bg-surface-container text-sm text-on-surface text-left cursor-pointer transition-colors"
-              >
-                <FileText className="w-4 h-4 text-primary" />
-                <span>새 텍스트 문서</span>
-              </button>
-              <button
-                onClick={() => handleCreateDoc("sheet")}
-                className="flex items-center gap-2 px-3 py-2 rounded-md hover:bg-surface-container text-sm text-on-surface text-left cursor-pointer transition-colors"
-              >
-                <Table className="w-4 h-4 text-emerald-500" />
-                <span>새 스프레드시트</span>
-              </button>
-              <button
-                onClick={() => handleCreateDoc("draw")}
-                className="flex items-center gap-2 px-3 py-2 rounded-md hover:bg-surface-container text-sm text-on-surface text-left cursor-pointer transition-colors"
-              >
-                <PenTool className="w-4 h-4 text-rose-500" />
-                <span>새 캔버스/그리기</span>
-              </button>
+            <div className="absolute right-0 top-full mt-1.5 w-44 bg-surface-container-lowest border border-outline-variant rounded-lg shadow-md z-20 p-1 flex flex-col gap-0.5">
+              {(["text", "sheet", "draw"] as const).map((type) => {
+                const { label, Icon, color } = TYPE_META[type];
+                return (
+                  <button
+                    key={type}
+                    type="button"
+                    onClick={() => openCreateDialog(type)}
+                    className="flex items-center gap-2 px-2.5 py-2 rounded-md hover:bg-surface-container-low text-xs text-on-surface text-left cursor-pointer transition-colors"
+                  >
+                    <Icon className={`w-4 h-4 ${color}`} />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
       </div>
 
-      {/* Docs List */}
+      {/* 검색 바 */}
+      <div className="flex items-center justify-between gap-3">
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => {
+            setSearchQuery(e.target.value);
+            setPage(1);
+          }}
+          placeholder="문서 이름 검색"
+          className="w-full max-w-xs px-3 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-md text-xs sm:text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+        />
+      </div>
+
+      {/* 탐색기형 디렉터리 테이블 */}
       <div
         onContextMenu={(e) => openContextMenu(e, { kind: "board" })}
-        className="flex flex-col gap-2"
+        className="w-full overflow-x-auto border border-outline-variant rounded-lg bg-surface-container-lowest"
       >
-        {docs.length === 0 ? (
-          <div className="flex flex-col items-center justify-center p-12 text-center rounded-lg border border-dashed border-outline-variant bg-surface-container-lowest/50">
-            <div className="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant mb-3">
-              <FileText className="w-5 h-5 text-on-surface-variant" />
-            </div>
-            <p className="ui-card-title">보관된 문서가 없습니다</p>
-            <p className="ui-caption mt-1 mb-4">
-              문서 생성 버튼을 눌러 새 텍스트 문서, 스프레드시트, 캔버스를 만들어보세요.
+        {filteredDocs.length === 0 ? (
+          <div className="py-16 px-4 text-center space-y-2">
+            <FileText className="w-7 h-7 text-on-surface-variant/40 mx-auto" />
+            <p className="text-sm font-medium text-on-surface">
+              {docs.length === 0 ? "보관된 문서가 없습니다" : "검색 결과가 없습니다"}
             </p>
-            <button
-              onClick={() => setShowCreateMenu(true)}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-primary text-on-primary text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer shadow-xs"
-            >
-              <Plus className="w-4 h-4" />
-              <span>문서 생성</span>
-            </button>
+            <p className="text-xs text-on-surface-variant">
+              새 문서 버튼으로 텍스트 문서, 스프레드시트, 캔버스를 추가하세요.
+            </p>
+            {docs.length === 0 && (
+              <button
+                type="button"
+                onClick={() => openCreateDialog("text")}
+                className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-on-primary text-xs font-semibold hover:opacity-90 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>첫 문서 만들기</span>
+              </button>
+            )}
           </div>
         ) : (
-          docs.map((doc) => (
-            <div
-              key={doc.id}
-              onContextMenu={(e) => openContextMenu(e, { kind: "doc", doc })}
-              className="p-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant hover:border-primary/50 hover:shadow-xs transition-all flex items-center justify-between gap-3 group"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-md bg-surface-container flex items-center justify-center shrink-0 border border-outline-variant">
-                  {getTypeIcon(doc.type)}
-                </div>
-                <div className="flex flex-col min-w-0">
-                  <span className="text-sm font-bold text-on-surface truncate group-hover:text-primary transition-colors">
-                    {doc.name}
-                  </span>
-                  <div className="flex items-center gap-2 text-[11px] text-on-surface-variant font-mono">
-                    <span>{doc.updatedAt}</span>
-                    <span>•</span>
-                    <span>{doc.size}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  onClick={() => handleDelete(doc.id)}
-                  className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 p-1.5 text-on-surface-variant hover:text-red-500 rounded-md transition-all cursor-pointer"
-                  title="문서 삭제"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          ))
+          <table className="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-outline-variant bg-surface-container-low/50 text-xs text-on-surface-variant font-medium">
+                <th className="py-2.5 px-4">이름</th>
+                <th className="py-2.5 px-3 w-32 hidden sm:table-cell">종류</th>
+                <th className="py-2.5 px-3 w-28 hidden md:table-cell">수정일</th>
+                <th className="py-2.5 px-3 w-24 text-right hidden sm:table-cell">크기</th>
+                <th className="py-2.5 px-3 w-14 text-right">작업</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-outline-variant/60">
+              {pagedDocs.map((doc) => {
+                const meta = TYPE_META[doc.type] || TYPE_META.text;
+                const Icon = meta.Icon;
+                return (
+                  <tr
+                    key={doc.id}
+                    onContextMenu={(e) => openContextMenu(e, { kind: "doc", doc })}
+                    className="hover:bg-surface-container-low/60 transition-colors group"
+                  >
+                    <td className="py-2.5 px-4">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Icon className={`w-4 h-4 shrink-0 ${meta.color}`} />
+                        <span className="font-medium text-on-surface truncate">{doc.name}</span>
+                      </div>
+                    </td>
+                    <td className="py-2.5 px-3 text-xs text-on-surface-variant hidden sm:table-cell">
+                      {meta.label}
+                    </td>
+                    <td className="py-2.5 px-3 text-xs text-on-surface-variant tabular-nums hidden md:table-cell">
+                      {doc.updatedAt}
+                    </td>
+                    <td className="py-2.5 px-3 text-xs text-on-surface-variant tabular-nums text-right hidden sm:table-cell">
+                      {doc.size}
+                    </td>
+                    <td className="py-2.5 px-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(doc.id)}
+                        className="p-1.5 text-on-surface-variant hover:text-error rounded-md transition-colors cursor-pointer"
+                        title="삭제"
+                        aria-label={`${doc.name} 삭제`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         )}
       </div>
+
+      <Pagination
+        currentPage={safePage}
+        totalItems={filteredDocs.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+      />
+
+      {/* 문서 생성 모달 (브라우저 prompt() 대체) */}
+      {createType && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          onClick={() => setCreateType(null)}
+        >
+          <form
+            onSubmit={handleConfirmCreate}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm bg-surface-container-lowest border border-outline-variant rounded-xl shadow-md p-5 space-y-4"
+          >
+            <div className="flex items-center justify-between pb-2.5 border-b border-outline-variant">
+              <h2 className="ui-card-title">{TYPE_META[createType].label} 만들기</h2>
+              <button
+                type="button"
+                onClick={() => setCreateType(null)}
+                className="p-1 rounded text-on-surface-variant hover:text-on-surface cursor-pointer"
+                aria-label="닫기"
+              >
+                <X size={15} />
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="drive-new-name" className="block text-xs font-medium text-on-surface">
+                문서 이름
+              </label>
+              <input
+                id="drive-new-name"
+                type="text"
+                autoFocus
+                required
+                value={newDocName}
+                onChange={(e) => setNewDocName(e.target.value)}
+                className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-md text-sm text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setCreateType(null)}
+                className="px-3 py-1.5 rounded-md border border-outline-variant text-xs font-medium text-on-surface hover:bg-surface-container-low cursor-pointer"
+              >
+                취소
+              </button>
+              <button
+                type="submit"
+                className="px-3.5 py-1.5 rounded-md bg-primary text-on-primary text-xs font-semibold hover:opacity-90 cursor-pointer"
+              >
+                생성
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {driveMenuState && driveMenuState.data.kind === "doc" && (
         <ContextMenu
@@ -302,12 +400,7 @@ export function DriveView() {
           onClose={closeContextMenu}
           header={{
             title: driveMenuState.data.doc.name,
-            badge:
-              driveMenuState.data.doc.type === "sheet"
-                ? "스프레드시트"
-                : driveMenuState.data.doc.type === "draw"
-                ? "캔버스"
-                : "텍스트 문서",
+            badge: (TYPE_META[driveMenuState.data.doc.type] || TYPE_META.text).label,
             metaChips: [
               { label: "수정일", value: driveMenuState.data.doc.updatedAt },
               { label: "크기", value: driveMenuState.data.doc.size },
@@ -356,34 +449,23 @@ export function DriveView() {
           y={driveMenuState.y}
           onClose={closeContextMenu}
           header={{
-            title: "클라우드 드라이브",
+            title: "드라이브",
             badge: `${docs.length}개`,
           }}
           sections={[
             {
               id: "doc-create",
-              title: "새 문서 만들기",
-              items: [
-                {
-                  id: "new-text-doc",
-                  label: "새 텍스트 문서",
-                  icon: <FileText size={14} className="text-primary" />,
-                  variant: "primary",
-                  onClick: () => handleCreateDoc("text"),
-                },
-                {
-                  id: "new-sheet-doc",
-                  label: "새 스프레드시트",
-                  icon: <Table size={14} className="text-emerald-500" />,
-                  onClick: () => handleCreateDoc("sheet"),
-                },
-                {
-                  id: "new-draw-doc",
-                  label: "새 캔버스/그리기",
-                  icon: <PenTool size={14} className="text-rose-500" />,
-                  onClick: () => handleCreateDoc("draw"),
-                },
-              ],
+              title: "새 문서",
+              items: (["text", "sheet", "draw"] as const).map((type) => {
+                const { label, Icon, color } = TYPE_META[type];
+                return {
+                  id: `new-${type}-doc`,
+                  label,
+                  icon: <Icon size={14} className={color} />,
+                  variant: type === "text" ? "primary" : undefined,
+                  onClick: () => openCreateDialog(type),
+                };
+              }),
             },
           ]}
         />

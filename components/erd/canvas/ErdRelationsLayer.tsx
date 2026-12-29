@@ -204,7 +204,7 @@ export function ErdRelationsLayer({
                 markerEnd="url(#erd-arrow)"
                 markerStart="url(#erd-circle)"
                 style={{ opacity: strokeOpacity }}
-                className="transition-all duration-100"
+                className="transition-[color,background-color,border-color,opacity,transform] duration-100"
               />
 
               <circle
@@ -230,7 +230,7 @@ export function ErdRelationsLayer({
               >
                 <div className="flex items-center justify-center">
                   <div
-                    className={`group/badge flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-surface-container-high border border-outline-variant text-primary shadow-sm transition-all select-none ${
+                    className={`group/badge flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-surface-container-high border border-outline-variant text-primary shadow-sm transition-[color,background-color,border-color,opacity,transform] select-none ${
                       isSelfHovered || isConnectedToHovered
                         ? "scale-110 ring-2 ring-primary/40 shadow-md"
                         : ""

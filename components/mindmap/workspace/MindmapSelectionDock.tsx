@@ -26,7 +26,7 @@ export function MindmapSelectionDock({
       onMouseDown={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
-      className="absolute bottom-4 left-1/2 -translate-x-1/2 z-40 bg-surface-container-lowest/95 backdrop-blur-md border border-outline-variant rounded-2xl p-1.5 shadow-md flex items-center gap-1.5 animate-in fade-in slide-in-from-bottom-2 select-none"
+      className="absolute bottom-4 left-1/2 -translate-x-1/2 z-40 bg-surface-container-lowest/95 backdrop-blur-md border border-outline-variant rounded-lg p-1.5 shadow-md flex items-center gap-1.5 animate-in fade-in slide-in-from-bottom-2 select-none"
     >
       <span className="px-2 text-xs font-bold text-on-surface truncate max-w-[110px] border-r border-outline-variant/60 hidden sm:inline">
         {node.label}

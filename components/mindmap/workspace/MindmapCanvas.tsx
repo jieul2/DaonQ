@@ -154,7 +154,7 @@ export function MindmapCanvas({
                 top: `${node.y}px`,
                 transform: "translate(-50%, -50%)",
               }}
-              className={`absolute z-10 px-4 py-2.5 rounded-2xl border-2 cursor-grab active:cursor-grabbing backdrop-blur-xs ${
+              className={`absolute z-10 px-4 py-2.5 rounded-lg border-2 cursor-grab active:cursor-grabbing backdrop-blur-xs ${
                 colorDef.bg
               } ${colorDef.border} ${
                 isDragging

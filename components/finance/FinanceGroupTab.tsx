@@ -74,15 +74,15 @@ export function FinanceGroupTab({ scope, onToggleScope }: Props) {
   return (
     <div className="space-y-5">
       {/* 1. 개인 ↔ 그룹 가계부 스위칭 배너 */}
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
             <Users size={24} />
           </div>
           <div>
             <div className="flex items-center gap-2">
               <h3 className="ui-card-title text-base font-bold text-on-surface">
-                {scope === "group" ? "👥 공유 / 그룹 가계부 모드" : "👤 개인 단독 가계부 모드"}
+                {scope === "group" ? "공유 / 그룹 가계부" : "개인 가계부"}
               </h3>
               <span
                 className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
@@ -105,25 +105,23 @@ export function FinanceGroupTab({ scope, onToggleScope }: Props) {
         <button
           type="button"
           onClick={() => onToggleScope(scope === "personal" ? "group" : "personal")}
-          className="px-4 py-2.5 rounded-xl bg-primary text-on-primary font-bold text-xs sm:text-sm hover:opacity-95 shadow-xs cursor-pointer transition-all active:scale-[0.98] shrink-0"
+          className="px-4 py-2.5 rounded-xl bg-primary text-on-primary font-bold text-xs sm:text-sm hover:opacity-95 shadow-xs cursor-pointer transition-[color,background-color,border-color,opacity,transform] active:scale-[0.98] shrink-0"
         >
-          {scope === "personal" ? "👥 그룹 가계부로 전환" : "👤 개인 가계부로 전환"}
+          {scope === "personal" ? "그룹 가계부로 전환" : "개인 가계부로 전환"}
         </button>
       </div>
 
-      {/* 2. 스마트 N분의 1 더치페이(Dutch Pay) 계산기 */}
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+      {/* 2. N분의 1 정산 계산기 */}
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-outline-variant">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-              <DollarSign size={18} />
-            </div>
+            <DollarSign size={16} className="text-primary shrink-0" />
             <div>
-              <h3 className="ui-card-title text-base font-bold text-on-surface">
-                스마트 N분의 1 (더치페이) 정산 계산기
+              <h3 className="ui-card-title text-on-surface">
+                N분의 1 정산 계산기
               </h3>
-              <p className="ui-caption text-xs text-on-surface-variant">
-                모임 지출을 인원수대로 계산하고 카카오페이/토스 송금 요청 메시지를 즉시 생성합니다
+              <p className="ui-caption text-on-surface-variant">
+                모임 지출을 인원수대로 나누고 송금 안내 문구를 만듭니다.
               </p>
             </div>
           </div>
@@ -141,7 +139,7 @@ export function FinanceGroupTab({ scope, onToggleScope }: Props) {
                 type="number"
                 value={totalBill}
                 onChange={(e) => setTotalBill(Math.max(0, Number(e.target.value)))}
-                className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-xl font-mono text-base font-extrabold text-on-surface focus:outline-hidden focus:border-primary"
+                className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-xl font-mono text-base font-bold text-on-surface focus:outline-hidden focus:border-primary"
               />
             </div>
 
@@ -208,12 +206,12 @@ export function FinanceGroupTab({ scope, onToggleScope }: Props) {
           </div>
 
           {/* 우측 정산 계산 결과 & 메시지 복사 */}
-          <div className="bg-surface-container-low border border-outline-variant/60 rounded-2xl p-4 flex flex-col justify-between space-y-4">
+          <div className="bg-surface-container-low border border-outline-variant/60 rounded-lg p-4 flex flex-col justify-between space-y-4">
             <div>
               <div className="text-xs font-semibold text-on-surface-variant">
                 1인당 분할 정산 금액
               </div>
-              <div className="text-2xl sm:text-3xl font-black font-mono text-primary mt-1">
+              <div className="text-2xl sm:text-3xl font-bold font-mono text-primary mt-1">
                 ₩{splitAmount.toLocaleString()}원
               </div>
               <p className="text-xs text-on-surface-variant mt-1">
@@ -239,7 +237,7 @@ export function FinanceGroupTab({ scope, onToggleScope }: Props) {
                 className="flex-1 py-2 px-3 rounded-xl bg-primary text-on-primary font-bold text-xs flex items-center justify-center gap-1.5 hover:opacity-95 shadow-xs cursor-pointer active:scale-[0.98]"
               >
                 {copiedType === "message" ? <Check size={14} /> : <Copy size={14} />}
-                <span>{copiedType === "message" ? "복사 완료!" : "정산 메시지 복사"}</span>
+                <span>{copiedType === "message" ? "복사됨" : "정산 메시지 복사"}</span>
               </button>
 
               <button

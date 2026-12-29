@@ -135,11 +135,8 @@ export function LearningView() {
     <div className="w-full space-y-5 text-on-surface pb-10">
       {/* 상단 플랫 헤더 */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
-        <div className="min-w-0 flex-1 space-y-0.5">
+        <div className="min-w-0 flex-1">
           <h1 className="ui-page-title text-on-surface break-keep">학습 성장 리포트</h1>
-          <p className="ui-page-subtitle text-on-surface-variant break-keep">
-            최근 180일 학습 기록과 기출문제·암기장 통계를 한곳에서 확인합니다.
-          </p>
         </div>
 
         <button

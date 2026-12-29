@@ -62,7 +62,7 @@ export function ExamQuestionCard({
   return (
     <div
       id={`question-${q._id}`}
-      className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden shadow-xs"
+      className="bg-surface-container-lowest rounded-lg border border-outline-variant overflow-hidden shadow-xs"
     >
       {/* 카드 상단 배지 헤더 */}
       <div className="bg-surface-container-low px-3.5 sm:px-5 py-2.5 sm:py-3 text-on-surface text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 border-b border-outline-variant flex-wrap">
@@ -88,7 +88,7 @@ export function ExamQuestionCard({
           </button>
 
           <div
-            className={`absolute right-0 top-full mt-2 w-52 bg-surface-container-lowest text-on-surface text-xs rounded-xl p-3.5 transition-all z-50 shadow-md border border-outline-variant ${
+            className={`absolute right-0 top-full mt-2 w-52 bg-surface-container-lowest text-on-surface text-xs rounded-xl p-3.5 transition-[color,background-color,border-color,opacity,transform] z-50 shadow-md border border-outline-variant ${
               isHistoryOpen ? "opacity-100 visible" : "opacity-0 invisible pointer-events-none"
             }`}
           >
@@ -157,7 +157,7 @@ export function ExamQuestionCard({
                   : "더블클릭으로 정답 확인 (보기를 먼저 선택해주세요)"
                 : "문제 번호"
             }
-            className="font-extrabold text-xl sm:text-2xl text-primary shrink-0 select-none cursor-pointer"
+            className="font-bold text-xl sm:text-2xl text-primary shrink-0 select-none cursor-pointer"
           >
             {q.questionNumber || idx + 1}.
           </span>
@@ -247,7 +247,7 @@ export function ExamQuestionCard({
                     title={
                       !isSubmitted ? "클릭: 보기 선택 | 더블클릭: 즉시 정답 확인" : undefined
                     }
-                    className={`w-full text-left p-3.5 sm:p-4 rounded-xl border transition-all flex items-center gap-3 sm:gap-4 ${buttonClass} cursor-pointer select-none`}
+                    className={`w-full text-left p-3.5 sm:p-4 rounded-xl border transition-[color,background-color,border-color,opacity,transform] flex items-center gap-3 sm:gap-4 ${buttonClass} cursor-pointer select-none`}
                   >
                     <span
                       className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold shrink-0 shadow-xs ${badgeClass}`}
@@ -274,7 +274,7 @@ export function ExamQuestionCard({
                   }
                 }}
                 placeholder="주관식 정답을 입력하세요 (Enter: 정답 확인)"
-                className={`w-full max-w-md bg-surface-container-low border rounded-xl px-4 py-3 sm:py-3.5 text-sm sm:text-base text-on-surface focus:outline-none focus:border-primary disabled:opacity-80 transition-colors ${
+                className={`w-full max-w-md bg-surface-container-low border rounded-xl px-4 py-3 sm:py-3.5 text-sm sm:text-base text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary disabled:opacity-80 transition-colors ${
                   isSubmitted
                     ? isCorrect
                       ? "border-emerald-500 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold"
@@ -295,7 +295,7 @@ export function ExamQuestionCard({
               type="button"
               onClick={() => onSubmit(q._id, q)}
               disabled={!userAnswer || userAnswer.trim() === ""}
-              className="w-full sm:w-auto bg-primary hover:opacity-90 disabled:opacity-30 text-on-primary font-bold py-3 sm:py-2.5 px-6 sm:px-8 rounded-xl transition-all shadow-xs text-sm cursor-pointer"
+              className="w-full sm:w-auto bg-primary hover:opacity-90 disabled:opacity-30 text-on-primary font-bold py-3 sm:py-2.5 px-6 sm:px-8 rounded-xl transition-[color,background-color,border-color,opacity,transform] shadow-xs text-sm cursor-pointer"
             >
               정답 확인
             </button>

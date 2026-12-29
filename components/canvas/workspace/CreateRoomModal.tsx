@@ -65,7 +65,7 @@ export function CreateRoomModal({
               value={title}
               onChange={(e) => onTitleChange(e.target.value)}
               required
-              className="w-full bg-surface-container-low border border-outline-variant rounded-xl px-3.5 py-2 text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-hidden focus:border-primary transition-all font-medium"
+              className="w-full bg-surface-container-low border border-outline-variant rounded-xl px-3.5 py-2 text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-hidden focus:border-primary transition-[color,background-color,border-color,opacity,transform] font-medium"
             />
           </div>
 
@@ -76,7 +76,7 @@ export function CreateRoomModal({
             <select
               value={category}
               onChange={(e) => onCategoryChange(e.target.value)}
-              className="w-full bg-surface-container-low border border-outline-variant rounded-xl px-3.5 py-2 text-sm text-on-surface focus:outline-hidden focus:border-primary transition-all font-medium"
+              className="w-full bg-surface-container-low border border-outline-variant rounded-xl px-3.5 py-2 text-sm text-on-surface focus:outline-hidden focus:border-primary transition-[color,background-color,border-color,opacity,transform] font-medium"
             >
               {selectableCategories.map((cat) => (
                 <option key={cat} value={cat}>
@@ -95,7 +95,7 @@ export function CreateRoomModal({
               placeholder="회의의 목적이나 아젠다를 적어주세요."
               value={description}
               onChange={(e) => onDescriptionChange(e.target.value)}
-              className="w-full bg-surface-container-low border border-outline-variant rounded-xl px-3.5 py-2 text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-hidden focus:border-primary transition-all font-medium resize-none"
+              className="w-full bg-surface-container-low border border-outline-variant rounded-xl px-3.5 py-2 text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-hidden focus:border-primary transition-[color,background-color,border-color,opacity,transform] font-medium resize-none"
             />
           </div>
 

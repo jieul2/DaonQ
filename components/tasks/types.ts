@@ -1,9 +1,11 @@
+export type TaskViewMode = "list" | "kanban" | "swimlane";
+
 export interface TaskItem {
   id: string;
-  categoryId: string; // 소속 카테고리 ID
+  categoryId: string;
   title: string;
   memo?: string;
-  dueDate: string | null; // null이면 "기한 없음"
+  dueDate: string | null;
   completed: boolean;
   completedAt?: string | null;
   createdAt: string;

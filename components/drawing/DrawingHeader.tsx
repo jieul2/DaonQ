@@ -139,7 +139,7 @@ export function DrawingHeader({
                   value={tempTitle}
                   onChange={(e) => onTempTitleChange(e.target.value)}
                   autoFocus
-                  className="ui-section-title px-2 py-0.5 rounded-lg border border-primary bg-surface-container-low text-on-surface focus:outline-none"
+                  className="ui-section-title px-2 py-0.5 rounded-lg border border-primary bg-surface-container-low text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       onTitleSave();
@@ -240,7 +240,7 @@ export function DrawingHeader({
             ref={downloadBtnRef}
             type="button"
             onClick={handleToggleDownload}
-            className="ui-button px-3.5 py-1.5 rounded-xl bg-primary text-on-primary hover:bg-primary/90 flex items-center gap-1.5 font-medium transition-all shadow-xs shrink-0 whitespace-nowrap cursor-pointer"
+            className="ui-button px-3.5 py-1.5 rounded-xl bg-primary text-on-primary hover:bg-primary/90 flex items-center gap-1.5 font-medium transition-[color,background-color,border-color,opacity,transform] shadow-xs shrink-0 whitespace-nowrap cursor-pointer"
           >
             <Download size={15} />
             <span>내보내기</span>
@@ -254,7 +254,7 @@ export function DrawingHeader({
               <div
                 ref={downloadMenuRef}
                 style={{ top: downloadMenuPos.top, left: downloadMenuPos.left }}
-                className="fixed w-[184px] bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl p-1.5 z-[9999]"
+                className="fixed w-[184px] bg-surface-container-lowest border border-outline-variant rounded-xl shadow-md p-1.5 z-[9999]"
               >
                 <button
                   type="button"

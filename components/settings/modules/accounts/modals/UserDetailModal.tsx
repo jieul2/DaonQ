@@ -1,6 +1,7 @@
 "use client";
 
-import { Users, X } from "lucide-react";
+import { useEffect } from "react";
+import { X } from "lucide-react";
 import { GoogleIcon, KakaoIcon } from "../../../common/AuthIcons";
 import { getAuthProvider } from "../accountUtils";
 import type { UserAccountType } from "../types";
@@ -18,156 +19,142 @@ export function UserDetailModal({
   onClose,
   onToggleRole,
 }: UserDetailModalProps) {
+  useEffect(() => {
+    if (!user) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [user, onClose]);
+
   if (!user) return null;
 
   const provider = getAuthProvider(user);
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
       onClick={onClose}
     >
       <div
-        className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 w-full max-w-md space-y-4 shadow-md"
+        className="bg-surface-container-lowest border border-outline-variant rounded-lg p-5 w-full max-w-md space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-outline-variant pb-3">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-              <Users size={16} />
-            </div>
-            <h3 className="ui-card-title text-on-surface font-bold">사용자 상세 정보</h3>
-          </div>
+          <h3 className="ui-section-title text-on-surface">사용자 상세</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="닫기"
-            className="p-1 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
+            className="p-1.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer"
           >
             <X size={16} />
           </button>
         </div>
 
-        <div className="flex items-center gap-3.5 p-3.5 rounded-lg bg-surface-container-low border border-outline-variant">
+        <div className="flex items-center gap-3.5 pb-4 border-b border-outline-variant/70">
           {user.image ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={user.image}
               alt={user.name || user.email}
-              className="w-14 h-14 rounded-full object-cover ring-2 ring-primary/40 shrink-0"
+              className="w-12 h-12 rounded-full object-cover border border-outline-variant shrink-0"
             />
           ) : (
-            <div className="w-14 h-14 rounded-full bg-primary/10 text-primary font-bold text-xl flex items-center justify-center shrink-0 border border-primary/20">
+            <div className="w-12 h-12 rounded-full bg-surface-container-low text-on-surface font-semibold text-base flex items-center justify-center shrink-0 border border-outline-variant">
               {user.name ? user.name[0].toUpperCase() : user.email[0].toUpperCase()}
             </div>
           )}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h4 className="text-base font-bold text-on-surface truncate">
+              <h4 className="ui-card-title text-on-surface truncate">
                 {user.name || "학습자"}
               </h4>
-
-              {provider === "kakao" ? (
-                <span className="ui-badge px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#FEE500]/25 text-[#855900] dark:text-[#FEE500] border border-[#FEE500]/40 flex items-center gap-1">
-                  <KakaoIcon className="w-2.5 h-2.5 text-[#3C1E1E] dark:text-[#FEE500]" />
-                  <span>Kakao</span>
-                </span>
-              ) : (
-                <span className="ui-badge px-1.5 py-0.5 rounded text-[10px] font-bold bg-surface-container text-on-surface-variant border border-outline-variant flex items-center gap-1">
-                  <GoogleIcon className="w-2.5 h-2.5" />
-                  <span>Google</span>
-                </span>
-              )}
-
               <span
-                className={`ui-badge px-2 py-0.5 rounded text-[11px] font-bold ${
+                className={`ui-badge px-1.5 py-0.5 rounded text-[11px] font-medium border ${
                   user.role === "admin"
-                    ? "bg-primary/20 text-primary border border-primary/30"
-                    : "bg-surface-container text-on-surface-variant border border-outline-variant"
+                    ? "bg-primary/10 text-primary border-primary/25"
+                    : "bg-surface-container-low text-on-surface-variant border-outline-variant"
                 }`}
               >
-                {user.role === "admin" ? "관리자" : "일반 유저"}
+                {user.role === "admin" ? "관리자" : "일반"}
               </span>
             </div>
-            <p className="ui-caption font-mono text-on-surface-variant truncate mt-0.5">
+            <p className="ui-caption text-on-surface-variant truncate mt-0.5">
               {user.email}
             </p>
           </div>
         </div>
 
-        <div className="space-y-2 text-xs">
-          <div className="flex items-center justify-between p-2.5 rounded-md bg-surface-container-low/60 border border-outline-variant/60">
-            <span className="text-on-surface-variant">고유 식별자 (ID)</span>
-            <span className="font-mono text-on-surface text-[11px] truncate max-w-[200px]">
-              {user._id}
-            </span>
+        <dl className="divide-y divide-outline-variant/60 text-xs">
+          <div className="py-2 flex items-center justify-between gap-3">
+            <dt className="text-on-surface-variant shrink-0">계정 ID</dt>
+            <dd className="font-mono text-on-surface text-[11px] truncate">{user._id}</dd>
           </div>
-          <div className="flex items-center justify-between p-2.5 rounded-md bg-surface-container-low/60 border border-outline-variant/60">
-            <span className="text-on-surface-variant">최근 접속 일시</span>
-            <span className="font-medium text-on-surface">
+          <div className="py-2 flex items-center justify-between gap-3">
+            <dt className="text-on-surface-variant shrink-0">최근 접속</dt>
+            <dd className="text-on-surface tabular-nums">
               {user.lastLoginAt
                 ? new Date(user.lastLoginAt).toLocaleString("ko-KR")
-                : "접속 기록 없음"}
-            </span>
+                : "기록 없음"}
+            </dd>
           </div>
-          <div className="flex items-center justify-between p-2.5 rounded-md bg-surface-container-low/60 border border-outline-variant/60">
-            <span className="text-on-surface-variant">인증 방식</span>
-            {provider === "kakao" ? (
-              <span className="font-semibold text-xs text-on-surface flex items-center gap-1.5">
-                <span className="w-4 h-4 rounded-full bg-[#FEE500] flex items-center justify-center p-0.5 shrink-0 shadow-2xs">
-                  <KakaoIcon className="w-2.5 h-2.5 text-[#191919]" />
-                </span>
-                <span>Kakao OAuth 연동 계정</span>
-              </span>
-            ) : (
-              <span className="font-semibold text-xs text-on-surface flex items-center gap-1.5">
-                <GoogleIcon className="w-4 h-4" />
-                <span>Google OAuth 연동 계정</span>
-              </span>
-            )}
+          <div className="py-2 flex items-center justify-between gap-3">
+            <dt className="text-on-surface-variant shrink-0">로그인 방식</dt>
+            <dd className="text-on-surface flex items-center gap-1.5">
+              {provider === "kakao" ? (
+                <>
+                  <KakaoIcon className="w-3.5 h-3.5 text-on-surface" />
+                  <span>Kakao</span>
+                </>
+              ) : (
+                <>
+                  <GoogleIcon className="w-3.5 h-3.5" />
+                  <span>Google</span>
+                </>
+              )}
+            </dd>
           </div>
-        </div>
+        </dl>
 
-        <div className="pt-2 border-t border-outline-variant space-y-2">
-          <label className="ui-caption font-semibold text-on-surface block">권한 관리</label>
-          <div className="flex items-center justify-between gap-3 p-3 rounded-lg bg-surface-container-low border border-outline-variant">
-            <div>
-              <p className="ui-card-title text-on-surface">
-                {user.role === "admin" ? "관리자 권한 보유" : "일반 사용자 권한"}
-              </p>
-              <p className="ui-caption text-on-surface-variant font-light">
-                {user.role === "admin"
-                  ? "문항 관리, 시스템 운영 설정, 전체 감사 로그에 접근 가능합니다."
-                  : "기본 학습 및 모의고사 기능만 이용 가능합니다."}
-              </p>
-            </div>
-            {user.email === currentUserEmail ? (
-              <span className="ui-badge px-2 py-1 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 text-xs shrink-0">
-                본인 계정
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  void onToggleRole(user._id, user.role);
-                }}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold shrink-0 cursor-pointer transition-colors ${
-                  user.role === "admin"
-                    ? "bg-surface-container text-on-surface hover:bg-surface-container-high border border-outline-variant"
-                    : "bg-primary text-on-primary hover:opacity-90 shadow-xs"
-                }`}
-              >
-                {user.role === "admin" ? "일반 유저로 변경" : "관리자로 승격"}
-              </button>
-            )}
+        <div className="pt-3 border-t border-outline-variant flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium text-on-surface">
+              {user.role === "admin" ? "관리자 권한" : "일반 사용자 권한"}
+            </p>
+            <p className="ui-caption text-on-surface-variant">
+              {user.role === "admin"
+                ? "운영 설정 및 전체 관리 메뉴에 접근할 수 있습니다."
+                : "기본 학습 및 작업 공간을 이용합니다."}
+            </p>
           </div>
+          {user.email === currentUserEmail ? (
+            <span className="ui-badge px-2 py-1 rounded border border-outline-variant bg-surface-container-low text-on-surface-variant text-[11px] shrink-0">
+              본인
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                void onToggleRole(user._id, user.role);
+              }}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium shrink-0 cursor-pointer transition-colors ${
+                user.role === "admin"
+                  ? "border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low"
+                  : "bg-primary text-on-primary hover:opacity-90"
+              }`}
+            >
+              {user.role === "admin" ? "일반으로 변경" : "관리자 승격"}
+            </button>
+          )}
         </div>
 
         <div className="flex justify-end pt-1">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-md bg-surface-container hover:bg-surface-container-high text-on-surface ui-caption font-medium transition-colors cursor-pointer border border-outline-variant"
+            className="px-3.5 py-1.5 rounded-md bg-surface-container-lowest hover:bg-surface-container-low text-on-surface ui-caption font-medium transition-colors cursor-pointer border border-outline-variant"
           >
             닫기
           </button>

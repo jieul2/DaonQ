@@ -75,7 +75,7 @@ export function CanvasToolbar({
         <button
           type="button"
           onClick={onAddSticky}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-on-primary font-medium ui-button hover:opacity-90 transition-all cursor-pointer shadow-xs shrink-0 whitespace-nowrap"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-on-primary font-medium ui-button hover:opacity-90 transition-[color,background-color,border-color,opacity,transform] cursor-pointer shadow-xs shrink-0 whitespace-nowrap"
         >
           <Plus size={13} className="shrink-0" />
           <span>포스트잇 메모지</span>
@@ -138,7 +138,7 @@ export function CanvasToolbar({
           <button
             type="button"
             onClick={onSelectMoveTool}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-[color,background-color,border-color,opacity,transform] cursor-pointer ${
               !isHandToolActive && !isSpaceHeld
                 ? "bg-primary text-on-primary shadow-xs font-bold"
                 : "text-on-surface-variant hover:text-on-surface"
@@ -151,7 +151,7 @@ export function CanvasToolbar({
           <button
             type="button"
             onClick={onToggleHandTool}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-[color,background-color,border-color,opacity,transform] cursor-pointer ${
               isHandToolActive || isSpaceHeld
                 ? "bg-primary text-on-primary shadow-xs font-bold"
                 : "text-on-surface-variant hover:text-on-surface"

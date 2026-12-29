@@ -1,7 +1,6 @@
 "use client";
 
-import { Search, X, ShieldCheck } from "lucide-react";
-import { GoogleIcon, KakaoIcon } from "../../common/AuthIcons";
+import { Search, X } from "lucide-react";
 import type { AccountFilter, AccountStats } from "./types";
 
 interface AccountsToolbarProps {
@@ -19,87 +18,59 @@ export function AccountsToolbar({
   onFilterChange,
   stats,
 }: AccountsToolbarProps) {
+  const tabs: ReadonlyArray<{ id: AccountFilter; label: string; count: number }> = [
+    { id: "all", label: "전체", count: stats.total },
+    { id: "google", label: "Google", count: stats.google },
+    { id: "kakao", label: "카카오", count: stats.kakao },
+    { id: "admin", label: "관리자", count: stats.admin },
+  ];
+
   return (
-    <div className="space-y-2.5">
-      <div className="relative">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-outline-variant">
+      <div className="flex items-center gap-4 overflow-x-auto no-scrollbar scrollbar-none shrink-0">
+        {tabs.map((tab) => {
+          const active = activeFilter === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onFilterChange(tab.id)}
+              className={`pb-2 text-xs border-b-2 -mb-px transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap ${
+                active
+                  ? "border-primary text-primary font-semibold"
+                  : "border-transparent text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span className="text-[11px] tabular-nums opacity-75">{tab.count}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="relative pb-2 sm:pb-1.5 w-full sm:w-60 shrink-0">
         <Search
-          size={14}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none"
+          size={13}
+          className="absolute left-2.5 top-[15px] sm:top-[13px] -translate-y-1/2 text-on-surface-variant pointer-events-none"
         />
         <input
           type="text"
-          placeholder="이메일, 이름, 또는 인증방식(Google, Kakao)으로 사용자 검색..."
+          placeholder="이름·이메일 검색"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="w-full bg-surface-container-low pl-9 pr-9 py-2 rounded-md border border-outline-variant ui-body text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary transition-all"
+          aria-label="계정 검색"
+          className="w-full bg-surface-container-lowest pl-8 pr-7 py-1.5 rounded-md border border-outline-variant text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary"
         />
         {searchQuery && (
           <button
             type="button"
             onClick={() => onSearchChange("")}
             aria-label="검색어 지우기"
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface p-0.5 cursor-pointer"
+            className="absolute right-2 top-[15px] sm:top-[13px] -translate-y-1/2 text-on-surface-variant hover:text-on-surface cursor-pointer"
           >
-            <X size={13} />
+            <X size={12} />
           </button>
         )}
-      </div>
-
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-        <button
-          type="button"
-          onClick={() => onFilterChange("all")}
-          className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border ${
-            activeFilter === "all"
-              ? "bg-surface-container-high border-outline-variant text-on-surface"
-              : "bg-surface-container-low border-outline-variant/60 text-on-surface-variant hover:bg-surface-container"
-          }`}
-        >
-          <span>전체</span>
-          <span className="font-mono text-[11px] opacity-80">{stats.total}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onFilterChange("google")}
-          className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border ${
-            activeFilter === "google"
-              ? "bg-primary/15 border-primary/40 text-primary"
-              : "bg-surface-container-low border-outline-variant/60 text-on-surface-variant hover:bg-surface-container"
-          }`}
-        >
-          <GoogleIcon className="w-3.5 h-3.5" />
-          <span>Google</span>
-          <span className="font-mono text-[11px] opacity-80">{stats.google}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onFilterChange("kakao")}
-          className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border ${
-            activeFilter === "kakao"
-              ? "bg-[#FEE500]/25 border-[#FEE500]/50 text-[#855900] dark:text-[#FEE500]"
-              : "bg-surface-container-low border-outline-variant/60 text-on-surface-variant hover:bg-surface-container"
-          }`}
-        >
-          <KakaoIcon className="w-3.5 h-3.5 text-[#3C1E1E] dark:text-[#FEE500]" />
-          <span>Kakao</span>
-          <span className="font-mono text-[11px] opacity-80">{stats.kakao}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onFilterChange("admin")}
-          className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border ${
-            activeFilter === "admin"
-              ? "bg-primary/15 border-primary/40 text-primary"
-              : "bg-surface-container-low border-outline-variant/60 text-on-surface-variant hover:bg-surface-container"
-          }`}
-        >
-          <ShieldCheck size={13} className="text-primary" />
-          <span>관리자</span>
-          <span className="font-mono text-[11px] opacity-80">{stats.admin}</span>
-        </button>
       </div>
     </div>
   );

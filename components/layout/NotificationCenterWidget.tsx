@@ -178,7 +178,7 @@ export function NotificationCenterWidget({
       <div
         role="dialog"
         aria-label="알림 및 협업 요청 센터"
-        className="relative z-10 w-full max-w-md md:ml-20 md:mb-4 mx-3 mb-20 bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-2xl flex flex-col max-h-[80vh] overflow-hidden text-on-surface"
+        className="relative z-10 w-full max-w-md md:ml-20 md:mb-4 mx-3 mb-20 bg-surface-container-lowest border border-outline-variant rounded-lg shadow-md flex flex-col max-h-[80vh] overflow-hidden text-on-surface"
       >
         {/* 헤더 */}
         <div className="px-4 py-3 border-b border-outline-variant bg-surface-container-low flex items-center justify-between gap-2 shrink-0">
@@ -380,7 +380,7 @@ export function NotificationCenterWidget({
                             value={rejectReason}
                             onChange={(e) => setRejectReason(e.target.value)}
                             placeholder="거절 사유 (선택 입력)"
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-xs text-on-surface focus:outline-none focus:border-primary"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
                           />
                           <div className="flex items-center justify-end gap-1.5">
                             <button

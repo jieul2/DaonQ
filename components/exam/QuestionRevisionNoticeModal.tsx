@@ -23,7 +23,7 @@ export function QuestionRevisionNoticeModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg w-full max-w-xl shadow-md overflow-hidden flex flex-col max-h-[85vh]">
         {/* 헤더 */}
         <div className="px-5 py-4 border-b border-outline-variant bg-surface-container-low flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">

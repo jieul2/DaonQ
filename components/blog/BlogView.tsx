@@ -1,20 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import {
-  BookOpen,
-  Plus,
-  Clock,
-  Eye,
-  ThumbsUp,
-  Search,
-  Pencil,
-  Trash2,
-} from "lucide-react";
+import { Eye, Pencil, Plus, Search, ThumbsUp, Trash2, X } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { alertModal } from "@/lib/alert";
-import { stripMarkdown } from "@/lib/markdown";
+import { PageHeader } from "@/components/common/PageHeader";
 import {
   ContextMenu,
   type ContextMenuHeader,
@@ -22,10 +14,16 @@ import {
 } from "@/components/common/ContextMenu";
 import { useContextMenu } from "@/lib/hooks/useContextMenu";
 import { BLOG_DEFAULT_CATEGORIES, type BlogPostItem } from "./types";
-import { BlogArticleFormModal } from "./modals/BlogArticleFormModal";
-import { BlogArticleDetailModal } from "./modals/BlogArticleDetailModal";
+import { BlogFeedList } from "./BlogFeedList";
+import { BlogArticleReader } from "./BlogArticleReader";
+import { BlogArticleEditor } from "./BlogArticleEditor";
 
 export function BlogView() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const articleIdParam = searchParams.get("id");
+  const isWriteParam = searchParams.get("write") === "1";
+  const editIdParam = searchParams.get("edit");
   const { data: session } = useSession();
   const userEmail = session?.user?.email;
   const isAdmin = session?.user?.role === "admin";
@@ -36,9 +34,7 @@ export function BlogView() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [editingArticle, setEditingArticle] = useState<BlogPostItem | null>(null);
-  const [selectedArticle, setSelectedArticle] = useState<BlogPostItem | null>(null);
+  const [detailArticle, setDetailArticle] = useState<BlogPostItem | null>(null);
 
   const {
     menuState: blogMenuState,
@@ -66,12 +62,13 @@ export function BlogView() {
     };
   }, []);
 
-  const loadArticles = async () => {
+  const loadArticles = async (categoryOverride?: string, searchOverride?: string) => {
+    const cat = categoryOverride ?? selectedCategory;
+    const sq = searchOverride ?? searchQuery;
     try {
-      const catParam =
-        selectedCategory !== "전체" ? `&category=${encodeURIComponent(selectedCategory)}` : "";
-      const searchParam = searchQuery ? `&search=${encodeURIComponent(searchQuery)}` : "";
-      const res = await fetch(`/api/blog?limit=24${catParam}${searchParam}`);
+      const catParam = cat !== "전체" ? `&category=${encodeURIComponent(cat)}` : "";
+      const searchParam = sq.trim() ? `&search=${encodeURIComponent(sq.trim())}` : "";
+      const res = await fetch(`/api/blog?limit=100${catParam}${searchParam}`);
       if (res.ok) {
         const data = await res.json();
         setArticles(data.posts || []);
@@ -89,7 +86,7 @@ export function BlogView() {
       try {
         const catParam =
           selectedCategory !== "전체" ? `&category=${encodeURIComponent(selectedCategory)}` : "";
-        const res = await fetch(`/api/blog?limit=24${catParam}`);
+        const res = await fetch(`/api/blog?limit=100${catParam}`);
         if (res.ok && !ignore) {
           const data = await res.json();
           setArticles(data.posts || []);
@@ -106,35 +103,94 @@ export function BlogView() {
     };
   }, [selectedCategory]);
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    loadArticles();
+  // URL ?id= 또는 ?edit= 진입 시 해당 글 상세 조회
+  const targetDetailId = articleIdParam || editIdParam;
+  useEffect(() => {
+    if (!targetDetailId) return;
+    let ignore = false;
+    async function fetchDetail() {
+      try {
+        const res = await fetch(`/api/blog/${targetDetailId}`);
+        if (res.ok && !ignore) {
+          const data = await res.json();
+          if (data.post) {
+            setDetailArticle(data.post);
+            setArticles((prev) =>
+              prev.some((a) => a._id === data.post._id)
+                ? prev.map((a) => (a._id === data.post._id ? data.post : a))
+                : prev
+            );
+          }
+        }
+      } catch {}
+    }
+    fetchDetail();
+    return () => {
+      ignore = true;
+    };
+  }, [targetDetailId]);
+
+  const activeArticle = useMemo(() => {
+    if (!targetDetailId) return null;
+    if (detailArticle && detailArticle._id === targetDetailId) return detailArticle;
+    return articles.find((a) => a._id === targetDetailId) || null;
+  }, [targetDetailId, detailArticle, articles]);
+
+  const { prevArticle, nextArticle } = useMemo(() => {
+    if (!activeArticle) return { prevArticle: null, nextArticle: null };
+    const idx = articles.findIndex((a) => a._id === activeArticle._id);
+    if (idx === -1) return { prevArticle: null, nextArticle: null };
+    return {
+      prevArticle: idx > 0 ? articles[idx - 1] : null,
+      nextArticle: idx < articles.length - 1 ? articles[idx + 1] : null,
+    };
+  }, [activeArticle, articles]);
+
+  const canManage = (article: BlogPostItem) =>
+    Boolean(userEmail && (article.authorEmail === userEmail || isAdmin));
+
+  const handleOpenArticle = (post: BlogPostItem) => {
+    setDetailArticle(post);
+    router.push(`/blog?id=${encodeURIComponent(post._id)}`);
+  };
+
+  const handleBackToList = () => {
+    router.push("/blog");
   };
 
   const handleOpenCreate = () => {
-    setEditingArticle(null);
-    setIsFormOpen(true);
+    router.push("/blog?write=1");
   };
 
   const handleOpenEdit = (article: BlogPostItem) => {
-    setSelectedArticle(null);
-    setEditingArticle(article);
-    setIsFormOpen(true);
+    setDetailArticle(article);
+    router.push(`/blog?edit=${encodeURIComponent(article._id)}`);
   };
 
-  const handleArticleSaved = (savedArticle: BlogPostItem, isEdit: boolean) => {
+  const handleCancelEdit = () => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+    } else if (editIdParam) {
+      router.push(`/blog?id=${encodeURIComponent(editIdParam)}`);
+    } else {
+      router.push("/blog");
+    }
+  };
+
+  const handleSaved = (savedArticle: BlogPostItem, isEdit: boolean) => {
     if (isEdit) {
       setArticles((prev) => prev.map((a) => (a._id === savedArticle._id ? savedArticle : a)));
-      setSelectedArticle(savedArticle);
     } else {
-      loadArticles();
+      setArticles((prev) => [savedArticle, ...prev]);
     }
+    setDetailArticle(savedArticle);
+    router.replace(`/blog?id=${encodeURIComponent(savedArticle._id)}`);
   };
 
   const handleDeleteArticle = async (article: BlogPostItem) => {
     const confirmed = await alertModal.confirm({
       title: "아티클 삭제",
-      message: `'${article.title}' 아티클을 영구 삭제하시겠습니까?`,
+      message: `'${article.title}' 아티클을 삭제하시겠습니까?`,
       confirmText: "삭제",
       cancelText: "취소",
       isDestructive: true,
@@ -146,29 +202,15 @@ export function BlogView() {
       const data = await res.json();
       if (res.ok) {
         setArticles((prev) => prev.filter((a) => a._id !== article._id));
-        if (selectedArticle?._id === article._id) {
-          setSelectedArticle(null);
+        if (articleIdParam === article._id) {
+          router.push("/blog");
         }
-        toast.success("아티클이 삭제되었습니다.");
+        toast.success("아티클을 삭제했습니다.");
       } else {
         toast.error(data.error || "삭제 실패");
       }
     } catch {
       toast.error("네트워크 오류가 발생했습니다.");
-    }
-  };
-
-  const handleOpenDetail = async (post: BlogPostItem) => {
-    setSelectedArticle(post);
-    try {
-      const res = await fetch(`/api/blog/${post._id}`);
-      if (res.ok) {
-        const data = await res.json();
-        setSelectedArticle(data.post);
-        setArticles((prev) => prev.map((a) => (a._id === post._id ? data.post : a)));
-      }
-    } catch (err) {
-      console.error(err);
     }
   };
 
@@ -187,9 +229,9 @@ export function BlogView() {
 
       if (res.ok) {
         const data = await res.json();
-        if (selectedArticle && selectedArticle._id === postId) {
-          setSelectedArticle({ ...selectedArticle, likes: data.likes });
-        }
+        setDetailArticle((prev) =>
+          prev && prev._id === postId ? { ...prev, likes: data.likes } : prev
+        );
         setArticles((prev) =>
           prev.map((a) => (a._id === postId ? { ...a, likes: data.likes } : a))
         );
@@ -199,171 +241,140 @@ export function BlogView() {
     }
   };
 
-  const canManage = (article: BlogPostItem) =>
-    Boolean(userEmail && (article.authorEmail === userEmail || isAdmin));
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    loadArticles();
+  };
 
-  return (
-    <div className="w-full space-y-4">
-      {/* 1. 상단 플랫 헤더 */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
-        <div className="min-w-0 flex-1 w-full">
-          <h1 className="ui-page-title text-on-surface break-keep">인사이트 &amp; 테크 블로그</h1>
-          <p className="ui-page-subtitle block mt-0.5 break-keep text-xs sm:text-sm text-on-surface-variant line-clamp-2 md:line-clamp-none">
-            기술 아티클, 업무 노하우, 생산성 인사이트 및 다양한 생각과 기록을 공유하는 블로그 공간입니다.
-          </p>
+  const handleTagClick = (tag: string) => {
+    setSearchQuery(tag);
+    loadArticles(selectedCategory, tag);
+  };
+
+  // 1. 전체화면 글쓰기 / 수정 모드 (URL ?write=1 또는 ?edit=...)
+  if (isWriteParam) {
+    return (
+      <BlogArticleEditor
+        key="new"
+        editingArticle={null}
+        categories={categories}
+        onCancel={handleCancelEdit}
+        onSaved={handleSaved}
+      />
+    );
+  }
+
+  if (editIdParam) {
+    if (!activeArticle) {
+      return (
+        <div className="w-full py-16 text-center text-xs text-on-surface-variant">
+          글 정보를 불러오는 중...
         </div>
+      );
+    }
+    return (
+      <BlogArticleEditor
+        key={activeArticle._id}
+        editingArticle={activeArticle}
+        categories={categories}
+        onCancel={handleCancelEdit}
+        onSaved={handleSaved}
+      />
+    );
+  }
 
-        <button
-          type="button"
-          onClick={handleOpenCreate}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-on-primary font-medium ui-button hover:opacity-90 transition-all cursor-pointer shrink-0 self-start md:self-auto"
-        >
-          <Plus size={13} />
-          <span>아티클 작성</span>
-        </button>
-      </div>
-
-      {/* 2. 카테고리 & 검색 필터 */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-surface-container-lowest border border-outline-variant rounded-xl p-3">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar scrollbar-none flex-nowrap py-1 max-w-full w-full md:w-auto md:flex-1">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors shrink-0 whitespace-nowrap ${
-                selectedCategory === cat
-                  ? "bg-primary text-on-primary"
-                  : "bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-
-        <form onSubmit={handleSearch} className="relative w-full md:w-auto shrink-0">
-          <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="아티클 검색..."
-            className="w-full md:w-56 pl-8 pr-3 py-1.5 bg-surface-container-low border border-outline-variant rounded-lg text-xs text-on-surface outline-hidden focus:border-primary"
-          />
-        </form>
-      </div>
-
-      {/* 3. 아티클 카드 그리드 */}
-      <div
-        onContextMenu={(e) => openContextMenu(e, null)}
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
-      >
-        {isLoading ? (
-          <div className="col-span-full p-12 text-center bg-surface-container-lowest border border-outline-variant rounded-xl">
-            <span className="ui-caption text-on-surface-variant">아티클을 불러오는 중...</span>
-          </div>
-        ) : articles.length === 0 ? (
-          <div className="col-span-full p-12 text-center bg-surface-container-lowest border border-outline-variant rounded-xl space-y-2">
-            <BookOpen size={28} className="mx-auto text-on-surface-variant/40" />
-            <p className="ui-body text-on-surface">발행된 블로그 아티클이 없습니다.</p>
-            <p className="ui-caption text-on-surface-variant">첫 번째 학습 아티클을 작성해보세요.</p>
-          </div>
-        ) : (
-          articles.map((item) => (
-            <div
-              key={item._id}
-              onClick={() => handleOpenDetail(item)}
-              onContextMenu={(e) => openContextMenu(e, item)}
-              className="group p-5 bg-surface-container-lowest hover:bg-surface-container-low border border-outline-variant hover:border-primary/50 rounded-xl transition-all cursor-pointer flex flex-col justify-between space-y-3.5"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="ui-badge px-2 py-0.5 rounded font-bold bg-primary/10 text-primary">
-                    {item.category}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] text-on-surface-variant flex items-center gap-1 font-mono">
-                      <Clock size={11} />
-                      {item.readTime}분 읽기
-                    </span>
-                    {canManage(item) && (
-                      <div
-                        className="flex items-center gap-0.5"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEdit(item)}
-                          className="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-primary cursor-pointer transition-colors"
-                          title="아티클 수정"
-                        >
-                          <Pencil size={12} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteArticle(item)}
-                          className="p-1 rounded hover:bg-destructive/10 text-on-surface-variant hover:text-destructive cursor-pointer transition-colors"
-                          title="아티클 삭제"
-                        >
-                          <Trash2 size={12} />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <h3 className="ui-card-title text-on-surface group-hover:text-primary transition-colors line-clamp-2">
-                  {item.title}
-                </h3>
-
-                <p className="ui-caption text-on-surface-variant line-clamp-3 leading-relaxed">
-                  {stripMarkdown(item.excerpt || item.content || "").slice(0, 140)}
-                </p>
-              </div>
-
-              <div className="pt-3 border-t border-outline-variant flex items-center justify-between text-xs text-on-surface-variant">
-                <span className="font-semibold text-on-surface">{item.authorName}</span>
-                <div className="flex items-center gap-2.5">
-                  <span className="flex items-center gap-1">
-                    <Eye size={12} />
-                    {item.views}
-                  </span>
-                  <span className="flex items-center gap-1 text-primary">
-                    <ThumbsUp size={12} />
-                    {item.likes?.length || 0}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-
-      {/* 아티클 작성 / 수정 모달 */}
-      {isFormOpen && (
-        <BlogArticleFormModal
-          key={editingArticle?._id || "new"}
-          isOpen={isFormOpen}
-          editingArticle={editingArticle}
-          categories={categories}
-          onClose={() => {
-            setIsFormOpen(false);
-            setEditingArticle(null);
-          }}
-          onSaved={handleArticleSaved}
-        />
-      )}
-
-      {/* 아티클 상세 리더 모달 */}
-      <BlogArticleDetailModal
-        article={selectedArticle}
+  // 2. 전체화면 아티클 리더 모드 (?id=...)
+  if (articleIdParam && activeArticle) {
+    return (
+      <BlogArticleReader
+        article={activeArticle}
         userEmail={userEmail}
-        isAdmin={isAdmin}
-        onClose={() => setSelectedArticle(null)}
+        canManage={canManage(activeArticle)}
+        prevArticle={prevArticle}
+        nextArticle={nextArticle}
+        onBack={handleBackToList}
+        onSelectArticle={handleOpenArticle}
         onEdit={handleOpenEdit}
         onDelete={handleDeleteArticle}
         onToggleLike={handleToggleLike}
+      />
+    );
+  }
+
+  // 3. 피드 목록 모드
+  return (
+    <div className="w-full space-y-4 pb-12">
+      <PageHeader
+        title="테크 블로그"
+        badge={`${articles.length}편`}
+        actions={
+          <>
+            <form onSubmit={handleSearch} className="relative w-44 sm:w-56 shrink-0">
+              <Search
+                size={13}
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="아티클 검색"
+                aria-label="아티클 검색"
+                className="w-full pl-8 pr-7 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-md text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    loadArticles(selectedCategory, "");
+                  }}
+                  aria-label="검색어 지우기"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface cursor-pointer"
+                >
+                  <X size={12} />
+                </button>
+              )}
+            </form>
+            <button
+              type="button"
+              onClick={handleOpenCreate}
+              className="ui-button inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-on-primary hover:opacity-90 cursor-pointer shrink-0 whitespace-nowrap"
+            >
+              <Plus size={14} />
+              <span>글쓰기</span>
+            </button>
+          </>
+        }
+      />
+
+      {/* 언더라인 카테고리 탭 */}
+      <div className="flex items-center gap-4 border-b border-outline-variant overflow-x-auto no-scrollbar scrollbar-none flex-nowrap">
+        {categories.map((cat) => (
+          <button
+            key={cat}
+            type="button"
+            onClick={() => setSelectedCategory(cat)}
+            className={`pb-2.5 text-xs sm:text-sm border-b-2 -mb-px cursor-pointer transition-colors shrink-0 whitespace-nowrap ${
+              selectedCategory === cat
+                ? "border-primary text-primary font-semibold"
+                : "border-transparent text-on-surface-variant hover:text-on-surface"
+            }`}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+
+      <BlogFeedList
+        articles={articles}
+        isLoading={isLoading}
+        canManage={canManage}
+        onOpenArticle={handleOpenArticle}
+        onEditArticle={handleOpenEdit}
+        onDeleteArticle={handleDeleteArticle}
+        onTagClick={handleTagClick}
+        onContextMenu={openContextMenu}
       />
 
       <ContextMenu
@@ -376,15 +387,14 @@ export function BlogView() {
             ? ({
                 title: blogMenuState.data.title,
                 badge: blogMenuState.data.category,
-                subtitle: `작성자: ${blogMenuState.data.authorName}`,
+                subtitle: blogMenuState.data.authorName,
                 metaChips: [
                   { label: "조회", value: String(blogMenuState.data.views) },
                   { label: "좋아요", value: String(blogMenuState.data.likes?.length || 0) },
-                  { label: "읽기", value: `${blogMenuState.data.readTime}분` },
                 ],
               } satisfies ContextMenuHeader)
             : ({
-                title: "인사이트 & 테크 블로그",
+                title: "테크 블로그",
                 badge: selectedCategory,
               } satisfies ContextMenuHeader)
         }
@@ -399,7 +409,7 @@ export function BlogView() {
                       label: "아티클 읽기",
                       icon: <Eye size={14} className="text-primary" />,
                       variant: "primary",
-                      onClick: () => handleOpenDetail(blogMenuState.data!),
+                      onClick: () => handleOpenArticle(blogMenuState.data!),
                     },
                     {
                       id: "like-article",
@@ -407,7 +417,7 @@ export function BlogView() {
                         userEmail && blogMenuState.data.likes?.includes(userEmail)
                           ? "도움돼요 취소"
                           : "도움이 됐어요",
-                      icon: <ThumbsUp size={14} className="text-sky-500" />,
+                      icon: <ThumbsUp size={14} />,
                       onClick: () => handleToggleLike(blogMenuState.data!._id),
                     },
                     {
@@ -425,13 +435,13 @@ export function BlogView() {
                         items: [
                           {
                             id: "edit-article",
-                            label: "아티클 수정",
+                            label: "수정",
                             icon: <Pencil size={14} className="text-primary" />,
                             onClick: () => handleOpenEdit(blogMenuState.data!),
                           },
                           {
                             id: "delete-article",
-                            label: "아티클 삭제",
+                            label: "삭제",
                             icon: <Trash2 size={14} />,
                             variant: "danger" as const,
                             onClick: () => handleDeleteArticle(blogMenuState.data!),
@@ -447,7 +457,7 @@ export function BlogView() {
                   items: [
                     {
                       id: "write-new-article-empty",
-                      label: "새 아티클 작성하기",
+                      label: "새 아티클 작성",
                       icon: <Plus size={14} className="text-primary" />,
                       variant: "primary",
                       onClick: handleOpenCreate,

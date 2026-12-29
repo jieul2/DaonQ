@@ -3,52 +3,37 @@
 import React from "react";
 import Link from "next/link";
 import {
-  Calendar,
   ArrowRight,
-  CheckCircle2,
-  Trash2,
-  Edit2,
-  ChevronDown,
-  ChevronUp,
+  Calendar,
   CheckCheck,
+  Edit2,
+  FileText,
   Share2,
+  Trash2,
 } from "lucide-react";
 import type { BacklogItem } from "@/lib/roadmapTypes";
 
 export function getPriorityBadge(p: BacklogItem["priority"]) {
   switch (p) {
     case "urgent":
-      return { text: "긴급", className: "bg-red-500/15 text-red-500 border-red-500/30" };
+      return { text: "긴급", className: "bg-red-500/12 text-red-600 dark:text-red-400 border-red-500/25" };
     case "high":
-      return { text: "높음", className: "bg-amber-500/15 text-amber-500 border-amber-500/30" };
+      return { text: "높음", className: "bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/25" };
     case "medium":
-      return { text: "보통", className: "bg-blue-500/15 text-blue-500 border-blue-500/30" };
+      return { text: "보통", className: "bg-primary/10 text-primary border-primary/20" };
     case "low":
     default:
       return {
-        text: "없음",
-        className: "bg-surface-container-high text-on-surface-variant border-outline-variant",
+        text: "낮음",
+        className: "bg-surface-container text-on-surface-variant border-outline-variant",
       };
   }
 }
 
 export function GhostBacklogCard({ item }: { item: BacklogItem }) {
-  const badge = getPriorityBadge(item.priority);
-
   return (
-    <div className="border border-dashed border-outline-variant bg-surface-container-low/70 rounded-md p-3 space-y-1.5 opacity-80 pointer-events-none transition-colors">
-      <div className="flex items-center justify-between">
-        <span className={`px-2 py-0.5 rounded text-xs font-medium border ${badge.className}`}>
-          {badge.text}
-        </span>
-        <span className="text-[11px] font-mono text-on-surface-variant font-medium">이동 예정 위치</span>
-      </div>
-      <h4 className="font-semibold text-sm text-on-surface line-clamp-1">{item.title}</h4>
-      {item.description && (
-        <p className="text-xs text-on-surface-variant font-light line-clamp-1">
-          {item.description}
-        </p>
-      )}
+    <div className="border border-dashed border-primary/50 bg-primary/5 rounded-md px-3 py-2 pointer-events-none">
+      <p className="text-sm font-medium text-primary/80 truncate">{item.title}</p>
     </div>
   );
 }
@@ -58,10 +43,9 @@ interface BacklogCardProps {
   colId: BacklogItem["status"];
   index: number;
   isDragging: boolean;
-  isExpanded: boolean;
   onDragStart: (e: React.DragEvent, id: string) => void;
   onDragOver: (e: React.DragEvent, colId: BacklogItem["status"], idx: number) => void;
-  onToggleExpand: (id: string) => void;
+  onViewClick: (item: BacklogItem) => void;
   onShareClick: (id: string) => void;
   onEditClick: (item: BacklogItem) => void;
   onDeleteClick: (id: string) => void;
@@ -75,10 +59,9 @@ export function BacklogCard({
   colId,
   index,
   isDragging,
-  isExpanded,
   onDragStart,
   onDragOver,
-  onToggleExpand,
+  onViewClick,
   onShareClick,
   onEditClick,
   onDeleteClick,
@@ -87,53 +70,48 @@ export function BacklogCard({
   onContextMenu,
 }: BacklogCardProps) {
   const badge = getPriorityBadge(item.priority);
+  const hasDesc = Boolean(item.description && item.description.trim());
 
   return (
     <div
       draggable
       onDragStart={(e) => onDragStart(e, item.id)}
       onDragOver={(e) => onDragOver(e, colId, index)}
+      onClick={() => onViewClick(item)}
       onContextMenu={(e) => onContextMenu(e, item)}
-      className={`bg-surface-container-low hover:bg-surface-container border border-outline-variant rounded-md p-3 space-y-2 transition-all group cursor-grab active:cursor-grabbing ${
-        isDragging ? "opacity-30 border-dashed" : "opacity-100"
+      className={`group bg-surface-container-low/70 hover:bg-surface-container-low border border-outline-variant hover:border-primary/40 rounded-md px-3 py-2.5 space-y-2 transition-colors cursor-pointer ${
+        isDragging ? "opacity-30 border-dashed" : ""
       }`}
     >
-      {/* 카드 상단 배지 & 액션 */}
+      {/* 상단: 우선순위 + 공유 배지 + 호버 액션 */}
       <div className="flex items-center justify-between gap-1.5">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className={`px-2 py-0.5 rounded text-xs font-medium border ${badge.className}`}>
+        <div className="flex items-center gap-1 flex-wrap min-w-0">
+          <span className={`px-1.5 py-0.5 rounded text-[11px] font-medium border leading-none ${badge.className}`}>
             {badge.text}
           </span>
-          {item.status === "promoted" && (
-            <span className="px-2 py-0.5 rounded text-xs font-medium bg-surface-container text-secondary border border-outline-variant flex items-center gap-1">
-              <CheckCircle2 size={12} />
-              <span>로드맵 반영됨</span>
-            </span>
-          )}
-          {item.isCardShared ? (
-            <span
-              className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
-              title={`공유자: ${item.authorEmail || ""}`}
-            >
+          {item.isCardShared && (
+            <span className="px-1.5 py-0.5 rounded text-[11px] bg-primary/10 text-primary leading-none">
               공유받음
             </span>
-          ) : (item.sharedWithEmails?.length || 0) > 0 ? (
-            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-primary/10 text-primary border border-primary/25">
-              공유 {item.sharedWithEmails?.length}명
+          )}
+          {!item.isCardShared && (item.sharedWithEmails?.length || 0) > 0 && (
+            <span className="px-1.5 py-0.5 rounded text-[11px] bg-surface-container text-on-surface-variant tabular-nums leading-none">
+              공유 {item.sharedWithEmails?.length}
             </span>
-          ) : null}
+          )}
         </div>
 
-        <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
+        <div
+          className="flex items-center gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0"
+          onClick={(e) => e.stopPropagation()}
+        >
           {!item.isCardShared && (
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onShareClick(item.id);
-              }}
+              onClick={() => onShareClick(item.id)}
               className="p-1 text-on-surface-variant hover:text-primary rounded cursor-pointer"
-              title="이 카드만 이메일로 즉시 공유"
+              title="이메일 공유"
+              aria-label="이메일 공유"
             >
               <Share2 size={12} />
             </button>
@@ -143,6 +121,7 @@ export function BacklogCard({
             onClick={() => onEditClick(item)}
             className="p-1 text-on-surface-variant hover:text-on-surface rounded cursor-pointer"
             title="수정"
+            aria-label="수정"
           >
             <Edit2 size={12} />
           </button>
@@ -150,8 +129,9 @@ export function BacklogCard({
             <button
               type="button"
               onClick={() => onDeleteClick(item.id)}
-              className="p-1 text-on-surface-variant hover:text-destructive rounded cursor-pointer"
+              className="p-1 text-on-surface-variant hover:text-error rounded cursor-pointer"
               title="삭제"
+              aria-label="삭제"
             >
               <Trash2 size={12} />
             </button>
@@ -159,104 +139,54 @@ export function BacklogCard({
         </div>
       </div>
 
-      {/* 카드 제목 */}
-      <h4 className="font-bold text-sm sm:text-base text-on-surface leading-snug">{item.title}</h4>
+      {/* 컴팩트 제목 (본문은 클릭 시 상세 모달에서 열람) */}
+      <h4 className="text-sm font-medium text-on-surface leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+        {item.title}
+      </h4>
 
-      {/* 카드 설명 */}
-      {item.description && (
-        <div className="space-y-1">
-          <p
-            className={`text-xs sm:text-sm text-on-surface-variant font-light leading-relaxed transition-all ${
-              isExpanded ? "" : "line-clamp-2"
-            }`}
-          >
-            {item.description}
-          </p>
-          {item.description.length > 55 && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleExpand(item.id);
-              }}
-              className="text-xs text-primary hover:underline font-semibold flex items-center gap-0.5 cursor-pointer"
-            >
-              {isExpanded ? (
-                <>
-                  <span>접기</span>
-                  <ChevronUp size={11} />
-                </>
-              ) : (
-                <>
-                  <span>더보기</span>
-                  <ChevronDown size={11} />
-                </>
-              )}
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* 태그 목록 */}
-      {Array.isArray(item.tags) && item.tags.length > 0 && (
-        <div className="flex flex-wrap gap-1 pt-0.5">
-          {item.tags.slice(0, 3).map((t) => (
-            <span
-              key={t}
-              className="text-xs px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-light"
-            >
-              #{t}
-            </span>
-          ))}
-          {item.tags.length > 3 && (
-            <span className="text-xs px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono">
-              +{item.tags.length - 3}
+      {/* 하단 한 줄 메타 + 전환/로드맵 링크 */}
+      <div
+        className="flex items-center justify-between gap-2 text-[11px] text-on-surface-variant pt-1"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="tabular-nums shrink-0">{item.createdAt.slice(5)}</span>
+          {hasDesc && <FileText size={11} className="shrink-0 opacity-75" aria-label="상세 내용 있음" />}
+          {item.tags.length > 0 && (
+            <span className="truncate max-w-[84px]">
+              #{item.tags[0]}
+              {item.tags.length > 1 ? ` +${item.tags.length - 1}` : ""}
             </span>
           )}
         </div>
-      )}
-
-      {/* 카드 하단 메타 & 프로젝트 전환 버튼 */}
-      <div className="pt-2 border-t border-outline-variant flex items-center justify-between text-xs">
-        <span className="text-on-surface-variant font-mono text-xs font-light">
-          {item.createdAt}
-        </span>
 
         {item.status !== "promoted" ? (
           <button
+            type="button"
             onClick={() => onPromoteClick(item)}
-            className="flex items-center gap-1 px-2.5 py-1 rounded bg-surface-container hover:bg-surface-container-high text-primary font-medium text-xs transition-colors cursor-pointer"
-            title="프로젝트 로드맵으로 등록합니다"
+            className="inline-flex items-center gap-0.5 text-[11px] font-medium text-primary hover:underline cursor-pointer shrink-0"
+            title="프로젝트 로드맵으로 전환"
           >
-            <Calendar size={12} />
-            <span>프로젝트로 전환</span>
+            <Calendar size={11} />
+            <span>전환</span>
           </button>
         ) : (
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onCompleteClick(item);
-              }}
-              className="flex items-center gap-1 px-2 py-0.5 rounded bg-primary/10 hover:bg-primary/20 text-primary font-semibold text-xs transition-colors cursor-pointer"
-              title="프로젝트를 완료 처리하고 '끝난 보관함'으로 이동합니다"
+              onClick={() => onCompleteClick(item)}
+              className="inline-flex items-center gap-0.5 text-[11px] text-on-surface-variant hover:text-primary cursor-pointer"
+              title="완료 처리"
             >
-              <CheckCheck size={12} />
-              <span>종료</span>
+              <CheckCheck size={11} />
             </button>
             <Link
-              href={`/projects?id=${item.id}`}
-              onClick={() => {
-                if (typeof window !== "undefined") {
-                  localStorage.setItem("daonq_selected_project_id", item.id);
-                }
-              }}
-              className="flex items-center gap-0.5 text-on-surface-variant hover:text-primary font-medium text-xs transition-colors"
-              title="프로젝트 로드맵 화면으로 이동"
+              href={`/projects?id=${encodeURIComponent(item.id)}`}
+              className="inline-flex items-center gap-0.5 text-[11px] font-medium text-primary hover:underline"
+              title="로드맵 열기"
             >
               <span>로드맵</span>
-              <ArrowRight size={11} />
+              <ArrowRight size={10} />
             </Link>
           </div>
         )}

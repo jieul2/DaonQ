@@ -19,7 +19,7 @@ export function RevisionDiffModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl max-w-xl w-full shadow-2xl p-5 space-y-4 animate-in fade-in-50 zoom-in-95 flex flex-col max-h-[85vh]">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg max-w-xl w-full shadow-md p-5 space-y-4 animate-in fade-in-50 zoom-in-95 flex flex-col max-h-[85vh]">
         <div className="flex items-center justify-between pb-2 border-b border-outline-variant">
           <div className="flex items-center gap-2">
             <span className="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-primary text-on-primary">

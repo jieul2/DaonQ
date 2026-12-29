@@ -238,7 +238,7 @@ export function CollaborationShareModal({
       <div
         role="dialog"
         aria-label="협업 공유 관리"
-        className="relative z-10 w-full max-w-lg bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh] text-on-surface"
+        className="relative z-10 w-full max-w-lg bg-surface-container-lowest border border-outline-variant rounded-lg shadow-md overflow-hidden flex flex-col max-h-[88vh] text-on-surface"
       >
         {/* 헤더 */}
         <div className="px-5 py-3.5 border-b border-outline-variant bg-surface-container-low flex items-center justify-between gap-3 shrink-0">
@@ -299,7 +299,7 @@ export function CollaborationShareModal({
                     value={inviteEmail}
                     onChange={(e) => setInviteEmail(e.target.value)}
                     placeholder="user@example.com"
-                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant text-xs text-on-surface focus:outline-none focus:border-primary"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
                   />
                 </div>
                 <select
@@ -307,7 +307,7 @@ export function CollaborationShareModal({
                   onChange={(e) =>
                     setInviteRole(e.target.value as CollabRole)
                   }
-                  className="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant text-xs font-semibold text-on-surface focus:outline-none focus:border-primary"
+                  className="px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant text-xs font-semibold text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
                 >
                   <option value="editor">편집 가능 (Editor)</option>
                   <option value="viewer">읽기 전용 (Viewer)</option>
@@ -319,7 +319,7 @@ export function CollaborationShareModal({
                 value={inviteMessage}
                 onChange={(e) => setInviteMessage(e.target.value)}
                 placeholder="초대 메시지 (선택)"
-                className="w-full px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant text-xs text-on-surface focus:outline-none focus:border-primary"
+                className="w-full px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
               />
 
               <button

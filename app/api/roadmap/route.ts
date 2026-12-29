@@ -7,6 +7,23 @@ import Idea from "@/models/Idea";
 import { withAudit } from "@/lib/withAudit";
 import { getCollabAccess, getUserCollabGroups } from "@/lib/collaborationServer";
 
+function formatLocalDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getDefaultPeriod(): { startDate: string; endDate: string } {
+  const start = new Date();
+  const end = new Date(start);
+  end.setDate(end.getDate() + 27);
+  return {
+    startDate: formatLocalDate(start),
+    endDate: formatLocalDate(end),
+  };
+}
+
 // 1. 로드맵 조회 (단건 또는 본인+협업 수락된 공유 로드맵 목록)
 async function handleGet(req: Request) {
   const session = await getServerSession(authOptions);
@@ -20,7 +37,7 @@ async function handleGet(req: Request) {
 
   await dbConnect();
   const url = new URL(req.url);
-  const projectId = url.searchParams.get("projectId");
+  const projectId = url.searchParams.get("projectId")?.trim() || "";
   const listMode = url.searchParams.get("list") === "true";
 
   const groups = await getUserCollabGroups("roadmap", userEmail);
@@ -28,6 +45,8 @@ async function handleGet(req: Request) {
   const sharedProjectIds = groups
     .filter((g) => g.ownerEmail !== userEmail)
     .map((g) => g.targetId);
+
+  const defaults = getDefaultPeriod();
 
   if (listMode) {
     const [roadmaps, sharedIdeas] = await Promise.all([
@@ -62,6 +81,7 @@ async function handleGet(req: Request) {
       resultMap.set(pid, {
         ...r,
         projectId: pid,
+        itemCount: Array.isArray(r.items) ? r.items.length : 0,
         isOwner,
         isShared: !isOwner || (group?.members?.length || r.members?.length || 0) > 0,
         collabRole,
@@ -70,7 +90,7 @@ async function handleGet(req: Request) {
       });
     }
 
-    // 백로그에서 전환된 직후 아직 ProjectRoadmap 문서가 생성되기 전인 공유 프로젝트도 목록에 포함
+    // 협업 수락됐으나 아직 ProjectRoadmap 문서가 생성되기 전인 공유 프로젝트 포함
     for (const group of groups) {
       if (group.ownerEmail !== userEmail && !resultMap.has(group.targetId)) {
         const linkedIdea = sharedIdeas.find((i) => i.id === group.targetId);
@@ -80,14 +100,15 @@ async function handleGet(req: Request) {
           authorEmail: group.ownerEmail,
           name: linkedIdea?.title || group.targetTitle,
           description: linkedIdea?.description || "",
-          startDate: linkedIdea?.startDate || "2026-10-15",
-          endDate: linkedIdea?.endDate || "2026-11-04",
+          startDate: linkedIdea?.startDate || defaults.startDate,
+          endDate: linkedIdea?.endDate || defaults.endDate,
           createdAt: group.createdAt,
+          itemCount: 0,
           isOwner: false,
           isShared: true,
           collabRole: member?.role || "viewer",
           ownerName: group.ownerName,
-          memberCount: (group.members?.length || 0) + 1,
+          memberCount: (group?.members?.length || 0) + 1,
           items: [],
         });
       }
@@ -131,10 +152,7 @@ async function handleGet(req: Request) {
     );
   }
 
-  const roadmap = await ProjectRoadmap.findOne({
-    $or: [{ authorEmail: userEmail }, { "members.email": userEmail }],
-  }).lean();
-  return NextResponse.json(roadmap || null, { status: 200 });
+  return NextResponse.json(null, { status: 200 });
 }
 
 // 2. 로드맵 생성/동기화 (소유자 및 editor 권한 협업자 허용)
@@ -150,8 +168,15 @@ async function handlePost(req: Request) {
 
   await dbConnect();
   const body = await req.json();
-  const projectId = body.projectId || body.id || "proj-1";
+  const projectId = String(body.projectId || body.id || "").trim();
+  if (!projectId) {
+    return NextResponse.json(
+      { success: false, error: "projectId가 필요합니다." },
+      { status: 400 }
+    );
+  }
 
+  const defaults = getDefaultPeriod();
   const existing = await ProjectRoadmap.findOne({ projectId }).lean();
   const access = await getCollabAccess(
     "roadmap",
@@ -184,11 +209,11 @@ async function handlePost(req: Request) {
             body.description !== undefined
               ? body.description
               : existing.description || "",
-          startDate: body.startDate || existing.startDate || "2026-10-15",
-          endDate: body.endDate || existing.endDate || "2026-11-04",
+          startDate: body.startDate || existing.startDate || defaults.startDate,
+          endDate: body.endDate || existing.endDate || defaults.endDate,
           isPublic:
             body.isPublic !== undefined ? body.isPublic : existing.isPublic,
-          items: body.items || [],
+          items: Array.isArray(body.items) ? body.items : [],
         },
       },
       { returnDocument: "after" }
@@ -197,7 +222,6 @@ async function handlePost(req: Request) {
     return NextResponse.json({ success: true, data: updated }, { status: 200 });
   }
 
-  // 아직 ProjectRoadmap 문서가 없지만 협업자로 접근해 처음 저장하는 경우 원래 백로그/그룹 소유자 유지
   const targetOwnerEmail =
     access.group?.ownerEmail && access.canEdit
       ? access.group.ownerEmail
@@ -208,8 +232,8 @@ async function handlePost(req: Request) {
     projectId,
     name: body.name || "프로젝트 로드맵",
     description: body.description || "",
-    startDate: body.startDate || "2026-10-15",
-    endDate: body.endDate || "2026-11-04",
+    startDate: body.startDate || defaults.startDate,
+    endDate: body.endDate || defaults.endDate,
     isPublic: body.isPublic !== undefined ? body.isPublic : false,
     members:
       access.group?.members?.map((m) => ({
@@ -219,7 +243,7 @@ async function handlePost(req: Request) {
       })) ||
       body.members ||
       [],
-    items: body.items || [],
+    items: Array.isArray(body.items) ? body.items : [],
   };
 
   const created = await ProjectRoadmap.findOneAndUpdate(

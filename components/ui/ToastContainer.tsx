@@ -63,7 +63,7 @@ function ToastCard({ toast, onClose }: { toast: ToastItem; onClose: () => void }
   return (
     <div
       role="alert"
-      className={`pointer-events-auto bg-surface-container-lowest border ${borderColor} rounded-lg p-3 shadow-lg flex items-start gap-2.5 transition-all duration-200 animate-fade-in`}
+      className={`pointer-events-auto bg-surface-container-lowest border ${borderColor} rounded-lg p-3 shadow-lg flex items-start gap-2.5 transition-[color,background-color,border-color,opacity,transform] duration-200 animate-fade-in`}
     >
       <div className="shrink-0 mt-0.5">
         <Icon size={16} className={iconColor} />
@@ -71,7 +71,7 @@ function ToastCard({ toast, onClose }: { toast: ToastItem; onClose: () => void }
 
       <div className="flex-1 min-w-0 pr-1">
         <div className="flex items-center gap-1.5 mb-0.5">
-          <span className={`text-[10px] font-bold ${iconColor} uppercase tracking-wider`}>
+          <span className={`text-[11px] font-semibold ${iconColor}`}>
             {badgeText}
           </span>
         </div>

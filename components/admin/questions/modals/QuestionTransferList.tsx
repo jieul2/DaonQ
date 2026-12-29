@@ -92,7 +92,7 @@ function TransferColumn({
           value={searchValue}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={placeholder}
-          className="w-full bg-surface-container-low border border-outline-variant rounded-md pl-7 pr-3 py-1.5 text-xs text-on-surface focus:outline-none focus:border-primary"
+          className="w-full bg-surface-container-low border border-outline-variant rounded-md pl-7 pr-3 py-1.5 text-xs text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus:border-primary"
         />
       </div>
 

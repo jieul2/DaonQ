@@ -1,6 +1,6 @@
 "use client";
 
-import { Database, Layers, Loader2, Search, X } from "lucide-react";
+import { Database, Loader2, Search, X } from "lucide-react";
 import { KNOWN_COLLECTIONS } from "./collectionMetadata";
 import {
   CATEGORY_FILTER_TABS,
@@ -30,50 +30,48 @@ export function CollectionSidebar({
   onCollectionSearchChange,
 }: CollectionSidebarProps) {
   return (
-    <div className="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-2xl p-4 sm:p-5 space-y-4">
+    <div className="lg:col-span-4 lg:pr-4 lg:border-r lg:border-outline-variant space-y-3">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Layers size={18} className="text-primary" />
-          <h2 className="ui-section-title text-on-surface">스키마 컬렉션 목록</h2>
-        </div>
-        <span className="ui-badge bg-surface-container-high text-on-surface-variant px-2 py-0.5 rounded-md">
+        <h3 className="ui-card-title text-on-surface">컬렉션 목록</h3>
+        <span className="ui-caption text-on-surface-variant tabular-nums">
           {collections.length}개
         </span>
       </div>
 
       <div className="relative">
         <Search
-          size={16}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant"
+          size={14}
+          className="absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none"
         />
         <input
           type="text"
           value={collectionSearch}
           onChange={(e) => onCollectionSearchChange(e.target.value)}
-          placeholder="컬렉션명, 한국어 라벨 검색..."
-          className="w-full pl-9 pr-8 py-2 text-sm rounded-xl bg-surface-container-low border border-outline-variant focus:outline-none focus:ring-2 focus:ring-primary text-on-surface placeholder:text-on-surface-variant/60"
+          placeholder="컬렉션 검색..."
+          className="w-full pl-8 pr-7 py-1.5 text-xs rounded-md bg-surface-container-lowest border border-outline-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 text-on-surface placeholder:text-on-surface-variant"
         />
         {collectionSearch && (
           <button
             type="button"
             onClick={() => onCollectionSearchChange("")}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface cursor-pointer"
+            aria-label="검색어 지우기"
           >
-            <X size={14} />
+            <X size={13} />
           </button>
         )}
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-1 border-b border-outline-variant pb-2">
         {CATEGORY_FILTER_TABS.map((cat) => (
           <button
             key={cat.id}
             type="button"
             onClick={() => onCategoryFilterChange(cat.id)}
-            className={`ui-badge px-2.5 py-1 rounded-lg transition-all ${
+            className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
               categoryFilter === cat.id
-                ? "bg-primary text-on-primary font-semibold"
-                : "bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high"
+                ? "bg-primary text-on-primary"
+                : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
             }`}
           >
             {cat.label}
@@ -81,11 +79,11 @@ export function CollectionSidebar({
         ))}
       </div>
 
-      <div className="space-y-1.5 max-h-[640px] overflow-y-auto pr-1">
+      <div className="divide-y divide-outline-variant/60 max-h-[600px] overflow-y-auto border-b border-outline-variant/60">
         {isLoadingCollections ? (
-          <div className="py-12 flex flex-col items-center justify-center gap-2 text-on-surface-variant">
-            <Loader2 size={24} className="animate-spin text-primary" />
-            <span className="ui-caption">컬렉션 인덱스 탐색 중...</span>
+          <div className="py-10 flex flex-col items-center justify-center gap-2 text-on-surface-variant">
+            <Loader2 size={20} className="animate-spin text-primary" />
+            <span className="ui-caption">불러오는 중...</span>
           </div>
         ) : collections.length === 0 ? (
           <div className="py-10 text-center text-on-surface-variant ui-caption">
@@ -102,42 +100,37 @@ export function CollectionSidebar({
                 key={col.name}
                 type="button"
                 onClick={() => onSelectCollection(col.name)}
-                className={`w-full text-left p-3 rounded-xl transition-all border flex items-center justify-between gap-3 ${
+                className={`w-full text-left px-2.5 py-2.5 transition-colors flex items-center justify-between gap-2.5 cursor-pointer ${
                   isSelected
-                    ? "bg-primary/10 border-primary text-on-surface ring-1 ring-primary shadow-xs"
-                    : "bg-surface-container-low/70 border-outline-variant/60 hover:bg-surface-container hover:border-outline-variant text-on-surface"
+                    ? "bg-primary/8 text-on-surface"
+                    : "hover:bg-surface-container-low/70 text-on-surface"
                 }`}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                      isSelected
-                        ? "bg-primary text-on-primary"
-                        : "bg-surface-container-high text-on-surface-variant"
-                    }`}
-                  >
-                    <IconComponent size={16} />
-                  </div>
+                <div className="flex items-center gap-2 min-w-0">
+                  <IconComponent
+                    size={14}
+                    className={`shrink-0 ${isSelected ? "text-primary" : "text-on-surface-variant"}`}
+                  />
                   <div className="min-w-0 truncate">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-semibold text-sm truncate">
-                        {meta?.label || col.name}
-                      </span>
+                    <div
+                      className={`text-xs truncate ${
+                        isSelected ? "font-semibold text-primary" : "font-medium text-on-surface"
+                      }`}
+                    >
+                      {meta?.label || col.name}
                     </div>
-                    <div className="text-xs text-on-surface-variant font-mono truncate">
+                    <div className="text-[11px] text-on-surface-variant font-mono truncate">
                       {col.name}
                     </div>
                   </div>
                 </div>
 
                 <span
-                  className={`ui-badge px-2 py-0.5 rounded-full shrink-0 tabular-nums ${
-                    isSelected
-                      ? "bg-primary text-on-primary font-bold"
-                      : "bg-surface-container-high text-on-surface-variant"
+                  className={`text-[11px] shrink-0 tabular-nums ${
+                    isSelected ? "text-primary font-semibold" : "text-on-surface-variant"
                   }`}
                 >
-                  {col.count.toLocaleString()}건
+                  {col.count.toLocaleString()}
                 </span>
               </button>
             );

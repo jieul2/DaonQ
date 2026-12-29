@@ -1,8 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
-import { X, Calendar as CalendarIcon, Trash2, ExternalLink } from "lucide-react";
-import { CalendarEvent, DEFAULT_CATEGORIES, getLocalDateKey, formatDateKey, getLocalTimeStr } from "./calendarTypes";
+import React, { useEffect, useState } from "react";
+import { X, Trash2, ExternalLink } from "lucide-react";
+import {
+  CalendarEvent,
+  DEFAULT_CATEGORIES,
+  getLocalDateKey,
+  formatDateKey,
+  getLocalTimeStr,
+} from "./calendarTypes";
+import { alertModal } from "@/lib/alert";
 import { toast } from "@/lib/toast";
 
 interface EventFormModalProps {
@@ -41,12 +48,20 @@ export function EventFormModal({
   const [color, setColor] = useState(event?.color || "#d97706");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
 
     if (new Date(endDate).getTime() < new Date(startDate).getTime()) {
-      toast.warning("종료일은 시작일보다 앞설 수 없습니다.");
+      toast.warning("종료일은 시작일 이후여야 합니다.");
       return;
     }
 
@@ -69,7 +84,7 @@ export function EventFormModal({
         category,
         color,
       });
-      toast.success(event?._id ? "일정이 수정되었습니다." : "새 일정이 등록되었습니다.");
+      toast.success(event?._id ? "일정을 수정했습니다." : "일정을 등록했습니다.");
       onClose();
     } catch {
       toast.error("저장 중 오류가 발생했습니다.");
@@ -80,11 +95,12 @@ export function EventFormModal({
 
   const handleDelete = async () => {
     if (!event?._id || !onDelete) return;
-    if (!confirm("이 일정을 삭제하시겠습니까?")) return;
+    const ok = await alertModal.confirm("이 일정을 삭제하시겠습니까?", "일정 삭제");
+    if (!ok) return;
     setIsSubmitting(true);
     try {
       await onDelete(event._id);
-      toast.success("일정이 삭제되었습니다.");
+      toast.success("일정을 삭제했습니다.");
       onClose();
     } catch {
       toast.error("삭제 중 오류가 발생했습니다.");
@@ -94,122 +110,109 @@ export function EventFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-5 w-full max-w-md shadow-xl space-y-4 text-on-surface">
-        {/* 모달 상단 헤더 */}
+    <div
+      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-md space-y-4 text-on-surface"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between border-b border-outline-variant pb-3">
-          <div className="flex items-center gap-2">
-            <CalendarIcon size={18} className="text-primary" />
-            <h3 className="font-semibold text-base text-on-surface">
-              {event ? "일정 수정" : "새 일정 추가"}
-            </h3>
-          </div>
+          <h3 className="text-base font-semibold text-on-surface">
+            {event ? "일정 수정" : "새 일정"}
+          </h3>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer transition-colors"
+            aria-label="닫기"
+            className="p-1 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low cursor-pointer"
           >
-            <X size={17} />
+            <X size={16} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3.5 text-sm">
-          {/* 일정 제목 */}
           <div>
-            <label className="block font-medium text-on-surface mb-1 text-sm">
-              일정 제목 <span className="text-destructive">*</span>
+            <label
+              htmlFor="event-title"
+              className="block text-xs font-medium text-on-surface-variant mb-1"
+            >
+              제목
             </label>
             <input
+              id="event-title"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="예: 정보처리기사 실기 원서접수"
-              className="w-full p-2.5 bg-surface-container-low border border-outline-variant rounded-md text-sm text-on-surface focus:outline-none focus:border-primary font-normal"
+              placeholder="일정 제목"
+              className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-md text-sm text-on-surface focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
               required
               autoFocus
             />
           </div>
 
-          {/* 일정 일시 및 종일 체크박스 설정 */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="block font-medium text-on-surface text-xs">일정 일시</label>
-              <label className="flex items-center gap-1.5 cursor-pointer select-none group">
+              <span className="text-xs font-medium text-on-surface-variant">일시</span>
+              <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs text-on-surface-variant">
                 <input
                   type="checkbox"
                   checked={allDay}
                   onChange={(e) => setAllDay(e.target.checked)}
-                  className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary/20 accent-primary cursor-pointer transition-all"
+                  className="w-3.5 h-3.5 accent-primary cursor-pointer"
                 />
-                <span
-                  className={`text-xs font-semibold transition-colors ${
-                    allDay ? "text-primary" : "text-on-surface-variant group-hover:text-on-surface"
-                  }`}
-                >
-                  종일
-                </span>
+                <span>종일</span>
               </label>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-[11px] text-on-surface-variant mb-1 font-medium">
-                  시작일
-                </label>
+              <div className="space-y-1.5">
                 <input
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full p-2 bg-surface-container-low border border-outline-variant rounded-md text-sm font-mono text-on-surface focus:outline-none focus:border-primary"
+                  aria-label="시작일"
+                  className="w-full px-2.5 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface tabular-nums focus:outline-none focus:border-primary"
                   required
                 />
                 {!allDay && (
-                  <div className="mt-1.5">
-                    <label className="block text-[11px] text-on-surface-variant mb-0.5 font-medium">
-                      시작 시간
-                    </label>
-                    <input
-                      type="time"
-                      value={startTime}
-                      onChange={(e) => setStartTime(e.target.value)}
-                      className="w-full p-2 bg-surface-container-low border border-outline-variant rounded-md text-sm font-mono text-on-surface focus:outline-none focus:border-primary"
-                      required
-                    />
-                  </div>
+                  <input
+                    type="time"
+                    value={startTime}
+                    onChange={(e) => setStartTime(e.target.value)}
+                    aria-label="시작 시간"
+                    className="w-full px-2.5 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface tabular-nums focus:outline-none focus:border-primary"
+                    required
+                  />
                 )}
               </div>
 
-              <div>
-                <label className="block text-[11px] text-on-surface-variant mb-1 font-medium">
-                  종료일
-                </label>
+              <div className="space-y-1.5">
                 <input
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full p-2 bg-surface-container-low border border-outline-variant rounded-md text-sm font-mono text-on-surface focus:outline-none focus:border-primary"
+                  aria-label="종료일"
+                  className="w-full px-2.5 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface tabular-nums focus:outline-none focus:border-primary"
                   required
                 />
                 {!allDay && (
-                  <div className="mt-1.5">
-                    <label className="block text-[11px] text-on-surface-variant mb-0.5 font-medium">
-                      종료 시간
-                    </label>
-                    <input
-                      type="time"
-                      value={endTime}
-                      onChange={(e) => setEndTime(e.target.value)}
-                      className="w-full p-2 bg-surface-container-low border border-outline-variant rounded-md text-sm font-mono text-on-surface focus:outline-none focus:border-primary"
-                      required
-                    />
-                  </div>
+                  <input
+                    type="time"
+                    value={endTime}
+                    onChange={(e) => setEndTime(e.target.value)}
+                    aria-label="종료 시간"
+                    className="w-full px-2.5 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface tabular-nums focus:outline-none focus:border-primary"
+                    required
+                  />
                 )}
               </div>
             </div>
           </div>
 
-          {/* 카테고리 및 색상 칩 (연한 파스텔 톤) */}
           <div>
-            <label className="block font-medium text-on-surface mb-1.5 text-sm">카테고리 색상</label>
+            <span className="block text-xs font-medium text-on-surface-variant mb-1.5">분류</span>
             <div className="flex flex-wrap gap-1.5">
               {DEFAULT_CATEGORIES.map((cat) => {
                 const isSelected = color === cat.color;
@@ -221,14 +224,14 @@ export function EventFormModal({
                       setCategory(cat.id);
                       setColor(cat.color);
                     }}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-all cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs border transition-colors cursor-pointer ${
                       isSelected
-                        ? "border-primary bg-primary/15 text-primary"
-                        : "border-outline-variant bg-surface-container-low text-on-surface-variant hover:text-on-surface"
+                        ? "border-primary bg-primary/10 text-primary font-medium"
+                        : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface"
                     }`}
                   >
                     <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      className="w-2 h-2 rounded-full shrink-0"
                       style={{ backgroundColor: cat.color }}
                     />
                     <span>{cat.label}</span>
@@ -238,64 +241,74 @@ export function EventFormModal({
             </div>
           </div>
 
-          {/* 상세 메모 */}
           <div>
-            <label className="block font-medium text-on-surface mb-1 text-sm">상세 내용 (선택)</label>
+            <label
+              htmlFor="event-desc"
+              className="block text-xs font-medium text-on-surface-variant mb-1"
+            >
+              메모 (선택)
+            </label>
             <textarea
+              id="event-desc"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="장소, 준비물, 메모 등을 입력하세요."
+              placeholder="장소나 메모"
               rows={2}
-              className="w-full p-2.5 bg-surface-container-low border border-outline-variant rounded-md text-sm text-on-surface focus:outline-none focus:border-primary font-light resize-none"
+              className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-md text-sm text-on-surface focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30 resize-none"
             />
           </div>
 
           {event?.googleEventType && event.googleEventType !== "default" && (
-            <p className="ui-caption px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant text-on-surface-variant">
-              Google 특수 일정(생일·부재중 등)은 Google 정책상 직접 수정할 수 없어 다온큐에만 로컬로 저장됩니다.
+            <p className="text-xs px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant text-on-surface-variant">
+              Google 특수 일정은 다온큐에만 저장됩니다.
             </p>
           )}
 
-          {/* 액션 버튼군 */}
-          <div className="flex items-center gap-2 pt-2 border-t border-outline-variant">
-            {event?.googleHtmlLink && (
-              <a
-                href={event.googleHtmlLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="p-2.5 text-primary hover:bg-primary/10 rounded-md transition-colors cursor-pointer"
-                title="Google 캘린더에서 보기"
-              >
-                <ExternalLink size={15} />
-              </a>
-            )}
-            {event?._id && onDelete && (
+          <div className="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant">
+            <div className="flex items-center gap-1">
+              {event?.googleHtmlLink && (
+                <a
+                  href={event.googleHtmlLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container-low rounded-md transition-colors"
+                  title="Google 캘린더에서 보기"
+                  aria-label="Google 캘린더에서 보기"
+                >
+                  <ExternalLink size={14} />
+                </a>
+              )}
+              {event?._id && onDelete && (
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  disabled={isSubmitting}
+                  className="p-1.5 text-on-surface-variant hover:text-error hover:bg-error/10 rounded-md transition-colors cursor-pointer"
+                  title="삭제"
+                  aria-label="일정 삭제"
+                >
+                  <Trash2 size={14} />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={handleDelete}
+                onClick={onClose}
                 disabled={isSubmitting}
-                className="p-2.5 text-destructive hover:bg-destructive/10 rounded-md transition-colors cursor-pointer"
-                title="일정 삭제"
+                className="ui-button px-3.5 py-2 rounded-md border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface cursor-pointer"
               >
-                <Trash2 size={15} />
+                취소
               </button>
-            )}
-
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
-              className="flex-1 py-2 bg-surface-container-low hover:bg-surface-container rounded-md font-medium text-sm cursor-pointer transition-colors"
-            >
-              취소
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="flex-1 py-2 bg-primary hover:opacity-90 text-on-primary font-semibold rounded-md text-sm cursor-pointer transition-opacity"
-            >
-              {isSubmitting ? "저장 중..." : event ? "수정 완료" : "일정 등록"}
-            </button>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="ui-button px-4 py-2 rounded-md bg-primary hover:opacity-90 text-on-primary cursor-pointer"
+              >
+                {isSubmitting ? "저장 중..." : event ? "저장" : "등록"}
+              </button>
+            </div>
           </div>
         </form>
       </div>

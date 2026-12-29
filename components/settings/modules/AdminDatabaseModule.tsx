@@ -12,7 +12,7 @@ export function AdminDatabaseModule() {
   const db = useAdminDatabase();
 
   return (
-    <div className="w-full space-y-6 pb-20">
+    <div className="w-full space-y-5 pb-16">
       <DatabaseHeader
         collectionsCount={db.collections.length}
         totalAllDocuments={db.totalAllDocuments}
@@ -23,7 +23,7 @@ export function AdminDatabaseModule() {
         onCreate={db.handleOpenCreateModal}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <CollectionSidebar
           collections={db.filteredCollections}
           selectedCollection={db.selectedCollection}

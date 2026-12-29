@@ -2,23 +2,27 @@
 
 import React from "react";
 import {
+  ArrowLeft,
   Calendar as CalendarIcon,
-  Plus,
-  ChevronLeft,
-  ChevronRight,
-  RotateCcw,
   CheckCheck,
-  CheckCircle2,
+  FileText,
+  Plus,
+  RotateCcw,
   Share2,
 } from "lucide-react";
 import { BacklogItem, ProjectRoadmap } from "@/lib/roadmapTypes";
 import { SaveStatusIndicator, SaveStatus } from "@/components/common/SaveStatusIndicator";
+import { formatShortDate } from "./timelineUtils";
 
 interface RoadmapHeaderProps {
   roadmap: ProjectRoadmap;
-  activeProject: BacklogItem | null;
+  activeProject: BacklogItem;
+  readOnly: boolean;
+  isShared: boolean;
   saveStatus: SaveStatus;
   savedTimeStr: string;
+  showMemo: boolean;
+  onToggleMemo: () => void;
   onBackToList: () => void;
   onRestoreProject: (proj: BacklogItem) => void;
   onCompleteProject: (proj: BacklogItem) => void;
@@ -30,8 +34,12 @@ interface RoadmapHeaderProps {
 export function RoadmapHeader({
   roadmap,
   activeProject,
+  readOnly,
+  isShared,
   saveStatus,
   savedTimeStr,
+  showMemo,
+  onToggleMemo,
   onBackToList,
   onRestoreProject,
   onCompleteProject,
@@ -39,113 +47,120 @@ export function RoadmapHeader({
   onOpenInviteModal,
   onOpenCreateItem,
 }: RoadmapHeaderProps) {
+  const isCompleted = activeProject.status === "completed";
+
   return (
-    <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
-      {/* 좌측: 목록 복귀 & 프로젝트 제목 & 기간 */}
-      <div className="flex items-center gap-3 min-w-0 flex-1 w-full">
+    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
+      <div className="flex items-center gap-2.5 min-w-0 flex-1">
         <button
           type="button"
           onClick={onBackToList}
-          className="p-1.5 hover:bg-surface-container rounded-md text-on-surface-variant hover:text-on-surface transition-colors shrink-0 cursor-pointer"
-          title="프로젝트 목록으로 돌아가기"
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer shrink-0"
         >
-          <ChevronLeft size={20} />
+          <ArrowLeft size={13} />
+          <span>목록으로</span>
         </button>
 
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              onClick={onBackToList}
-              className="text-sm text-primary hover:underline font-semibold flex items-center gap-1 cursor-pointer mr-1"
-            >
-              <span>프로젝트 목록</span>
-              <ChevronRight size={13} />
-            </button>
-            <h1 className="ui-page-title truncate max-w-xl break-keep">
-              {activeProject
-                ? activeProject.title
-                : roadmap.name === "1"
-                ? "프로젝트 로드맵"
-                : roadmap.name}
-            </h1>
-            {activeProject ? (
-              activeProject.status === "completed" ? (
-                <span className="px-2.5 py-0.5 rounded-full bg-secondary/15 text-secondary border border-secondary/30 text-xs font-semibold flex items-center gap-1">
-                  <CheckCircle2 size={12} />
-                  <span>완료 보관됨</span>
-                </span>
-              ) : (
-                <span className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-semibold">
-                  {activeProject.status === "promoted" ? "프로젝트 전환 완료" : "진행 확정"}
-                </span>
-              )
-            ) : (
-              <span className="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-xs font-semibold font-mono">
-                프로젝트
-              </span>
-            )}
-          </div>
-          <p className="text-sm text-on-surface-variant font-normal mt-0.5 truncate">
-            기간: {roadmap.startDate} ~ {roadmap.endDate}
-          </p>
+        <div className="flex items-center gap-2 min-w-0 flex-wrap">
+          <h1 className="ui-page-title truncate max-w-lg break-keep">{activeProject.title}</h1>
+          <span
+            className={`px-2 py-0.5 rounded-sm text-[11px] font-medium shrink-0 ${
+              isCompleted
+                ? "bg-surface-container text-on-surface-variant"
+                : "bg-primary/10 text-primary"
+            }`}
+          >
+            {isCompleted ? "완료됨" : "진행 중"}
+          </span>
+          {isShared && (
+            <span className="px-2 py-0.5 rounded-sm bg-surface-container text-on-surface-variant text-[11px] shrink-0">
+              {readOnly ? "읽기 전용" : "공유받음"}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={onOpenDateModal}
+            disabled={readOnly}
+            className="hidden sm:inline-flex items-center gap-1 text-xs text-on-surface-variant hover:text-primary tabular-nums disabled:pointer-events-none cursor-pointer"
+            title="기간 수정"
+          >
+            <CalendarIcon size={12} />
+            <span>
+              {formatShortDate(roadmap.startDate)} – {formatShortDate(roadmap.endDate)}
+            </span>
+          </button>
         </div>
       </div>
 
-      {/* 우측 도구 버튼 */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scrollbar-none flex-nowrap py-1 max-w-full w-full xl:w-auto xl:shrink-0 text-sm">
+      <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar scrollbar-none flex-nowrap py-0.5 max-w-full lg:shrink-0">
         <SaveStatusIndicator status={saveStatus} savedAt={savedTimeStr} />
 
-        {activeProject &&
-          (activeProject.status === "completed" ? (
+        {activeProject.description && (
+          <button
+            type="button"
+            onClick={onToggleMemo}
+            className={`ui-button inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+              showMemo
+                ? "border-primary bg-primary/10 text-primary"
+                : "border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface"
+            }`}
+          >
+            <FileText size={13} />
+            <span>메모</span>
+          </button>
+        )}
+
+        {!readOnly &&
+          (isCompleted ? (
             <button
               type="button"
               onClick={() => onRestoreProject(activeProject)}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface border border-outline-variant rounded-md font-semibold transition-colors cursor-pointer"
-              title="다시 진행 중인 프로젝트로 복원합니다"
+              className="ui-button inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface cursor-pointer shrink-0 whitespace-nowrap"
             >
-              <RotateCcw size={14} className="text-primary" />
-              <span>다시 진행하기</span>
+              <RotateCcw size={13} />
+              <span>복원</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={() => onCompleteProject(activeProject)}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-md font-bold transition-colors cursor-pointer"
-              title="이 프로젝트를 완료 처리하고 끝난 보관함으로 이동합니다"
+              className="ui-button inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface cursor-pointer shrink-0 whitespace-nowrap"
             >
-              <CheckCheck size={14} />
-              <span>프로젝트 완료</span>
+              <CheckCheck size={13} />
+              <span>완료</span>
             </button>
           ))}
 
-        <button
-          type="button"
-          onClick={onOpenDateModal}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-container-low hover:bg-surface-container text-on-surface border border-outline-variant rounded-md font-semibold transition-colors cursor-pointer"
-        >
-          <CalendarIcon size={14} className="text-primary" />
-          <span>기간 수정</span>
-        </button>
+        {!readOnly && (
+          <button
+            type="button"
+            onClick={onOpenDateModal}
+            className="ui-button inline-flex sm:hidden items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface cursor-pointer shrink-0 whitespace-nowrap"
+          >
+            <CalendarIcon size={13} />
+            <span>기간</span>
+          </button>
+        )}
 
         <button
           type="button"
           onClick={onOpenInviteModal}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-md font-bold transition-colors cursor-pointer"
-          title="회원 이메일을 입력하여 이 로드맵 협업 공유"
+          className="ui-button inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface cursor-pointer shrink-0 whitespace-nowrap"
         >
-          <Share2 size={14} />
-          <span>공유 · 협업 ({roadmap.members.length + 1})</span>
+          <Share2 size={13} />
+          <span>공유</span>
         </button>
 
-        <button
-          type="button"
-          onClick={onOpenCreateItem}
-          className="flex items-center gap-1.5 px-3.5 py-1.5 bg-primary hover:opacity-90 text-on-primary font-bold rounded-md transition-all cursor-pointer shadow-xs"
-        >
-          <Plus size={15} />
-          <span>항목 추가</span>
-        </button>
+        {!readOnly && (
+          <button
+            type="button"
+            onClick={onOpenCreateItem}
+            className="ui-button inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-on-primary hover:opacity-90 cursor-pointer shrink-0 whitespace-nowrap"
+          >
+            <Plus size={14} />
+            <span>일정 추가</span>
+          </button>
+        )}
       </div>
     </div>
   );

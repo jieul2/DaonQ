@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { Archive, CheckCircle2, Loader2, MessageSquareText, RefreshCw } from "lucide-react";
+import { RefreshCw, Loader2 } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { QuestionFormModal } from "@/components/admin/QuestionFormModal";
 import type { FeedbackCounts, FeedbackItem } from "./feedback/types";
@@ -137,21 +137,21 @@ export function AdminFeedbackModule() {
 
         if (activeTab === "active" && (newStatus === "resolved" || newStatus === "dismissed")) {
           setFeedbacks((prev) => prev.filter((fb) => fb._id !== id));
-          toast.success("해결 완료되어 '완료 보관함'으로 이동되었습니다.");
+          toast.success("완료 보관함으로 이동했습니다.");
         } else if (
           activeTab === "completed" &&
           (newStatus === "pending" || newStatus === "in_progress")
         ) {
           setFeedbacks((prev) => prev.filter((fb) => fb._id !== id));
-          toast.info("피드백이 접수함으로 다시 이동되었습니다.");
+          toast.info("접수함으로 복원했습니다.");
         } else if (feedbackStatusFilter !== "ALL" && newStatus !== feedbackStatusFilter) {
           setFeedbacks((prev) => prev.filter((fb) => fb._id !== id));
-          toast.success("피드백 상태 및 답변이 저장되었습니다.");
+          toast.success("저장했습니다.");
         } else {
           setFeedbacks((prev) =>
             prev.map((fb) => (fb._id === id ? { ...fb, ...updatedItem } : fb))
           );
-          toast.success("피드백 상태 및 답변이 저장되었습니다.");
+          toast.success("저장했습니다.");
         }
 
         if (typeof window !== "undefined") {
@@ -159,7 +159,7 @@ export function AdminFeedbackModule() {
         }
       } else {
         const err = await res.json();
-        toast.error(err.error || "피드백 처리 실패");
+        toast.error(err.error || "처리 실패");
       }
     } catch {
       toast.error("서버 통신 실패");
@@ -169,20 +169,20 @@ export function AdminFeedbackModule() {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="ui-section-title text-on-surface">피드백 관리 센터</h2>
-          <p className="ui-caption text-on-surface-variant">
-            미해결 피드백은 접수함에서 처리하고, 해결 완료된 항목은 완료 보관함으로 분리 보관합니다.
-          </p>
+    <div className="w-full space-y-4">
+      <div className="flex items-center justify-between gap-2 pb-3 border-b border-outline-variant">
+        <div className="flex items-center gap-2 min-w-0">
+          <h2 className="ui-section-title text-on-surface">피드백 접수함</h2>
+          <span className="text-xs text-on-surface-variant tabular-nums">
+            대기 {counts.pendingCount} · 처리 중 {counts.inProgressCount}
+          </span>
         </div>
 
         <button
           type="button"
           onClick={fetchFeedbacks}
           disabled={isLoadingFeedbacks}
-          className="px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container text-on-surface ui-caption font-medium flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto"
+          className="ui-button inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface cursor-pointer shrink-0"
         >
           <RefreshCw size={13} className={isLoadingFeedbacks ? "animate-spin text-primary" : ""} />
           <span>새로고침</span>
@@ -205,44 +205,20 @@ export function AdminFeedbackModule() {
       />
 
       {isLoadingFeedbacks ? (
-        <div className="p-14 text-center bg-surface-container-lowest border border-outline-variant rounded-xl">
-          <Loader2 size={24} className="animate-spin text-primary mx-auto mb-2" />
-          <p className="ui-caption text-on-surface-variant">
-            피드백 데이터를 불러오는 중입니다...
-          </p>
+        <div className="py-14 flex items-center justify-center gap-2 text-xs text-on-surface-variant">
+          <Loader2 size={16} className="animate-spin text-primary" />
+          <span>불러오는 중...</span>
         </div>
       ) : feedbacks.length === 0 ? (
-        <div className="p-14 text-center bg-surface-container-lowest border border-outline-variant rounded-xl space-y-2">
-          {activeTab === "active" ? (
-            <>
-              <CheckCircle2 size={26} className="mx-auto text-emerald-500" />
-              <h3 className="ui-section-title text-on-surface">
-                모든 피드백이 처리 완료되었습니다
-              </h3>
-              <p className="ui-caption text-on-surface-variant max-w-sm mx-auto">
-                현재 접수 대기 또는 처리 중인 피드백이 없습니다. 해결된 피드백은 완료 보관함에서 확인할 수 있습니다.
-              </p>
-            </>
-          ) : activeTab === "completed" ? (
-            <>
-              <Archive size={26} className="mx-auto text-on-surface-variant/60" />
-              <h3 className="ui-section-title text-on-surface">보관된 완료 피드백이 없습니다</h3>
-              <p className="ui-caption text-on-surface-variant max-w-sm mx-auto">
-                피드백 접수함에서 처리가 완료된 건들이 이곳에 보관됩니다.
-              </p>
-            </>
-          ) : (
-            <>
-              <MessageSquareText size={26} className="mx-auto text-on-surface-variant/60" />
-              <h3 className="ui-section-title text-on-surface">
-                검색 조건에 맞는 피드백이 없습니다
-              </h3>
-              <p className="ui-caption text-on-surface-variant">필터나 검색어를 변경해 보세요.</p>
-            </>
-          )}
+        <div className="py-14 text-center rounded-lg border border-dashed border-outline-variant text-xs text-on-surface-variant">
+          {activeTab === "active"
+            ? "처리할 피드백이 없습니다."
+            : activeTab === "completed"
+            ? "완료 보관함에 항목이 없습니다."
+            : "조건에 맞는 피드백이 없습니다."}
         </div>
       ) : (
-        <div className="space-y-3.5">
+        <div className="rounded-lg border border-outline-variant bg-surface-container-lowest divide-y divide-outline-variant overflow-hidden">
           {feedbacks.map((fb) => {
             const replyInput =
               feedbackReplies[fb._id] !== undefined ? feedbackReplies[fb._id] : fb.adminReply || "";

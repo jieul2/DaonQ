@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import dbConnect from "@/lib/mongodb";
 import mongoose from "mongoose";
 import nodemailer from "nodemailer";
@@ -9,7 +10,7 @@ const verificationCodes = new Map<string, { code: string; expires: number }>();
 // 1. 인증 번호 전송 (POST)
 export async function POST(req: Request) {
   try {
-    const session = await getServerSession();
+    const session = await getServerSession(authOptions);
     if (!session || !session.user) {
       return NextResponse.json({ error: "인증되지 않은 사용자입니다." }, { status: 401 });
     }
@@ -80,7 +81,7 @@ export async function POST(req: Request) {
 // 2. 인증 번호 검증 및 최종 등록 (PUT)
 export async function PUT(req: Request) {
   try {
-    const session = await getServerSession();
+    const session = await getServerSession(authOptions);
     if (!session || !session.user) {
       return NextResponse.json({ error: "인증되지 않은 사용자입니다." }, { status: 401 });
     }

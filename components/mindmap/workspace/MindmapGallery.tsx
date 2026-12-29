@@ -1,7 +1,9 @@
 "use client";
 
-import React from "react";
-import { Calendar, Network, Plus, Search, Trash2 } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Plus, Search, Trash2, X } from "lucide-react";
+import { PageHeader } from "@/components/common/PageHeader";
+import { Pagination } from "@/components/common/Pagination";
 import { MindmapItem } from "./types";
 
 interface MindmapGalleryProps {
@@ -13,6 +15,49 @@ interface MindmapGalleryProps {
   onDeleteMindmap: (e: React.MouseEvent, mapId: string) => void;
 }
 
+const PAGE_SIZE = 10;
+
+function MindmapThumbnail({ branchCount }: { branchCount: number }) {
+  const dots = Math.min(Math.max(branchCount, 2), 4);
+  const ys = dots === 2 ? [12, 28] : dots === 3 ? [9, 20, 31] : [7, 16, 24, 33];
+  return (
+    <div
+      aria-hidden="true"
+      className="w-16 h-11 rounded-md border border-outline-variant bg-surface-container-low flex items-center justify-center shrink-0"
+    >
+      <svg width="52" height="36" viewBox="0 0 56 40" fill="none">
+        {ys.map((y, idx) => (
+          <g key={idx}>
+            <path
+              d={`M20 20 C 28 20, 30 ${y}, 39 ${y}`}
+              stroke="currentColor"
+              strokeWidth="1.5"
+              className="text-outline-variant"
+            />
+            <rect
+              x="39"
+              y={y - 3}
+              width="13"
+              height="6"
+              rx="2"
+              className="fill-primary/20 stroke-primary/60"
+              strokeWidth="1"
+            />
+          </g>
+        ))}
+        <rect
+          x="4"
+          y="14"
+          width="16"
+          height="12"
+          rx="3"
+          className="fill-primary"
+        />
+      </svg>
+    </div>
+  );
+}
+
 export function MindmapGallery({
   mindmaps,
   searchQuery,
@@ -21,143 +66,166 @@ export function MindmapGallery({
   onSelectMindmap,
   onDeleteMindmap,
 }: MindmapGalleryProps) {
-  const loweredQuery = searchQuery.toLowerCase();
-  const filteredMindmaps = mindmaps.filter(
-    (m) =>
-      m.title.toLowerCase().includes(loweredQuery) ||
-      (m.rootNode && m.rootNode.toLowerCase().includes(loweredQuery)) ||
-      (m.branches && m.branches.some((b) => b.toLowerCase().includes(loweredQuery)))
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const filteredMindmaps = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return mindmaps;
+    return mindmaps.filter(
+      (m) =>
+        m.title.toLowerCase().includes(q) ||
+        (m.rootNode && m.rootNode.toLowerCase().includes(q)) ||
+        (m.branches && m.branches.some((b) => b.toLowerCase().includes(q)))
+    );
+  }, [mindmaps, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredMindmaps.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const pagedMindmaps = useMemo(
+    () => filteredMindmaps.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filteredMindmaps, safePage]
   );
 
+  const handleSearch = (value: string) => {
+    onChangeSearchQuery(value);
+    setCurrentPage(1);
+  };
+
   return (
-    <div className="w-full space-y-6 pb-12 animate-fade-in select-none">
-      {/* 상단 헤더 */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-outline-variant pb-5">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-            <Network className="w-5 h-5 text-primary" />
-          </div>
-          <div>
-            <h1 className="ui-page-title flex items-center gap-2">
-              마인드맵 갤러리
-              <span className="ui-badge px-2 py-0.5 rounded-full bg-primary/15 text-primary text-[11px] font-bold">
-                {mindmaps.length}개 마인드맵
-              </span>
-            </h1>
-            <p className="ui-page-subtitle">
-              생각의 구조를 2D 노드로 시각화할 마인드맵을 선택하거나 새로 개설하세요.
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={onOpenCreateModal}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold hover:opacity-90 transition-opacity cursor-pointer self-start sm:self-auto"
-        >
-          <Plus size={15} />
-          <span>새 마인드맵 개설</span>
-        </button>
-      </div>
-
-      {/* 검색창 */}
-      <div className="flex justify-end">
-        <div className="relative w-full sm:w-72">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none" />
-          <input
-            type="text"
-            placeholder="마인드맵 제목 및 가지 검색..."
-            value={searchQuery}
-            onChange={(e) => onChangeSearchQuery(e.target.value)}
-            className="w-full bg-surface-container-low border border-outline-variant rounded-xl pl-9 pr-3 py-2 text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-hidden focus:border-primary font-medium"
-          />
-        </div>
-      </div>
-
-      {/* 마인드맵 카드 그리드 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-5 w-full">
-        {/* 새 마인드맵 개설 점선 카드 */}
-        <div
-          onClick={onOpenCreateModal}
-          className="group min-h-[190px] border-2 border-dashed border-outline-variant hover:border-primary rounded-2xl p-6 flex flex-col items-center justify-center text-center gap-3 cursor-pointer transition-all hover:bg-surface-container-low/50"
-        >
-          <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
-            <Plus size={24} />
-          </div>
-          <div>
-            <div className="font-bold text-sm text-on-surface group-hover:text-primary transition-colors">
-              새 마인드맵 개설하기
-            </div>
-            <p className="ui-caption text-on-surface-variant mt-0.5">
-              핵심 주제와 서브 브랜치를 자유롭게 확장할 새 맵 생성
-            </p>
-          </div>
-        </div>
-
-        {/* 마인드맵 카드들 */}
-        {filteredMindmaps.map((item) => (
-          <div
-            key={item.id}
-            onClick={() => onSelectMindmap(item)}
-            className="group relative bg-surface-container-lowest border border-outline-variant hover:border-primary/60 rounded-2xl p-5 flex flex-col justify-between shadow-xs hover:shadow-sm transition-all cursor-pointer"
-          >
-            <div>
-              <div className="flex items-center justify-between pb-3">
-                <span className="ui-badge px-2.5 py-1 rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400 font-bold text-[11px] flex items-center gap-1">
-                  <Network size={12} />
-                  {item.nodeCount}개 노드
-                </span>
-
+    <div className="w-full space-y-4 pb-12 select-none">
+      <PageHeader
+        title="마인드맵"
+        badge={`${filteredMindmaps.length}개`}
+        actions={
+          <>
+            <div className="relative w-44 sm:w-56 shrink-0">
+              <Search
+                size={13}
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none"
+              />
+              <input
+                type="text"
+                placeholder="제목·가지 검색"
+                value={searchQuery}
+                onChange={(e) => handleSearch(e.target.value)}
+                aria-label="마인드맵 제목 및 가지 검색"
+                className="w-full bg-surface-container-lowest border border-outline-variant rounded-md pl-8 pr-7 py-1.5 text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
+              />
+              {searchQuery && (
                 <button
                   type="button"
-                  onClick={(e) => onDeleteMindmap(e, item.id)}
-                  className="p-1.5 rounded-lg text-on-surface-variant hover:text-error hover:bg-surface-container transition-colors cursor-pointer"
-                  title="마인드맵 삭제"
+                  onClick={() => handleSearch("")}
+                  aria-label="검색어 지우기"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface cursor-pointer"
                 >
-                  <Trash2 size={13} />
+                  <X size={12} />
                 </button>
-              </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={onOpenCreateModal}
+              className="ui-button inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-on-primary hover:opacity-90 transition-opacity cursor-pointer shrink-0 whitespace-nowrap"
+            >
+              <Plus size={14} />
+              <span>새 마인드맵</span>
+            </button>
+          </>
+        }
+      />
 
-              <h3 className="ui-card-title text-base font-bold text-on-surface group-hover:text-primary transition-colors mt-1">
-                {item.title}
-              </h3>
-              <p className="ui-caption text-on-surface-variant mt-1">
-                중심 주제: <strong className="text-on-surface font-semibold">{item.rootNode}</strong>
-              </p>
+      {filteredMindmaps.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-outline-variant bg-surface-container-lowest px-6 py-16 text-center space-y-2">
+          <p className="text-sm font-medium text-on-surface">
+            {searchQuery.trim() ? "검색 결과가 없습니다." : "등록된 마인드맵이 없습니다."}
+          </p>
+          {searchQuery.trim() ? (
+            <button
+              type="button"
+              onClick={() => handleSearch("")}
+              className="ui-button px-3 py-1.5 rounded-md border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low cursor-pointer"
+            >
+              검색 초기화
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenCreateModal}
+              className="ui-button inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-on-primary hover:opacity-90 cursor-pointer"
+            >
+              <Plus size={14} />
+              <span>첫 마인드맵 만들기</span>
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="rounded-lg border border-outline-variant bg-surface-container-lowest divide-y divide-outline-variant overflow-hidden">
+          {pagedMindmaps.map((item) => (
+            <div
+              key={item.id}
+              onClick={() => onSelectMindmap(item)}
+              className="group flex items-center gap-3.5 px-4 py-3 hover:bg-surface-container-low transition-colors cursor-pointer"
+            >
+              <MindmapThumbnail branchCount={item.branches?.length || 0} />
 
-              {/* 서브 브랜치 칩 프리뷰 */}
-              {Array.isArray(item.branches) && item.branches.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mt-3">
-                  {item.branches.slice(0, 3).map((branch, idx) => (
-                    <span
-                      key={idx}
-                      className="text-[11px] px-2 py-0.5 rounded-md bg-surface-container text-on-surface-variant font-medium"
-                    >
-                      {branch}
-                    </span>
-                  ))}
-                  {item.branches.length > 3 && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded text-on-surface-variant/70">
-                      +{item.branches.length - 3}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 min-w-0">
+                  <h3 className="text-sm font-medium text-on-surface group-hover:text-primary truncate transition-colors">
+                    {item.title}
+                  </h3>
+                  {item.rootNode && (
+                    <span className="hidden md:inline text-xs text-on-surface-variant truncate">
+                      · {item.rootNode}
                     </span>
                   )}
                 </div>
-              )}
-            </div>
+                {Array.isArray(item.branches) && item.branches.length > 0 && (
+                  <div className="flex items-center gap-1.5 mt-1 overflow-hidden">
+                    {item.branches.slice(0, 3).map((branch, idx) => (
+                      <span
+                        key={idx}
+                        className="text-[11px] px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant truncate max-w-[120px]"
+                      >
+                        {branch}
+                      </span>
+                    ))}
+                    {item.branches.length > 3 && (
+                      <span className="text-[11px] text-on-surface-variant tabular-nums shrink-0">
+                        +{item.branches.length - 3}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
 
-            <div className="pt-4 border-t border-outline-variant/60 flex items-center justify-between mt-4">
-              <span className="ui-caption text-on-surface-variant/80 flex items-center gap-1.5">
-                <Calendar size={12} />
-                {item.lastEdited}
-              </span>
-
-              <span className="text-xs font-bold text-primary group-hover:translate-x-1 transition-transform flex items-center gap-1">
-                마인드맵 열기 →
-              </span>
+              <div className="flex items-center gap-3 shrink-0">
+                <span className="hidden sm:inline text-xs text-on-surface-variant tabular-nums">
+                  노드 {item.nodeCount}개
+                </span>
+                <span className="hidden md:inline text-xs text-on-surface-variant tabular-nums">
+                  {item.lastEdited}
+                </span>
+                <button
+                  type="button"
+                  onClick={(e) => onDeleteMindmap(e, item.id)}
+                  className="p-1.5 rounded-md text-on-surface-variant hover:text-error hover:bg-error/10 transition-colors cursor-pointer"
+                  title="마인드맵 삭제"
+                  aria-label="마인드맵 삭제"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
+
+      <Pagination
+        currentPage={safePage}
+        totalItems={filteredMindmaps.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setCurrentPage}
+      />
     </div>
   );
 }
