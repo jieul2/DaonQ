@@ -1,350 +1,234 @@
-<div align="center">
+# 다온큐 (DaonQ)
 
-# 🌌 DaonQ (다온큐)
-### **학습·업무·창작·라이프스타일을 하나로 융합한 올인원 통합 웹 워크스페이스 플랫폼**
+학습·일정·기록·협업·창작 도구를 하나의 웹 워크스페이스에 모은 **Next.js 16 (App Router) + MongoDB** 통합 플랫폼입니다.
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Next.js-16.4.3_(App_Router)-black?style=for-the-badge&logo=next.js" alt="Next.js" />
-  <img src="https://img.shields.io/badge/React-19.3.0-61DAFB?style=for-the-badge&logo=react" alt="React" />
-  <img src="https://img.shields.io/badge/TypeScript-5.0_(Strict)-3178C6?style=for-the-badge&logo=typescript" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/TailwindCSS-v4.3-38B2AC?style=for-the-badge&logo=tailwind-css" alt="Tailwind CSS" />
-  <img src="https://img.shields.io/badge/MongoDB-Mongoose_9.11-47A248?style=for-the-badge&logo=mongodb" alt="MongoDB" />
-  <img src="https://img.shields.io/badge/NextAuth.js-OAuth_2.0_(Google_·_Kakao)-purple?style=for-the-badge" alt="NextAuth" />
-  <img src="https://img.shields.io/badge/Font-Pretendard_Variable-blueviolet?style=for-the-badge" alt="Pretendard Font" />
-  <img src="https://img.shields.io/badge/Themes-24_Color_Presets-orange?style=for-the-badge" alt="24 Themes" />
+<p>
+  <img src="https://img.shields.io/badge/Next.js-16.4.6_(App_Router)-000000?style=flat-square&logo=next.js" alt="Next.js" />
+  <img src="https://img.shields.io/badge/React-19.3.1-20232A?style=flat-square&logo=react" alt="React" />
+  <img src="https://img.shields.io/badge/TypeScript-5_(Strict)-3178C6?style=flat-square&logo=typescript" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-4.3-06B6D4?style=flat-square&logo=tailwindcss" alt="Tailwind CSS" />
+  <img src="https://img.shields.io/badge/MongoDB-Mongoose_9.11-47A248?style=flat-square&logo=mongodb" alt="MongoDB" />
+  <img src="https://img.shields.io/badge/NextAuth-4.24_(Google_·_Kakao)-4B5563?style=flat-square" alt="NextAuth" />
 </p>
 
-<p align="center">
-  다온큐(DaonQ)는 <strong>지능형 자격증 CBT 시험 및 스터디 그룹</strong>을 시작으로, 
-  <strong>캘린더·할일·일기</strong>의 개인 생산성 도구, <strong>아이디어 캔버스·2D 마인드맵·스케치 그림판·간트 로드맵</strong>의 협업 워크스페이스,
-  그리고 <strong>러닝(달리기) 코칭·커뮤니티 블로그·실시간 채팅</strong>까지 웹 브라우저 하나에서 끊김 없이 경험할 수 있도록 통합 설계된 차세대 생산성 웹 플랫폼입니다.
-</p>
-
-</div>
+- **라이트 / 다크 2종 시맨틱 테마**: 원클릭 전환, `Pretendard Variable` + `D2Coding` 로컬 WOFF2 폰트 서빙
+- **일관된 플랫 워크스페이스 UI**: 얇은 구분선(`divide-y`) 기반 표·단일 목록·언더라인 탭·페이지네이션(`10건` 기본)
+- **권한 분리 & 감사 로그**: 일반 사용자(`user`)와 관리자(`admin`) 분리, API 감사 로그(`withAudit`) 및 기출·AI 채점 승인 흐름
+- **관련 문서**: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) · [USER_CHANGELOG.md](USER_CHANGELOG.md) · [AGENTS.md](AGENTS.md) · [design-system/daonq/MASTER.md](design-system/daonq/MASTER.md)
 
 ---
 
-## 📌 목차
-- [1. 프로젝트 비전 및 개요](#-1-프로젝트-비전-및-개요)
-- [2. 핵심 기능 모듈 (Core Modules)](#-2-핵심-기능-모듈-core-modules)
-  - [2.1 자격증 기출 풀이 & 스터디 그룹 (Exam & Groups)](#21-자격증-기출-풀이--스터디-그룹-exam--groups)
-  - [2.2 대시보드 및 라이프스타일 생산성 (Dashboard & Personal)](#22-대시보드-및-라이프스타일-생산성-dashboard--personal)
-  - [2.3 창작 & 비주얼 워크스페이스 (Creative & Projects)](#23-창작--비주얼-워크스페이스-creative--projects)
-  - [2.4 커뮤니티, 블로그 & 실시간 소통 (Community & Lounge)](#24-커뮤니티-블로그--실시간-소통-community--lounge)
-  - [2.5 엔터프라이즈급 관리자 콘솔 & DB 스키마 CRUD (Admin Console)](#25-엔터프라이즈급-관리자-콘솔--db-스키마-crud-admin-console)
-- [3. 디자인 시스템 및 UI/UX 표준](#-3-디자인-시스템-및-uiux-표준)
-- [4. 기술 스택 (Tech Stack)](#-4-기술-스택-tech-stack)
-- [5. 디렉터리 아키텍처](#-5-디렉터리-아키텍처)
-- [6. 시작하기 (Getting Started)](#-6-시작하기-getting-started)
-- [7. 환경 변수 설정 (.env.local)](#-7-환경-변수-설정-envlocal)
-- [8. 주요 API 엔드포인트 명세](#-8-주요-api-엔드포인트-명세)
-- [9. 엔지니어링 원칙 및 품질 관리](#-9-엔지니어링-원칙-및-품질-관리)
+## 목차
+
+- [1. 주요 기능](#1-주요-기능)
+- [2. 디자인 시스템 및 UI 표준](#2-디자인-시스템-및-ui-표준)
+- [3. 기술 스택](#3-기술-스택)
+- [4. 디렉터리 구조](#4-디렉터리-구조)
+- [5. 시작하기](#5-시작하기)
+- [6. 환경 변수 (.env.local)](#6-환경-변수-envlocal)
+- [7. 데이터 모델 및 API 도메인](#7-데이터-모델-및-api-도메인)
+- [8. 개발 및 운영 원칙](#8-개발-및-운영-원칙)
 
 ---
 
-## 📖 1. 프로젝트 비전 및 개요
+## 1. 주요 기능
 
-현대의 수험생과 개발자들은 문제 풀이, 일정 계획, 아이디어 정리, 피트니스 기록, 스터디 소통을 위해 수많은 파편화된 앱을 번갈아 사용하며 컨텍스트 스위칭 비용을 겪고 있습니다.
+### 대시보드 & 개인 생산성
+- **대시보드 (`/`)**: 실시간 DB 연동 12개 위젯(오늘·다가오는 일정, 고대비 미니 캘린더, D-Day, 오늘 할일, 날씨, 북마크, 즐겨찾기 노트, 최근 파일, 프로젝트, 실시간 채팅, 빠른 기출). 드래그 순서 변경(창 바깥·네브바·헤더 해제 및 `Escape` 취소 시 원위치 복귀), 우클릭 메뉴, 위젯 숨김/표시 토글 지원.
+- **캘린더 (`/calendar`)**: 월·주·일·목록 보기, 상단 연월 클릭 시 연도 직접 입력·`-1년`/`-4년`·월 그리드 빠른 이동 피커, 종일/시간 지정 분리, 다중일 막대 드래그 및 기간 리사이즈, **Google 캘린더 양방향 동기화**, 재사용 코어(`components/calendar/core/`).
+- **할일 (`/tasks`)**: `리스트` 기본 보기 + 컴팩트 `칸반` + `스윔레인`, 카테고리·마감일·우선순위, 상세 모달, 사이드바 미완료 배지 동기화.
+- **일기장 & 지식노트 (`/diary`)**: KST 기준 1일 1회 일기 작성 제한, 접힌 상태 제목 표시 및 행 클릭 펼치기/접기, 연도·월 필터·검색·`과거 오늘`·페이지네이션, 일기 ↔ 지식노트 1클릭 복사, Cloudinary 이미지 업로드.
+- **스마트 가계부 (`/finance`)**: 개인/그룹 가계부, 전체 너비 레이아웃, 영수증 OCR, 고정/변동 지출 분류, 달력형 기록, 예산 소진율 경고, 순자산·대출 시뮬레이터, 그룹 정산, 정렬형 거래 내역표(페이지네이션).
+- **러닝 기록 (`/running`)**: 거리·시간·페이스·심박수·칼로리·인증 사진, 시간순 기록 리스트 및 페이지네이션, 코치 피드백 기록.
+- **드라이브 (`/drive`) & 북마크 (`/bookmarks`)**: 탐색기형 파일·문서 표(전용 생성 모달) 및 언더라인 탭 기반 북마크 디렉터리 표(페이지네이션).
 
-**DaonQ**는 이러한 분절된 경험을 단일 웹 환경으로 통합하여 다음과 같은 가치를 제공합니다:
-- **Zero-Friction Context Switching**: 문제 풀이 중 발견한 아이디어를 캔버스나 마인드맵에 즉시 시각화하고, 시험 마일스톤을 캘린더에 바로 연동.
-- **Data-Driven Growth**: 문제 정답률, 180일 잔디 히트맵, 일기 감정 추이, 러닝 페이스 및 AI 코칭 리포트를 한 화면에서 통합 추적.
-- **Enterprise-Grade Consistency**: 24개 테마 프리셋, 전역 모던 다이얼로그(`alertModal`), 고속 bulkWrite 동기화, 철저한 API 보안 감사 로그(Audit Log).
+### 학습 & 자격증
+- **기출문제 학습 (`/exam/subject`, `/exam`, `/questions`)**:
+  - 과목·회차 동적 연동 선택, `QuestionAttempt` 기반 사용자별 독립 풀이 이력 격리, 마크다운·코드 구문 강조 해설, 문제 오류 신고.
+  - **과목·회차별 접근 권한 제어**: 일반 사용자는 허용된 과목·회차만 열람하며, 권한 요청 모달로 관리자에게 신청.
+  - **내 문제 · 공유 문제 (`/questions`)**: 개인 과목·회차 문제 직접 생성/관리, 이메일 또는 스터디 그룹 단위 공유.
+- **암기장 (`/vocab`)**: `단어장 리스트` → `단어 카드` → `시험(빈칸 워크시트 / 4지선다)` 흐름, `암기완료` 배지 및 최근 5회 시험 정오답(`O`/`X`) 표시, PNG/PDF 시험지 내보내기·재채점, **관리자 승인 기반 AI 손글씨 OCR 채점 큐**, 썸네일 단일 리스트 + 10건 페이지네이션.
+- **학습 성장 리포트 (`/learning`)**: 기출 + 암기장 통합 180일 잔디 히트맵, 과목별 정답률 및 취약 영역 분석.
+- **스터디 그룹 (`/groups`, `/groups/[id]`)**: `참여 중` / `공개 그룹` 탭 분리, 초대코드 즉시 가입 또는 가입 신청(스터디장 승인·거부), 멤버 내보내기, 기출·단어장·노트·문서·일정 공유 및 그룹 채널 채팅.
 
----
+### 창작 · 설계 · 프로젝트 협업
+- **프로젝트 로드맵 (`/projects`)**: 프로젝트별 일정 완전 격리, 실제 오늘 날짜 및 ISO 주차 기준, `진행 중` / `완료됨` 탭 분리, `간트` 타임라인·`리스트`(시간순) 보기, 단건 완료/복원·기간 수정.
+- **백로그 (`/ideas`)**: `리스트` 기본 보기 + 컴팩트 `칸반`, 상세 모달, 끝난 보관함. **프로젝트 전환 시 이전 일정 혼입 없이 독립된 새 로드맵을 생성**.
+- **마크다운 스튜디오 (`/markdown`)**: 계정별 DB 저장 다중 문서 보관함, 실시간 분할 미리보기, 문법 Docs 클릭 삽입 및 단축키, 단일 리스트 + 10건 페이지네이션.
+- **스케치 그림판 (`/drawing`)**: HTML5 Canvas 벡터 캔버스, 계정별 보관함, Cloudinary 업로드, 오늘 일기 원클릭 연동, 썸네일 단일 리스트 + 10건 페이지네이션.
+- **아이디어 캔버스 & 회의실 (`/canvas`)**: 포스트잇 메모, 회의 타이머, 안건 카드, 스티커 도장, 다중 회의실, 썸네일 단일 리스트 + 10건 페이지네이션.
+- **2D 마인드맵 (`/mindmap`)**: 점선 격자 캔버스, S자 베지어 곡선 커넥터, 우클릭 메뉴(가지 추가/수정/삭제/테마), 썸네일 단일 리스트 + 10건 페이지네이션.
+- **ERD & 프로젝트/API 명세서 (`/erd`)**: 인터랙티브 외래키 관계선, 시스템 아키텍처 마크다운, 기능/API 명세서, 버전 스냅샷 커밋/롤백, 썸네일 단일 리스트 + 10건 페이지네이션.
 
-## ✨ 2. 핵심 기능 모듈 (Core Modules)
-
-### 2.1 자격증 기출 풀이 & 스터디 그룹 (Exam & Groups)
-- **단일 통합 응시 설정 (`/exam/subject`)**:
-  - 좌측 과목 선택(5열)과 우측 기출 회차 선택(7열)이 실시간 동적으로 연동되는 전폭 와이드 반응형 인터페이스.
-  - 문제 수(10/20/30/전체), 셔플 모드, 오답 우선 배치 선택 후 단 1클릭으로 즉시 응시 시작.
-- **실전 CBT 문제 풀이 룸 (`/exam`)**:
-  - 객관식 선지 무작위 셔플 및 정답 인덱스 동적 동기화.
-  - GitHub 스타일 Markdown 및 Prism 기반 소스코드 구문 강조(Syntax Highlighting) 해설 제공.
-  - 사용자별 독립 풀이 이력 격리(`QuestionAttempt` 컬렉션), 문제별 실시간 오류 신고 모달 연동.
-- **학습 성장 리포트 (`/learning`)**:
-  - 180일 잔디 히트맵, 뽀모도로 학습 타이머, 과목별 정답률 및 취약 영역 분석 레이더.
-- **스터디 그룹 (`/groups`, `/groups/[id]`)**:
-  - 6자리 초대 코드로 간편 가입, 그룹원 간 기출/노트/일정/캔버스 공유 및 전용 채널 채팅.
-
-### 2.2 대시보드 및 라이프스타일 생산성 (Dashboard & Personal)
-- **12개 위젯 모듈러 대시보드 (`/`)**:
-  - Flat 그리드 규격, D-Day, 세련된 고대비 미니 캘린더(날짜 클릭 시 팝오버 상세 일정 및 시간 표기), 할일, 일기, 드라이브, 북마크, 실시간 라운지 위젯.
-  - 전 위젯에 브라우저 기본 스크롤바를 100% 대체하는 테마 연동 커스텀 스크롤(`CustomScrollArea`) 탑재.
-- **정밀 캘린더 (`/calendar`)**:
-  - '종일' vs '시간 지정' 일정 정밀 분리 (종일 체크박스 토글 UX 및 14:00 시간 뱃지 표기).
-  - 다중일 연속 막대 드래그(DND) 이동 및 기간 리사이즈, 60FPS 행 재배치 알고리즘.
-- **할일 보드 (`/tasks`)**:
-  - 카테고리, 마감일, 우선순위, 사이드바 실시간 미완료 카운트 동기화.
-- **KST 1일 1회 일기장 (`/diary`)**:
-  - KST 자정 기준 하루 1회 작성 제한, Cloudinary CDN 이미지 업로드, 지식노트 1클릭 복사 연동.
-- **러닝(달리기) 코칭 (`/running`)**:
-  - 거리, 시간, 페이스, 심박수, 칼로리, 인증 사진 업로드 및 Claude/Gemini 스타일 AI 러닝 코치 피드백 자동 생성.
-- **클라우드 드라이브 (`/drive`) & 웹 북마크 (`/bookmarks`)**:
-  - 파일 보관함, 폴더 트리 구조, 링크 메타데이터 파싱 스크랩.
-
-### 2.3 창작 & 비주얼 워크스페이스 (Creative & Projects)
-- **스케치 그림판 (`/drawing`)**:
-  - HTML5 Canvas 기반 무손실 벡터 렌더링 엔진 (2차 베지어 곡선 스무딩으로 부드러운 펜 스트로크 구현).
-  - 8가지 도구: 펜, 형광펜, 지우개, 직선, 화살표, 사각형(채우기 지원), 원, 텍스트 스탬프.
-  - 5가지 배경 텍스처: 클린 화이트, 모눈종이 격자, 점선 도트, 줄노트, 블랙보드 칠판 다크모드.
-  - 무제한 실행 취소/다시 실행(`Ctrl+Z`, `Ctrl+Y`), PNG/JPEG 다운로드, 클립보드 원클릭 복사, 다중 스케치 보관함(Gallery).
-- **아이디어 캔버스 & 회의실 (`/canvas`)**:
-  - 피그잼 스타일 포스트잇 메모지, 회의 타이머, 안건 카드, 스티커 도장, 다중 회의실 개설.
-- **2D 인터랙티브 마인드맵 (`/mindmap`)**:
-  - 캔버스 점선 격자, S자 베지어 곡선 커넥터, 노드 실시간 추가/수정/삭제 및 테마 색상 변경.
-- **프로젝트 로드맵 (`/projects`)**:
-  - 간트 타임라인 일정, 마우스 드래그 바 전체 이동(DND) 및 실시간 펄싱 와이어프레임 스켈레톤 프리뷰.
-- **기능 백로그 (`/ideas`)**:
-  - 3단 칸반(아이디어/진행중/완료), `Idea.bulkWrite` 배치 고속 동기화.
-
-### 2.4 커뮤니티, 블로그 & 실시간 소통 (Community & Lounge)
-- **커뮤니티 광장 (`/board`)**:
-  - 카테고리별 필터, 마크다운 게시글, 캘린더 일정 연계 등록, 댓글 및 좋아요.
-- **인사이트 블로그 (`/blog`)**:
-  - 기술 아티클, 읽기 예상 시간(Reading Time), 태그 필터, 마크다운 렌더러.
-- **글로벌 라운지 채팅 (`/chat`)**:
-  - 실시간 웹 소통 라운지 및 스터디 그룹 채널 채팅.
-- **전역 피드백 접수 (`FeedbackModal`)**:
-  - 전역 플로팅 버튼, Nodemailer 관리자 비동기 이메일 발송, 사이드바 벨 뱃지 실시간 연동.
-
-### 2.5 엔터프라이즈급 관리자 콘솔 & DB 스키마 CRUD (Admin Console)
-- **데이터베이스 (MongoDB) 스키마 관리 (`/settings/database`)**:
-  - `db.listCollections()` 동적 인트로스펙션 기반으로 26개 이상의 전체 컬렉션 실시간 색인.
-  - 테이블 뷰(주요 필드 자동 추출, ID 복사) ↔ 카드/JSON 코드 뷰 전환.
-  - **실시간 JSON 문법 검증기**: 파싱 오류 검출, 기본 스키마 템플릿 로드, 포맷 정리(Beautify) 지원.
-  - 모든 작업에 `withAudit` 감사 로그 기록.
-- **사용자 계정 & 권한 관리 (`/settings/accounts`)**:
-  - Google 및 Kakao OAuth 4단계 정밀 자동 식별 알고리즘 (CDN 도메인, 계정 ID, 이메일 도메인 분석).
-  - 인증 제공자별(Google/Kakao) 뱃지 표기 및 필터 탭 제공, 권한 승격(`admin` ↔ `user`).
-- **문항 관리 (`/admin/questions`)**:
-  - 시험지 스캔/PDF 복사 텍스트를 자동 파싱하여 1·2·3번 문항으로 검증하는 **AI 문제 등록** 인터페이스.
-  - 과목 및 회차별 출제 활성화/비활성화 일괄 토글 및 삭제.
-- **카테고리 관리 (`/settings/categories`)**:
-  - 커뮤니티, 블로그, 캘린더, 지식노트 전역 카테고리 색상 및 슬러그 CRUD.
-- **보안 감사 로그 (`/settings/logs`) & 사이트 운영 (`/settings/system`)**:
-  - 엔드포인트, IP, 응답 시간, 상태 코드 실시간 모니터링, 긴급 점검 모드 및 기능별 ON/OFF.
+### 커뮤니티 · 소통 · 설정/관리
+- **커뮤니티 (`/board`) & 테크 블로그 (`/blog`)**: 공지 고정 정렬 테이블(게시판) / 피드(블로그), 전체화면 읽기·작성·수정(`?id=`, `?write=1`, `?edit=...`, 브라우저 뒤로가기 지원), 마크다운 본문, 캘린더 일정 연계, 10건 페이지네이션.
+- **실시간 채팅 (`/chat`)**: 단일 구분선 스레드 레이아웃, 날짜 구분선 및 연속 메시지 묶음, 채널별 독립 대화, 호버/우클릭 반응·복사·삭제.
+- **일반 설정 (`/settings/[module]`)**: `개요`, `업데이트 노트`(기본 접힘, `USER_CHANGELOG.md` 연동), `캘린더`(Google 연동), `노트`, `할일`, `드라이브`, `북마크`, `연락처`, `마인드맵`, `프로젝트`, `채팅` (전 탭 `w-full` 열린 행 레이아웃).
+- **관리자 설정 (`/settings/*`, `/admin/questions`)**:
+  - `카테고리관리`, `문항관리`(AI 파싱 등록·출제 토글·기출 접근 권한 승인 및 이메일 직접 부여), `단어관리`(공용 단어장·AI 손글씨 OCR 채점 승인 큐), `DB관리`(동적 컬렉션 분할 탐색기·테이블/JSON 보기·실시간 JSON 검증·CRUD), `계정관리`(Google/Kakao 식별·권한 관리), `감사로그`, `운영설정`, `피드백접수함`(행 펼침형 답변·상태 관리, 완료 보관함 분리).
 
 ---
 
-## 🎨 3. 디자인 시스템 및 UI/UX 표준
+## 2. 디자인 시스템 및 UI 표준
 
-| 요소 | 표준 규격 및 구현 |
+| 항목 | 기준 |
 | :--- | :--- |
-| **Typography** | 로컬 WOFF2 정적 서빙 기반 **Pretendard Variable** (45~920) + `lib/styles/typography.ts` 시맨틱 유틸리티 클래스 (`.ui-page-title`, `.ui-section-title`, `.ui-card-title`, `.ui-body`, `.ui-caption`, `.ui-badge`, `.ui-button`) |
-| **Themes** | `next-themes` 기반 라이트/다크 모드 및 **24개 시맨틱 테마 프리셋** (단일 raw hex 하드코딩 엄격 금지, `bg-surface-container-lowest`, `text-on-surface`, `border-outline-variant`, `text-primary` 등 시맨틱 토큰화) |
-| **Alert & Confirm** | 브라우저 기본 팝업을 100% 퇴출한 **사이트 전역 커스텀 다이얼로그 시스템 (`alertModal`)** (`lib/alert.ts`, `AlertDialogContainer.tsx`). `window.alert` 안전 폴리필 및 키보드 Enter/ESC 완벽 제어 |
-| **Toast System** | 전역 비차단형 플로팅 토스트 (`toast.success`, `toast.error`, `toast.warning`, `toast.info`) |
-| **Layout Shell** | 3단계 모드 지원 반응형 사이드바 (`hidden` ↔ `icon(72px)` ↔ `full(240px)`), 모바일 서랍 오버레이 및 전 페이지 와이드 풀위드(Full-Width) 레이아웃 |
-| **Auto-Save Indicator** | 너비 118px 고정(`SaveStatusIndicator`)으로 상태 변경 시 인접 툴바 버튼 흔들림(Layout Jitter) 영구 차단 |
+| **테마** | `next-themes` 기반 **라이트 / 다크 2종** (`light`: `#2568c7` / `#f5f6f8` / `#ffffff`, `dark`: `#6ea8e0` / `#111317` / `#171a20`). raw hex 하드코딩 대신 시맨틱 토큰(`bg-surface-container-lowest`, `text-on-surface`, `border-outline-variant`, `text-primary` 등) 사용 |
+| **타이포그래피** | 로컬 WOFF2 `Pretendard Variable` + `D2Coding`(`--font-mono`), `lib/styles/typography.ts` 전역 클래스(`.ui-page-title`, `.ui-section-title`, `.ui-card-title`, `.ui-body`, `.ui-caption`, `.ui-badge`, `.ui-button`) |
+| **레이아웃** | 중첩 카드 대신 플랫 구분선 표·단일 목록·언더라인 탭, 전 페이지 전체 너비(`w-full`), 공통 `Pagination`(기본 10건) |
+| **피드백 & 메뉴** | 브라우저 기본 `alert`/`confirm` 대신 `alertModal`(`lib/alert.ts`) 및 `toast`(`lib/toast.ts`), 공통 우클릭 메뉴(`components/common/ContextMenu.tsx`) |
+| **접근성 & 모션** | 키보드 조작(`Escape` 모달 닫기, 포커스 링), `tabular-nums` 숫자 정렬, 불필요한 블러·과한 그림자·깜빡임 애니메이션 배제 |
 
 ---
 
-## 🛠 4. 기술 스택 (Tech Stack)
+## 3. 기술 스택
 
-### Frontend
-- **Framework**: [Next.js 16.4.3 (App Router)](https://nextjs.org/)
-- **UI Library**: [React 19.3.0](https://react.dev/)
-- **Language**: [TypeScript 5](https://www.typescriptlang.org/) (Strict Mode)
-- **Styling**: [Tailwind CSS v4.3.3](https://tailwindcss.com/) (`@tailwindcss/postcss`, `@tailwindcss/turbopack`)
-- **Theme Engine**: [next-themes v0.4.6](https://github.com/pacocoursey/next-themes)
-- **Typography**: Pretendard Variable (Local WOFF2, zero external network dependency)
-- **Icons**: [Lucide React v1.55.0](https://lucide.dev/)
-- **Markdown / Code**: `react-markdown`, `remark-gfm`, `react-syntax-highlighter`
-
-### Backend & Database
-- **API Runtime**: Next.js Route Handlers (Edge & Node.js Runtime)
-- **Database**: [MongoDB](https://www.mongodb.com/) with [Mongoose v9.11.1](https://mongoosejs.com/) (커넥션 풀 글로벌 캐싱 & `bulkWrite` 고속 배치 처리)
-- **Authentication**: [NextAuth.js v4.24.15](https://next-auth.js.org/) (Google, Kakao OAuth 2.0 & 6자리 이메일 인증)
-- **Email Service**: [Nodemailer v7.0.13](https://nodemailer.com/) (SMTP 기반 비동기 알림 및 인증 메일 발송)
-- **Media Storage**: [Cloudinary](https://cloudinary.com/) (일기/러닝 인증 사진 클라우드 스토리지)
+| 영역 | 기술 | 버전 (`package.json`) |
+| :--- | :--- | :--- |
+| **Framework** | Next.js (App Router) | `^16.4.6` |
+| **UI** | React / React DOM | `^19.3.1` |
+| **Language** | TypeScript (Strict) | `^5` |
+| **Styling** | Tailwind CSS v4 (`@tailwindcss/postcss`, `@tailwindcss/turbopack`) | `^4.3.3` |
+| **Theme** | `next-themes` | `^0.4.6` |
+| **Database** | MongoDB / Mongoose | `^9.11.1` |
+| **Auth** | NextAuth.js (Google · Kakao OAuth, 이메일 인증) | `^4.24.15` |
+| **Email** | Nodemailer (SMTP) | `^7.0.13` |
+| **Markdown** | `react-markdown`, `remark-gfm`, `remark-breaks`, `react-syntax-highlighter` | `^10.1.0` |
+| **Icons** | `lucide-react` | `^1.55.0` |
+| **Media / AI** | Cloudinary, Gemini / OpenAI OCR 연동(선택) | - |
 
 ---
 
-## 📂 5. 디렉터리 아키텍처
+## 4. 디렉터리 구조
 
 ```text
-daonq/
+DaonQ/
 ├── app/
-│   ├── layout.tsx                # 루트 레이아웃 (Pretendard 프리로드, Providers, ThemeProvider, Toast, Alert)
-│   ├── globals.css               # Tailwind v4, 24개 테마 CSS 변수, Pretendard @font-face
-│   ├── page.tsx                  # 12개 위젯 모듈러 대시보드
-│   ├── exam/                     # CBT 기출문제 학습 (단일 2열 통합 선택 & 실전 풀이 룸)
-│   ├── calendar/                 # 종일/시간 분리 연속 바 스터디 캘린더
-│   ├── tasks/                    # 카테고리/우선순위 할일 관리
-│   ├── diary/                    # KST 1일 1회 회고 일기장
-│   ├── drawing/                  # HTML5 Canvas 벡터 스케치 그림판
-│   ├── canvas/                   # 아이디어 캔버스 & 회의실
-│   ├── mindmap/                  # 2D 인터랙티브 마인드맵
-│   ├── projects/                 # 간트 타임라인 프로젝트 로드맵
-│   ├── ideas/                    # 3단 칸반 기능 백로그
-│   ├── running/                  # 달리기 기록 및 AI 러닝 코칭
-│   ├── board/                    # 커뮤니티 게시판
-│   ├── blog/                     # 테크 인사이트 블로그
-│   ├── chat/                     # 글로벌 라운지 & 스터디 실시간 채팅
-│   ├── drive/                    # 클라우드 파일/문서 드라이브
-│   ├── bookmarks/                # 웹 링크 북마크 스크랩
-│   ├── learning/                 # 180일 잔디 히트맵 & 학습 성장 리포트
-│   ├── groups/                   # 초대코드 기반 스터디 그룹
-│   ├── settings/[module]/        # 15개 독립 모듈 통합 설정 (DB관리, 계정관리 등)
-│   ├── admin/                    # 관리자 콘솔 하위 라우트 (리다이렉트 & 문항 관리)
-│   └── api/                      # 20+개 도메인별 RESTful Route Handlers (withAudit 적용)
+│   ├── layout.tsx, globals.css, themes.css, providers.tsx, error.tsx
+│   ├── page.tsx                  # 대시보드
+│   ├── calendar/, tasks/, diary/, finance/, running/, drive/, bookmarks/
+│   ├── exam/, vocab/, learning/, questions/, groups/
+│   ├── drawing/, canvas/, mindmap/, erd/, markdown/, projects/, ideas/
+│   ├── board/, blog/, chat/
+│   ├── settings/[module]/        # 일반·관리자 통합 설정
+│   ├── admin/questions/          # 관리자 문항 관리
+│   ├── auth/signin/, auth/input-email/, privacy/, terms/
+│   └── api/                      # 35개 도메인 RESTful Route Handlers
 │
 ├── components/
-│   ├── layout/                   # AppShell, Sidebar (3단계 모드), Header
-│   ├── common/                   # SaveStatusIndicator, CustomScrollArea, PageHeader
-│   ├── ui/                       # ToastContainer, AlertDialogContainer, ScrollArea
-│   ├── dashboard/                # 대시보드 12개 플랫 위젯 컴포넌트
-│   ├── calendar/                 # CalendarView, EventFormModal, CalendarDayModal
-│   ├── drawing/                  # DrawingView (벡터 렌더러, 툴바, 갤러리)
-│   ├── canvas/                   # CanvasView (포스트잇, 타이머, 스티커)
-│   ├── mindmap/                  # MindmapView (노드 그래프 캔버스)
-│   ├── projects/                 # RoadmapView, BacklogView
-│   ├── running/                  # RunningView (피드, 통계, AI 코칭)
-│   ├── settings/                 # SettingsLayout, SettingsModuleView, 15개 도메인 모듈
-│   └── admin/                    # AIQuestionImportModal 등 관리자 뷰
+│   ├── layout/                   # AppShell, Sidebar, NotificationCenterWidget
+│   ├── common/                   # PageHeader, Pagination, MarkdownEditor/Renderer, MarkdownCodeBlock, ContextMenu, SaveStatusIndicator
+│   ├── ui/                       # AlertDialogContainer, ToastContainer
+│   ├── dashboard/                # 대시보드 12개 위젯 및 드래그/작업 훅
+│   ├── calendar/                 # core/{DayNumber,WeekdayRow,EventChip}, workspace/, 모달
+│   ├── tasks/, diary/, finance/, running/, drive/, bookmarks/
+│   ├── exam/, vocab/, learning/, groups/, collaboration/
+│   ├── drawing/, canvas/, mindmap/, erd/, markdown/, projects/
+│   ├── board/, blog/, chat/
+│   ├── settings/                 # SettingsLayout, modules/(일반·관리자)
+│   └── admin/                    # 문항 관리 및 access/(접근 권한 패널)
 │
-├── models/                       # 26+개 Mongoose 스키마 정의
-│   ├── Question.ts, QuestionAttempt.ts, CalendarEvent.ts, Task.ts, Diary.ts,
-│   ├── Drawing.ts, CanvasRoom.ts, CanvasItem.ts, Mindmap.ts, ProjectRoadmap.ts,
-│   ├── Idea.ts, BacklogItem.ts, RunningLog.ts, LearningLog.ts, Group.ts,
-│   ├── ChatMessage.ts, CommunityPost.ts, BlogPost.ts, DriveDoc.ts, Bookmark.ts,
-│   └── Feedback.ts, Category.ts, AuditLog.ts, SiteSetting.ts, User.ts ...
-│
-├── lib/
-│   ├── mongodb.ts                # Mongoose 글로벌 커넥션 풀 캐싱
-│   ├── auth.ts                   # NextAuth 설정 및 OAuth 프로바이더
-│   ├── alert.ts                  # 사이트 전역 커스텀 alertModal 유틸리티
-│   ├── toast.ts                  # 비차단형 플로팅 토스트 유틸리티
-│   ├── withAudit.ts              # Route Handler API 감사 로그 HOC 데코레이터
-│   ├── email.ts                  # Nodemailer 이메일 발송 모듈
-│   └── hooks/useMounted.ts       # useSyncExternalStore 기반 SSR 하이드레이션 안전 훅
-│
-└── public/fonts/                 # PretendardVariable.woff2 로컬 가변 폰트
+├── models/                       # 40개 Mongoose 스키마
+├── lib/                          # mongodb, auth, alert, toast, storage, changelog, withAudit, googleCalendar/, vocab/, questions/ 등
+├── public/                       # OpenGraph.png, favicon.ico, fonts/{PretendardVariable,D2Coding-Ver1.4.0-20261003}.woff2
+├── design-system/daonq/MASTER.md # 디자인 시스템 토큰·원칙 문서
+├── AGENTS.md                     # AI 개발 에이전트 행동 수칙
+├── PROJECT_CONTEXT.md            # 현재 구조·규칙 단일 진실 공급원(SSOT)
+└── USER_CHANGELOG.md             # 사용자용 업데이트 노트 (/settings/changelog 연동)
 ```
 
 ---
 
-## 🚀 6. 시작하기 (Getting Started)
+## 5. 시작하기
 
 ### 요구 사양
-- **Node.js**: `v18.18.0` 이상 권장 (Node.js 20+ 최적 호환)
-- **Package Manager**: `npm` 또는 `pnpm`
-- **Database**: MongoDB Atlas 또는 로컬 MongoDB 인스턴스 (v6.0+)
+- Node.js `v20+` 권장
+- MongoDB Atlas 또는 로컬 MongoDB
 
-### 1. 저장소 클론 (Clone Repository)
-```bash
-git clone https://github.com/your-username/daonq.git
-cd daonq
-```
+### 설치 및 실행
 
-### 2. 의존성 패키지 설치
 ```bash
+# 1. 저장소 클론
+git clone https://github.com/jieul2/DaonQ.git
+cd DaonQ
+
+# 2. 패키지 설치
 npm install
-```
 
-### 3. 환경 변수 파일 생성
-프로젝트 루트 디렉터리에 `.env.local` 파일을 생성하고 필수 키를 입력합니다 (상세 설정값은 하단 7번 항목 참조).
+# 3. 환경 변수 설정 (.env.local 작성 — 6장 참고)
 
-### 4. 로컬 개발 서버 실행
-```bash
+# 4. 개발 서버 실행 (http://localhost:3000)
 npm run dev
 ```
-브라우저에서 `http://localhost:3000`으로 접속하여 결과를 확인합니다.
 
-### 5. 정적 타입 검사 및 린트 검증
+### 검증 및 프로덕션 빌드
+
 ```bash
 npx tsc --noEmit
 npm run lint
-```
-
-### 6. 프로덕션 빌드 및 실행
-```bash
-npm run build
+npm run build    # next build --webpack
 npm run start
 ```
 
 ---
 
-## 🔐 7. 환경 변수 설정 (.env.local)
+## 6. 환경 변수 (`.env.local`)
 
-`.env.local` 파일에 다음 환경 변수들을 정의합니다:
+실제 키 값은 저장소에 커밋하지 않고 루트 `.env.local`에만 정의합니다.
 
 ```env
-# ==========================================
-# 1. Database (MongoDB)
-# ==========================================
-MONGODB_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/daonq?retryWrites=true&w=majority
+# Database
+MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/<db>?retryWrites=true&w=majority
 
-# ==========================================
-# 2. NextAuth Configuration
-# ==========================================
+# NextAuth / Site
 NEXTAUTH_URL=http://localhost:3000
-NEXTAUTH_SECRET=your_generated_random_secret_32_characters
+NEXTAUTH_SECRET=<random-secret>
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
 
-# ==========================================
-# 3. OAuth Providers (Google & Kakao)
-# ==========================================
-GOOGLE_CLIENT_ID=your_google_oauth_client_id
-GOOGLE_CLIENT_SECRET=your_google_oauth_client_secret
+# OAuth (Google / Kakao)
+GOOGLE_CLIENT_ID=<google-client-id>
+GOOGLE_CLIENT_SECRET=<google-client-secret>
+KAKAO_CLIENT_ID=<kakao-client-id>
+KAKAO_CLIENT_SECRET=<kakao-client-secret>
 
-KAKAO_CLIENT_ID=your_kakao_rest_api_key
-KAKAO_CLIENT_SECRET=your_kakao_client_secret
+# Email (SMTP / Gmail 중 사용 환경에 맞게 설정)
+EMAIL_SERVER_USER=<email-user>
+EMAIL_SERVER_PASSWORD=<email-password>
+SMTP_HOST=<smtp-host>
+SMTP_PORT=465
+SMTP_USER=<smtp-user>
+SMTP_PASS=<smtp-pass>
+GMAIL_USER=<gmail-user>
+GMAIL_APP_PASSWORD=<gmail-app-password>
 
-# ==========================================
-# 4. Email Service (Nodemailer SMTP)
-# ==========================================
-EMAIL_SERVER_USER=your_gmail_or_smtp_account@gmail.com
-EMAIL_SERVER_PASSWORD=your_smtp_app_password
-EMAIL_FROM=DaonQ <noreply@daonq.com>
+# Cloudinary (이미지 업로드)
+NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=<cloud-name>
+NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=<upload-preset>
 
-# ==========================================
-# 5. Media Storage (Cloudinary)
-# ==========================================
-NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
-CLOUDINARY_API_KEY=your_cloudinary_api_key
-CLOUDINARY_API_SECRET=your_cloudinary_api_secret
-NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=your_upload_preset
+# Optional: OCR / AI / 날씨 연동
+GEMINI_API_KEY=<gemini-api-key>
+GEMINI_OCR_MODEL=<model-name>
+OPENAI_API_KEY=<openai-api-key>
+OPENAI_OCR_MODEL=<model-name>
+KMA_SERVICE_KEY=<kma-service-key>
+
+# Optional: 초기 관리자 계정 시드/설정
+ADMIN_EMAIL=<admin-email>
+ADMIN_PASS=<admin-password>
 ```
 
 ---
 
-## 📡 8. 주요 API 엔드포인트 명세
+## 7. 데이터 모델 및 API 도메인
 
-| 엔드포인트 | 메서드 | 설명 | 인증/권한 | 감사로그 (`withAudit`) |
-| :--- | :---: | :--- | :---: | :---: |
-| `/api/questions` | `GET` | 기출문제 목록 조회 (과목/회차/상태 필터링) | Public | 수집 |
-| `/api/questions` | `POST / PUT / DELETE` | 문제 단일/대량 등록, 활성화 토글, 삭제 | Admin | 수집 |
-| `/api/admin/database` | `GET` | 전체 MongoDB 컬렉션 자동 탐색 및 문서 조회 | Admin | 수집 |
-| `/api/admin/database` | `POST / PUT / DELETE` | 임의 스키마 문서 신규 생성, 수정, 영구 삭제 | Admin | 수집 |
-| `/api/drawing` | `GET / POST / DELETE` | 벡터 스케치 그림판 목록 조회, 자동저장, 삭제 | Session | 수집 |
-| `/api/calendar` | `GET / POST / PUT / DELETE` | 종일/시간 캘린더 일정 CRUD 및 기간 동기화 | Session | 수집 |
-| `/api/tasks` | `GET / POST / PUT / DELETE` | 할일 목록 CRUD (`returnDocument: 'after'`) | Session | 수집 |
-| `/api/diary` | `GET / POST / PUT / DELETE` | KST 1일 1회 회고 일기 CRUD | Session | 수집 |
-| `/api/canvas` | `GET / POST / PUT / DELETE` | 아이디어 캔버스 룸 및 포스트잇 아이템 CRUD | Session | 수집 |
-| `/api/mindmap` | `GET / POST / PUT / DELETE` | 2D 마인드맵 노드 및 브랜치 CRUD | Session | 수집 |
-| `/api/running` | `GET / POST / DELETE` | 달리기 기록 적재 및 AI 러닝 코칭 생성 | Session | 수집 |
-| `/api/users` | `GET / PUT` | 회원 목록 조회 (소셜 인증 분석) 및 권한 승격 | Admin | 수집 |
-| `/api/categories` | `GET / POST / PUT / DELETE` | 커뮤니티·블로그 전역 카테고리 CRUD | Public / Admin | 수집 |
-| `/api/feedback` | `GET / POST / PATCH` | 사용자 건의 접수 및 Nodemailer 이메일 발송 | Public / Admin | 수집 |
-| `/api/logs` | `GET` | 보안 및 시스템 감사 로그 검색·필터링 | Admin | 수집 |
+- **`models/` (40개)**: `AuditLog`, `BacklogItem`, `BlogPost`, `Bookmark`, `CalendarEvent`, `CanvasItem`, `CanvasRoom`, `Category`, `ChatMessage`, `CollaborationGroup`, `CollaborationInvite`, `CommunityPost`, `Diary`, `Drawing`, `DriveDoc`, `Feedback`, `Finance`, `Group`, `Idea`, `LearningLog`, `MarkdownDoc`, `Mindmap`, `Note`, `Notification`, `ProjectRoadmap`, `ProjectSpec`, `Question`, `QuestionAccessGrant`, `QuestionAccessRequest`, `QuestionAttempt`, `Report`, `RunningLog`, `SharedResource`, `SiteSetting`, `Task`, `TaskCategory`, `VocabOcrRequest`, `VocabProgress`, `VocabSet`, `VocabWorksheet`
+- **`app/api/` (35개 도메인)**: `admin`, `auth`, `backlog`, `blog`, `board`, `bookmarks`, `calendar`, `canvas`, `categories`, `changelog`, `chat`, `collaboration`, `diary`, `drawing`, `drive`, `erd`, `feedback`, `finance`, `groups`, `ideas`, `learning-log`, `logs`, `markdown`, `mindmap`, `notes`, `notifications`, `questions`, `roadmap`, `running`, `settings`, `shares`, `tasks`, `users`, `vocab`, `weather`
 
 ---
 
-## 🛡 9. 엔지니어링 원칙 및 품질 관리
+## 8. 개발 및 운영 원칙
 
-1. **Strict Modularity (도메인 격리 원칙)**:
-   - 거대한 모놀리식 단일 파일 생성을 엄격히 금지하며, 도메인별 전용 모듈(`components/drawing/`, `components/settings/modules/`, `components/canvas/` 등)로 완전 격리합니다.
-2. **Hydration Mismatch Zero Tolerance**:
-   - `useSyncExternalStore` 기반의 커스텀 훅(`useMounted`) 및 `<Suspense>` 경계를 철저히 준수하여 SSR과 클라이언트 간 시간·스토리지 시차로 인한 렌더링 충돌을 원천 방지합니다.
-3. **Site-wide Semantic Design Tokens**:
-   - 임의의 raw hex(`text-[#333]`) 사용을 전면 배제하고, 24개 테마 프리셋과 완벽히 호환되는 시맨틱 토큰(`bg-surface-container-lowest`, `text-on-surface`, `border-outline-variant`, `text-primary`) 및 Pretendard 가변 폰트 모듈 클래스만을 사용합니다.
-4. **Audit Logging by Default**:
-   - 모든 주요 API 핸들러에 `withAudit` HOC 데코레이터를 적용하여 HTTP 메서드, 클라이언트 IP, 응답 시간, 상태 코드 및 작업 메시지를 `AuditLog` 컬렉션에 실시간 영구 적재합니다.
-
----
-
-<div align="center">
-  <sub>Designed & Developed with ❤️ by DaonQ Team. All rights reserved.</sub>
-</div>
+1. **도메인 모듈화**: 단일 파일 500라인 이하를 지향하고 `types.ts`, `*Header.tsx`, `*Gallery.tsx`, `modals/` 등으로 분리합니다.
+2. **Next.js 16 규격 준수**: `useSearchParams()` / `usePathname()` 사용 뷰는 `<Suspense>`로 감싸고, API 라우트에 `export const dynamic = "force-dynamic"`을 선언하지 않습니다.
+3. **레거시 스토리지 호환**: `localStorage` 키는 `daonq_*`를 사용하며 조회 시 `lib/storage.ts`의 `getDaonqStorage`로 기존 `onequiz_*` 키를 호환합니다.
+4. **보안 및 문서 동기화**: 비밀값·API 키를 코드나 예시에 하드코딩하지 않고, 구조 변경 시 `PROJECT_CONTEXT.md`와 사용자용 변경 노트 `USER_CHANGELOG.md`를 함께 갱신합니다.
