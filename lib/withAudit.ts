@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { createAuditLog } from "@/lib/logger";
 
-type RouteHandler<TContext = any> = (
+type RouteHandler<TContext = unknown> = (
   request: Request,
   context: TContext,
 ) => Promise<Response | NextResponse> | Response | NextResponse;
 
-export function withAudit<TContext = any>(
+export function withAudit<TContext = unknown>(
   handler: RouteHandler<TContext>,
   actionDescription?: string,
 ) {
