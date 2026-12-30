@@ -138,12 +138,20 @@ export function Sidebar({
                 title="다온큐 홈으로 이동"
               >
                 <Image
-                  src="/favicon.ico"
+                  src="/icon-192x192.png"
                   alt="다온큐 로고"
                   width={36}
                   height={36}
                   unoptimized
-                  className="w-9 h-9 object-contain rounded-lg shrink-0 group-hover:scale-105 transition-transform"
+                  className="w-9 h-9 object-contain shrink-0 group-hover:scale-105 transition-transform logo-light"
+                />
+                <Image
+                  src="/icon-192x192-dark.png"
+                  alt="다온큐 로고"
+                  width={36}
+                  height={36}
+                  unoptimized
+                  className="w-9 h-9 object-contain shrink-0 group-hover:scale-105 transition-transform logo-dark"
                 />
               </Link>
             </div>
@@ -156,12 +164,20 @@ export function Sidebar({
                 title="다온큐 홈으로 이동"
               >
                 <Image
-                  src="/favicon.ico"
+                  src="/icon-192x192.png"
                   alt="다온큐 로고"
                   width={36}
                   height={36}
                   unoptimized
-                  className="w-9 h-9 object-contain rounded-lg shrink-0 group-hover:scale-105 transition-transform"
+                  className="w-9 h-9 object-contain shrink-0 group-hover:scale-105 transition-transform logo-light"
+                />
+                <Image
+                  src="/icon-192x192-dark.png"
+                  alt="다온큐 로고"
+                  width={36}
+                  height={36}
+                  unoptimized
+                  className="w-9 h-9 object-contain shrink-0 group-hover:scale-105 transition-transform logo-dark"
                 />
 
                 <div data-sidebar-full-only="true" className="flex flex-col min-w-0 overflow-hidden">
