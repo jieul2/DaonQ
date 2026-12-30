@@ -20,7 +20,18 @@ export function useDashboardWidgets() {
           try {
             const parsed = JSON.parse(saved);
             if (Array.isArray(parsed) && parsed.length > 0) {
-              const filtered = parsed.filter((w: WidgetItem) => w.id !== "favorite_contacts");
+              const removedIds = new Set(["favorite_contacts", "recent_files", "quick_exam"]);
+              const filtered: WidgetItem[] = parsed.filter(
+                (w: WidgetItem) => w && w.id && !removedIds.has(w.id)
+              );
+              // 신규 추가된 알림 위젯이 기존 저장 목록에 없으면 기본 표시로 추가
+              if (!filtered.some((w) => w.id === "notifications")) {
+                filtered.splice(Math.min(2, filtered.length), 0, {
+                  id: "notifications",
+                  title: "알림",
+                  visible: true,
+                });
+              }
               setWidgets(filtered);
             }
           } catch {}

@@ -2,6 +2,7 @@
 
 import React from "react";
 import {
+  Bell,
   Calendar,
   CalendarDays,
   Clock,
@@ -10,10 +11,8 @@ import {
   Bookmark,
   CloudSun,
   FileText,
-  Folder,
   Kanban,
   MessageSquare,
-  GraduationCap,
   LayoutGrid,
 } from "lucide-react";
 
@@ -36,14 +35,12 @@ export function WidgetIcon({ id }: { id: string }) {
       return <CloudSun size={17} className={iconClass} />;
     case "favorite_notes":
       return <FileText size={17} className={iconClass} />;
-    case "recent_files":
-      return <Folder size={17} className={iconClass} />;
     case "projects":
       return <Kanban size={17} className={iconClass} />;
     case "chat":
       return <MessageSquare size={17} className={iconClass} />;
-    case "quick_exam":
-      return <GraduationCap size={17} className={iconClass} />;
+    case "notifications":
+      return <Bell size={17} className={iconClass} />;
     default:
       return <LayoutGrid size={17} className={iconClass} />;
   }
@@ -60,14 +57,14 @@ export function getWidgetLink(id: string): string {
       return "/tasks";
     case "favorite_notes":
       return "/diary";
-    case "recent_files":
-      return "/drive";
+    case "bookmarks":
+      return "/bookmarks";
     case "projects":
       return "/projects";
     case "chat":
       return "/chat";
-    case "quick_exam":
-      return "/exam/subject";
+    case "notifications":
+      return "/settings/overview";
     default:
       return "#";
   }
