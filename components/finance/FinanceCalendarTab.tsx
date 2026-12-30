@@ -3,8 +3,6 @@
 import { useState, useMemo } from "react";
 import { FinanceTransaction } from "./types";
 import {
-  ChevronLeft,
-  ChevronRight,
   Plus,
   Calendar as CalendarIcon,
   X,
