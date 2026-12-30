@@ -94,7 +94,8 @@ export default function InputEmailPage() {
     <main className="min-h-screen bg-background flex flex-col justify-between p-6 sm:p-10">
       <div className="flex items-center justify-between max-w-5xl w-full mx-auto">
         <Link href="/" className="inline-flex items-center gap-2 text-on-surface hover:opacity-80 transition-opacity">
-          <Image src="/favicon.ico" alt="다온큐" width={26} height={26} unoptimized className="rounded-md" />
+          <Image src="/icon-192x192.png" alt="다온큐" width={26} height={26} unoptimized className="logo-light" />
+          <Image src="/icon-192x192-dark.png" alt="다온큐" width={26} height={26} unoptimized className="logo-dark" />
           <span className="text-sm font-bold tracking-tight">다온큐</span>
         </Link>
       </div>

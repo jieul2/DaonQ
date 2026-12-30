@@ -50,3 +50,19 @@
   --error-container: #3d1d1f;
   color-scheme: dark;
 }
+
+.logo-light {
+  display: block;
+}
+
+.logo-dark {
+  display: none;
+}
+
+[data-theme="dark"] .logo-light {
+  display: none;
+}
+
+[data-theme="dark"] .logo-dark {
+  display: block;
+}
