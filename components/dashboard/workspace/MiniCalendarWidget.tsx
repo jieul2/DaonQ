@@ -73,8 +73,29 @@ export function MiniCalendarWidget({ events = [] }: { events?: CalendarEvent[] }
       if (target?.closest("[data-calendar-popover]")) return;
       setSelectedDay(null);
     };
+    const handleScrollOrResize = (e: Event) => {
+      // 팝오버 내부 목록 스크롤은 유지하고, 외부 페이지/컨테이너 스크롤 시 닫기
+      if (e.type === "scroll") {
+        const target = e.target as HTMLElement | null;
+        if (target && target instanceof Element && target.closest("[data-calendar-popover]")) {
+          return;
+        }
+      }
+      setSelectedDay(null);
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedDay(null);
+    };
     window.addEventListener("mousedown", handleOutsideClick);
-    return () => window.removeEventListener("mousedown", handleOutsideClick);
+    window.addEventListener("scroll", handleScrollOrResize, { capture: true, passive: true });
+    window.addEventListener("resize", handleScrollOrResize);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", handleOutsideClick);
+      window.removeEventListener("scroll", handleScrollOrResize, { capture: true });
+      window.removeEventListener("resize", handleScrollOrResize);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [selectedDay]);
 
   const handleClickDate = (
@@ -172,8 +193,8 @@ export function MiniCalendarWidget({ events = [] }: { events?: CalendarEvent[] }
   }, [year, month, firstDay, lastDate, prevMonthLastDate, todayYear, todayMonth, todayDate]);
 
   return (
-    <div className="flex flex-col justify-between h-full select-none">
-      <div className="flex items-center justify-between pb-2 mb-1">
+    <div className="flex flex-col h-full select-none">
+      <div className="flex items-center justify-between pb-1 mb-0.5 shrink-0">
         <div className="flex items-center gap-1.5">
           <span className="text-xs font-bold text-on-surface tabular-nums">
             {year}년 {month + 1}월
@@ -207,7 +228,7 @@ export function MiniCalendarWidget({ events = [] }: { events?: CalendarEvent[] }
         </div>
       </div>
 
-      <div className="grid grid-cols-7 text-center text-[11px] font-medium py-1">
+      <div className="grid grid-cols-7 text-center text-[11px] font-medium py-0.5 shrink-0">
         <span className="text-rose-500">일</span>
         <span className="text-on-surface-variant">월</span>
         <span className="text-on-surface-variant">화</span>
@@ -217,7 +238,11 @@ export function MiniCalendarWidget({ events = [] }: { events?: CalendarEvent[] }
         <span className="text-primary">토</span>
       </div>
 
-      <div className="grid grid-cols-7 gap-y-0.5 text-center flex-1 items-center">
+      <div
+        className={`grid grid-cols-7 text-center flex-1 min-h-0 ${
+          gridCells.length > 35 ? "grid-rows-6" : "grid-rows-5"
+        }`}
+      >
         {gridCells.map((cell) => {
           const dayEvts = dayEventsMap.get(cell.dateKey) || [];
           const hasEvents = dayEvts.length > 0;
@@ -230,10 +255,10 @@ export function MiniCalendarWidget({ events = [] }: { events?: CalendarEvent[] }
               onClick={(e) =>
                 handleClickDate(e, cell.dateKey, cell.dayNum, cell.fullDate, dayEvts)
               }
-              className="relative flex flex-col items-center justify-center py-0.5 cursor-pointer group"
+              className="relative flex flex-col items-center justify-center leading-none cursor-pointer group min-h-0"
             >
               <span
-                className={`w-6.5 h-6.5 flex items-center justify-center rounded-md text-xs tabular-nums transition-colors ${
+                className={`w-[22px] h-[22px] flex items-center justify-center rounded-md text-[11px] tabular-nums transition-colors ${
                   cell.isToday
                     ? "bg-primary text-on-primary font-semibold"
                     : isSelected
@@ -250,13 +275,13 @@ export function MiniCalendarWidget({ events = [] }: { events?: CalendarEvent[] }
                 {cell.dayNum}
               </span>
 
-              <span className="flex items-center justify-center gap-0.5 mt-0.5 h-1">
+              <span className="flex items-center justify-center gap-0.5 mt-[2px] h-[5px] shrink-0">
                 {hasEvents &&
                   dayEvts.slice(0, 3).map((evt, idx) => (
                     <span
                       key={evt._id || idx}
                       style={{ backgroundColor: evt.color || "var(--primary)" }}
-                      className="w-1 h-1 rounded-full shrink-0"
+                      className="w-[4px] h-[4px] rounded-full shrink-0"
                     />
                   ))}
               </span>

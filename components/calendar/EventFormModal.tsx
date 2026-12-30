@@ -44,6 +44,7 @@ export function EventFormModal({
     event && !event.allDay ? getLocalTimeStr(event.endDate) || "10:00" : "10:00"
   );
   const [allDay, setAllDay] = useState(event?.allDay ?? true);
+  const [isDday, setIsDday] = useState(Boolean(event?.isDday));
   const [category, setCategory] = useState(event?.category || "work");
   const [color, setColor] = useState(event?.color || "#d97706");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -81,6 +82,7 @@ export function EventFormModal({
         startDate: payloadStartDate,
         endDate: payloadEndDate,
         allDay,
+        isDday,
         category,
         color,
       });
@@ -155,15 +157,26 @@ export function EventFormModal({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-on-surface-variant">일시</span>
-              <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs text-on-surface-variant">
-                <input
-                  type="checkbox"
-                  checked={allDay}
-                  onChange={(e) => setAllDay(e.target.checked)}
-                  className="w-3.5 h-3.5 accent-primary cursor-pointer"
-                />
-                <span>종일</span>
-              </label>
+              <div className="flex items-center gap-3">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs text-on-surface-variant">
+                  <input
+                    type="checkbox"
+                    checked={isDday}
+                    onChange={(e) => setIsDday(e.target.checked)}
+                    className="w-3.5 h-3.5 accent-primary cursor-pointer"
+                  />
+                  <span>D-Day 표시</span>
+                </label>
+                <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs text-on-surface-variant">
+                  <input
+                    type="checkbox"
+                    checked={allDay}
+                    onChange={(e) => setAllDay(e.target.checked)}
+                    className="w-3.5 h-3.5 accent-primary cursor-pointer"
+                  />
+                  <span>종일</span>
+                </label>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
