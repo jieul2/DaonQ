@@ -13,6 +13,7 @@ export interface ICalendarEvent extends Document {
   groupId?: string; // 그룹 공유 시 그룹 ID (추후 확장용)
   isTodo?: boolean; // 작은 단위의 일 (할 일 / To-Do)
   isCompleted?: boolean; // 완료 여부
+  isDday?: boolean; // 대시보드 D-Day 위젯 표시 여부
   recurrence?: string; // 반복 유형 ("none" | "daily" | "weekly" | "monthly")
   source?: "local" | "google"; // 일정 출처
   googleEventId?: string; // Google Calendar Event ID
@@ -42,6 +43,7 @@ const CalendarEventSchema = new mongoose.Schema({
   groupId: { type: String, default: null },
   isTodo: { type: Boolean, default: false },
   isCompleted: { type: Boolean, default: false },
+  isDday: { type: Boolean, default: false },
   recurrence: { type: String, default: "none" },
   source: { type: String, enum: ["local", "google"], default: "local" },
   googleEventId: { type: String, sparse: true, index: true },

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { X, Plus } from "lucide-react";
+import { X, Plus, Flag } from "lucide-react";
 import {
   CalendarEvent,
   getEventColorStyles,
@@ -153,6 +153,9 @@ export function CalendarDayModal({
                       >
                         {evt.title}
                       </span>
+                      {evt.isDday && (
+                        <Flag size={11} className="text-primary shrink-0" aria-label="D-Day 일정" />
+                      )}
                     </span>
                     <span className="text-[11px] text-on-surface-variant tabular-nums shrink-0">
                       {isAllDay ? "종일" : timeText}

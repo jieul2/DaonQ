@@ -29,7 +29,6 @@ import {
   TodayScheduleWidget,
   UpcomingScheduleWidget,
   DdayWidget,
-  QuickExamWidget,
 } from "./workspace/ScheduleWidgets";
 import { MiniCalendarWidget } from "./workspace/MiniCalendarWidget";
 import { TodayTasksWidget } from "./workspace/TodayTasksWidget";
@@ -37,10 +36,10 @@ import { WeatherWidget } from "./workspace/WeatherWidget";
 import {
   BookmarksWidget,
   FavoriteNotesWidget,
-  RecentFilesWidget,
   ProjectsWidget,
 } from "./workspace/DataWidgets";
 import { ChatWidget } from "./workspace/ChatWidget";
+import { NotificationsWidget } from "./workspace/NotificationsWidget";
 
 export type { WidgetItem } from "./workspace/types";
 
@@ -107,7 +106,6 @@ export function DashboardView() {
 
   const {
     visibleDashboardTasks,
-    archivedDoneCount,
     taskCount,
     completionRate,
     newTaskInput,
@@ -238,7 +236,6 @@ export function DashboardView() {
         return (
           <TodayTasksWidget
             tasks={visibleDashboardTasks}
-            archivedDoneCount={archivedDoneCount}
             newTaskInput={newTaskInput}
             setNewTaskInput={setNewTaskInput}
             onAddTask={handleAddTask}
@@ -254,14 +251,12 @@ export function DashboardView() {
         return <WeatherWidget />;
       case "favorite_notes":
         return <FavoriteNotesWidget />;
-      case "recent_files":
-        return <RecentFilesWidget />;
       case "projects":
         return <ProjectsWidget />;
       case "chat":
         return <ChatWidget />;
-      case "quick_exam":
-        return <QuickExamWidget />;
+      case "notifications":
+        return <NotificationsWidget />;
       default:
         return null;
     }

@@ -1,10 +1,13 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { Bookmark, FileText, Folder, Kanban } from "lucide-react";
+import { Bookmark, FileText, Kanban } from "lucide-react";
 import { CustomScrollArea } from "@/components/common/CustomScrollArea";
-import type { BookmarkItem, DiaryItem, DriveFileItem, ProjectIdeaItem } from "./types";
+import type { BookmarkItem, DiaryItem, ProjectIdeaItem } from "./types";
+
+const COMPLETED_STATUS_SET = new Set(["completed", "done", "archived", "완료", "완료됨", "보관", "보관됨"]);
+const MAX_ACTIVE_PROJECTS = 8;
 
 // 북마크 위젯 (/api/bookmarks DB 실시간 연동)
 export function BookmarksWidget() {
@@ -43,7 +46,7 @@ export function BookmarksWidget() {
         <span>저장된 북마크가 없습니다.</span>
         <Link
           href="/bookmarks"
-          className="px-3 py-1 bg-primary/10 text-primary rounded-lg text-xs font-semibold hover:bg-primary/20 transition-colors"
+          className="px-3 py-1 bg-primary/10 text-primary rounded-md text-xs font-semibold hover:bg-primary/20 transition-colors"
         >
           북마크 추가하기
         </Link>
@@ -59,10 +62,10 @@ export function BookmarksWidget() {
           href={bm.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-between p-1.5 rounded-lg hover:bg-surface-container-low transition-colors group text-xs sm:text-sm"
+          className="flex items-center justify-between p-1.5 rounded-md hover:bg-surface-container-low transition-colors group text-xs sm:text-sm"
         >
           <div className="flex items-center gap-2 min-w-0 flex-1">
-            <Bookmark className="w-3.5 h-3.5 text-primary shrink-0 group-hover:scale-110 transition-transform" />
+            <Bookmark className="w-3.5 h-3.5 text-primary shrink-0" />
             <span className="truncate text-on-surface font-medium group-hover:text-primary transition-colors">
               {bm.title}
             </span>
@@ -115,7 +118,7 @@ export function FavoriteNotesWidget() {
         <span>작성된 일기나 노트가 없습니다.</span>
         <Link
           href="/diary"
-          className="px-3 py-1 bg-primary/10 text-primary rounded-lg text-xs font-semibold hover:bg-primary/20 transition-colors"
+          className="px-3 py-1 bg-primary/10 text-primary rounded-md text-xs font-semibold hover:bg-primary/20 transition-colors"
         >
           첫 일기 작성하기
         </Link>
@@ -148,7 +151,7 @@ export function FavoriteNotesWidget() {
           <Link
             key={d._id || idx}
             href="/diary"
-            className="flex items-center justify-between p-1.5 rounded-lg hover:bg-surface-container-low transition-colors group text-xs sm:text-sm"
+            className="flex items-center justify-between p-1.5 rounded-md hover:bg-surface-container-low transition-colors group text-xs sm:text-sm"
           >
             <div className="flex items-center gap-2 min-w-0 flex-1">
               <FileText className="w-3.5 h-3.5 text-primary shrink-0" />
@@ -168,77 +171,7 @@ export function FavoriteNotesWidget() {
   );
 }
 
-// 최근 파일 위젯 (/api/drive DB 실시간 연동)
-export function RecentFilesWidget() {
-  const [files, setFiles] = useState<DriveFileItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    let ignore = false;
-    async function loadFiles() {
-      try {
-        const res = await fetch("/api/drive");
-        if (res.ok && !ignore) {
-          const data = await res.json();
-          if (Array.isArray(data)) {
-            setFiles(data.slice(0, 30));
-          }
-        }
-      } catch {}
-      if (!ignore) setIsLoading(false);
-    }
-    loadFiles();
-    return () => {
-      ignore = true;
-    };
-  }, []);
-
-  if (isLoading) {
-    return (
-      <div className="h-full flex items-center justify-center ui-caption">파일 로딩 중...</div>
-    );
-  }
-
-  if (files.length === 0) {
-    return (
-      <div className="h-full flex flex-col items-center justify-center ui-empty-state gap-2">
-        <span>아직 드라이브 문서가 없습니다.</span>
-        <Link
-          href="/drive"
-          className="px-3 py-1 bg-primary/10 text-primary rounded-lg text-xs font-semibold hover:bg-primary/20 transition-colors"
-        >
-          새 문서 만들기
-        </Link>
-      </div>
-    );
-  }
-
-  return (
-    <CustomScrollArea className="h-full flex-1" viewportClassName="space-y-1.5 pr-1.5">
-      {files.map((f, idx) => (
-        <Link
-          key={f.id || idx}
-          href="/drive"
-          className="flex items-center justify-between p-1.5 rounded-lg hover:bg-surface-container-low transition-colors group text-xs sm:text-sm"
-        >
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            <Folder className="w-3.5 h-3.5 text-primary shrink-0" />
-            <span className="truncate text-on-surface font-medium group-hover:text-primary transition-colors">
-              {f.name || f.title || "무제 문서"}
-            </span>
-          </div>
-          {f.folder && (
-            <span className="text-[11px] bg-surface-container-low border border-outline-variant/60 px-1.5 py-0.5 rounded-sm text-on-surface-variant shrink-0 ml-1.5">
-              {f.folder}
-            </span>
-          )}
-        </Link>
-      ))}
-    </CustomScrollArea>
-  );
-}
-
-// 프로젝트 위젯 (/api/ideas DB 실시간 연동)
+// 프로젝트 위젯 (/api/ideas DB 실시간 연동, 진행 중인 항목만 최대 8건 표시)
 export function ProjectsWidget() {
   const [ideas, setIdeas] = useState<ProjectIdeaItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -251,7 +184,7 @@ export function ProjectsWidget() {
         if (res.ok && !ignore) {
           const data = await res.json();
           if (Array.isArray(data)) {
-            setIdeas(data.slice(0, 30));
+            setIdeas(data);
           }
         }
       } catch {}
@@ -263,45 +196,73 @@ export function ProjectsWidget() {
     };
   }, []);
 
+  const activeIdeas = useMemo(
+    () =>
+      ideas.filter((item) => {
+        const statusKey = (item.status || "").trim().toLowerCase();
+        return !COMPLETED_STATUS_SET.has(statusKey);
+      }),
+    [ideas]
+  );
+
   if (isLoading) {
     return (
       <div className="h-full flex items-center justify-center ui-caption">프로젝트 로딩 중...</div>
     );
   }
 
-  if (ideas.length === 0) {
+  if (activeIdeas.length === 0) {
     return (
       <div className="h-full flex flex-col items-center justify-center ui-empty-state gap-2">
-        <span>등록된 프로젝트 작업이 없습니다.</span>
+        <span>진행 중인 프로젝트 항목이 없습니다.</span>
         <Link
           href="/projects"
-          className="px-3 py-1 bg-primary/10 text-primary rounded-lg text-xs font-semibold hover:bg-primary/20 transition-colors"
+          className="px-3 py-1 bg-primary/10 text-primary rounded-md text-xs font-semibold hover:bg-primary/20 transition-colors"
         >
-          새 프로젝트 기획하기
+          프로젝트 보기
         </Link>
       </div>
     );
   }
 
+  const visibleItems = activeIdeas.slice(0, MAX_ACTIVE_PROJECTS);
+  const remainingCount = activeIdeas.length - visibleItems.length;
+
   return (
-    <CustomScrollArea className="h-full flex-1" viewportClassName="space-y-1.5 pr-1.5">
-      {ideas.map((item) => (
-        <Link
-          key={item._id || item.id}
-          href="/projects"
-          className="flex items-center justify-between p-1.5 rounded-lg hover:bg-surface-container-low transition-colors group text-xs sm:text-sm"
-        >
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            <Kanban className="w-3.5 h-3.5 text-primary shrink-0" />
-            <span className="truncate text-on-surface font-medium group-hover:text-primary transition-colors">
-              {item.title}
+    <div className="flex flex-col h-full min-h-0">
+      <CustomScrollArea
+        className="flex-1 min-h-0"
+        viewportClassName="divide-y divide-outline-variant/50 pr-1.5"
+      >
+        {visibleItems.map((item) => (
+          <Link
+            key={item._id || item.id}
+            href="/projects"
+            className="flex items-center justify-between gap-2 py-2 px-1.5 -mx-1.5 rounded-md hover:bg-surface-container-low/60 transition-colors group text-xs sm:text-sm"
+          >
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <Kanban className="w-3.5 h-3.5 text-primary shrink-0" />
+              <span className="truncate text-on-surface font-medium group-hover:text-primary transition-colors">
+                {item.title}
+              </span>
+            </div>
+            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-sm bg-surface-container-low border border-outline-variant/60 text-on-surface-variant shrink-0">
+              {item.status || "진행중"}
             </span>
-          </div>
-          <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-sm bg-surface-container-low border border-outline-variant/60 text-on-surface-variant shrink-0">
-            {item.status || "진행중"}
-          </span>
-        </Link>
-      ))}
-    </CustomScrollArea>
+          </Link>
+        ))}
+      </CustomScrollArea>
+
+      {remainingCount > 0 && (
+        <div className="pt-2 border-t border-outline-variant/60 text-right">
+          <Link
+            href="/projects"
+            className="text-[11px] text-on-surface-variant hover:text-primary tabular-nums transition-colors"
+          >
+            진행 중 항목 외 {remainingCount}건
+          </Link>
+        </div>
+      )}
+    </div>
   );
 }

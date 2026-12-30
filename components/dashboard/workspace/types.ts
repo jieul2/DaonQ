@@ -7,16 +7,15 @@ export interface WidgetItem {
 export const DEFAULT_WIDGETS: WidgetItem[] = [
   { id: "weather", title: "날씨", visible: true },
   { id: "chat", title: "채팅", visible: true },
+  { id: "notifications", title: "알림", visible: true },
   { id: "projects", title: "프로젝트", visible: true },
   { id: "favorite_notes", title: "즐겨찾기 노트", visible: true },
-  { id: "recent_files", title: "최근 파일", visible: true },
   { id: "bookmarks", title: "북마크", visible: true },
   { id: "dday", title: "D-day", visible: true },
   { id: "today_schedule", title: "오늘 일정", visible: true },
   { id: "today_tasks", title: "오늘 할일", visible: false },
   { id: "mini_calendar", title: "미니 캘린더", visible: false },
   { id: "upcoming_schedule", title: "다가오는 일정", visible: false },
-  { id: "quick_exam", title: "기출문제 풀이", visible: false },
 ];
 
 export interface StoredTaskItem {
