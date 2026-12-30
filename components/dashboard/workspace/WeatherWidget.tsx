@@ -10,8 +10,26 @@ import {
   RotateCw,
   Droplets,
   Wind,
+  CloudDrizzle,
+  MapPin,
 } from "lucide-react";
 import type { WeatherData } from "./types";
+
+function renderWeatherIcon(status?: string, pty?: number, size = 34) {
+  if (pty === 1 || pty === 4 || status === "비" || status === "소나기") {
+    return <CloudRain size={size} className="text-primary shrink-0" strokeWidth={1.75} />;
+  }
+  if (pty === 2 || pty === 3 || status === "눈" || status === "비/눈") {
+    return <CloudSnow size={size} className="text-primary shrink-0" strokeWidth={1.75} />;
+  }
+  if (status === "흐림") {
+    return <Cloud size={size} className="text-on-surface-variant shrink-0" strokeWidth={1.75} />;
+  }
+  if (status === "구름많음") {
+    return <CloudSun size={size} className="text-primary shrink-0" strokeWidth={1.75} />;
+  }
+  return <Sun size={size} className="text-amber-500 shrink-0" strokeWidth={1.75} />;
+}
 
 export function WeatherWidget() {
   const [weather, setWeather] = useState<WeatherData | null>(null);
@@ -124,31 +142,17 @@ export function WeatherWidget() {
     else fetchCityWeather(selectedCity);
   };
 
-  const renderWeatherIcon = (status?: string, pty?: number, size = 30) => {
-    if (pty === 1 || pty === 4 || status === "비" || status === "소나기") {
-      return <CloudRain size={size} className="text-primary shrink-0" />;
-    }
-    if (pty === 2 || pty === 3 || status === "눈" || status === "비/눈") {
-      return <CloudSnow size={size} className="text-primary shrink-0" />;
-    }
-    if (status === "흐림") return <Cloud size={size} className="text-on-surface-variant shrink-0" />;
-    if (status === "구름많음") return <CloudSun size={size} className="text-primary shrink-0" />;
-    return <Sun size={size} className="text-amber-500 shrink-0" />;
-  };
+  const hourly = weather?.hourly?.slice(0, 6) ?? [];
 
   return (
-    <div className="flex flex-col justify-between h-full gap-3 text-on-surface">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-3 min-w-0">
-          {renderWeatherIcon(weather?.status, weather?.pty, 30)}
-          <div className="min-w-0">
-            <div className="text-2xl font-bold tabular-nums leading-none text-on-surface">
-              {weather ? `${weather.temperature}°` : "--°"}
-            </div>
-            <div className="text-xs text-on-surface-variant mt-1 truncate">
-              {weather?.location || (selectedCity === "daejeon" ? "대전" : "현재 위치")} · {weather?.status || "맑음"}
-            </div>
-          </div>
+    <div className="flex flex-col justify-between h-full gap-2.5 text-on-surface">
+      {/* 상단 위치 & 컨트롤 */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1 min-w-0 text-xs text-on-surface-variant">
+          <MapPin size={12} className="text-primary shrink-0" />
+          <span className="truncate font-medium text-on-surface">
+            {weather?.location || (selectedCity === "daejeon" ? "대전" : "현재 위치")}
+          </span>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
@@ -156,7 +160,7 @@ export function WeatherWidget() {
             value={selectedCity}
             onChange={handleCityChange}
             aria-label="도시 선택"
-            className="text-[11px] font-medium bg-surface-container-low border border-outline-variant rounded-md px-1.5 py-1 text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
+            className="text-[11px] font-medium bg-surface-container-lowest border border-outline-variant rounded-md px-1.5 py-0.5 text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer"
           >
             <option value="current">현재 위치</option>
             <option value="daejeon">대전</option>
@@ -171,7 +175,6 @@ export function WeatherWidget() {
             <option value="jeju">제주</option>
             <option value="sejong">세종</option>
           </select>
-
           <button
             type="button"
             onClick={handleRefresh}
@@ -180,33 +183,72 @@ export function WeatherWidget() {
             title="날씨 새로고침"
             aria-label="날씨 새로고침"
           >
-            <RotateCw size={13} className={loading ? "animate-spin text-primary" : ""} />
+            <RotateCw size={12} className={loading ? "animate-spin text-primary" : ""} />
           </button>
         </div>
       </div>
 
-      <div className="flex items-center gap-4 text-xs text-on-surface-variant tabular-nums pt-2 border-t border-outline-variant/60">
-        <span className="inline-flex items-center gap-1.5">
-          <Droplets size={13} className="text-primary" />
-          습도 <strong className="text-on-surface font-semibold">{weather?.humidity ?? 58}%</strong>
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <Wind size={13} className="text-primary" />
-          바람 <strong className="text-on-surface font-semibold">{weather?.windSpeed ?? 1.5}m/s</strong>
-        </span>
+      {/* 중앙 현재 기온 & 상태 */}
+      <div className="flex items-center justify-between gap-3 py-1">
+        <div className="min-w-0">
+          <div className="flex items-baseline gap-2">
+            <span className="text-[40px] font-semibold tracking-tight leading-none tabular-nums text-on-surface">
+              {weather ? `${weather.temperature}°` : "--°"}
+            </span>
+            <span className="text-sm font-medium text-on-surface-variant truncate">
+              {weather?.status || (loading ? "불러오는 중" : "맑음")}
+            </span>
+          </div>
+        </div>
+        <div className="shrink-0">
+          {renderWeatherIcon(weather?.status, weather?.pty, 38)}
+        </div>
       </div>
 
-      <div className="flex justify-between text-center tabular-nums text-[11px] text-on-surface-variant border-t border-outline-variant/60 pt-2 overflow-x-auto no-scrollbar">
-        {weather?.hourly && weather.hourly.length > 0 ? (
-          weather.hourly.slice(0, 6).map((h, idx) => (
-            <div key={idx} className="flex-1 px-0.5 space-y-0.5">
-              <div>{h.time}</div>
-              <div className="font-semibold text-on-surface">{h.temp}°</div>
+      {/* 습도 · 바람 · 강수 지표 */}
+      <div className="grid grid-cols-3 divide-x divide-outline-variant/60 border-y border-outline-variant/60 py-2 text-center tabular-nums">
+        <div className="px-1">
+          <div className="inline-flex items-center gap-1 text-[11px] text-on-surface-variant">
+            <Droplets size={11} className="text-primary" />
+            <span>습도</span>
+          </div>
+          <div className="text-xs font-semibold text-on-surface mt-0.5">
+            {weather?.humidity ?? "-"}%
+          </div>
+        </div>
+        <div className="px-1">
+          <div className="inline-flex items-center gap-1 text-[11px] text-on-surface-variant">
+            <Wind size={11} className="text-primary" />
+            <span>바람</span>
+          </div>
+          <div className="text-xs font-semibold text-on-surface mt-0.5">
+            {weather?.windSpeed ?? "-"}m/s
+          </div>
+        </div>
+        <div className="px-1">
+          <div className="inline-flex items-center gap-1 text-[11px] text-on-surface-variant">
+            <CloudDrizzle size={11} className="text-primary" />
+            <span>강수</span>
+          </div>
+          <div className="text-xs font-semibold text-on-surface mt-0.5">
+            {weather ? `${weather.rain ?? 0}mm` : "-"}
+          </div>
+        </div>
+      </div>
+
+      {/* 시간대별 예보 */}
+      <div className="grid grid-cols-6 gap-1 text-center tabular-nums pt-0.5">
+        {hourly.length > 0 ? (
+          hourly.map((h, idx) => (
+            <div key={`${h.time}-${idx}`} className="flex flex-col items-center gap-1">
+              <span className="text-[11px] text-on-surface-variant leading-none">{h.time}</span>
+              {renderWeatherIcon(h.sky, h.pty, 15)}
+              <span className="text-xs font-semibold text-on-surface leading-none">{h.temp}°</span>
             </div>
           ))
         ) : (
-          <div className="w-full text-center py-1 text-on-surface-variant">
-            예보 정보를 불러오는 중
+          <div className="col-span-6 text-center py-2 text-[11px] text-on-surface-variant">
+            예보 정보를 불러오는 중...
           </div>
         )}
       </div>

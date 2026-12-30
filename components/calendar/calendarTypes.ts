@@ -10,6 +10,7 @@ export interface CalendarEvent {
   authorEmail?: string;
   isTodo?: boolean;
   isCompleted?: boolean;
+  isDday?: boolean;
   source?: "local" | "google";
   googleEventId?: string;
   googleCalendarId?: string;
