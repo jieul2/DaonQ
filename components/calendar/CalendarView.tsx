@@ -318,6 +318,7 @@ export function CalendarView() {
           initialDate={formInitialDate}
           event={editingEvent}
           icloudCategories={icloudCategories}
+          defaultICloudCalendarUrl={icloudStatus?.calendarUrl}
           onClose={() => setIsEventFormOpen(false)}
           onSave={handleSaveEvent}
           onDelete={handleDeleteEvent}

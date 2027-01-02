@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown, ChevronLeft, ChevronRight, Plus, RefreshCw, Filter, CalendarCheck2, Cloud } from "lucide-react";
 import { SaveStatusIndicator, SaveStatus } from "@/components/common/SaveStatusIndicator";
 import {
@@ -71,7 +72,9 @@ export function CalendarHeader({
   onToday,
   onJumpToYearMonth,
 }: CalendarHeaderProps) {
-  const filterRef = useRef<HTMLDivElement>(null);
+  const filterBtnRef = useRef<HTMLButtonElement>(null);
+  const filterMenuRef = useRef<HTMLDivElement>(null);
+  const [filterPos, setFilterPos] = useState<{ top: number; left: number } | null>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState(year);
@@ -97,13 +100,43 @@ export function CalendarHeader({
   useEffect(() => {
     if (!isCategoryFilterOpen) return;
     const onOutside = (e: MouseEvent) => {
-      if (filterRef.current && !filterRef.current.contains(e.target as Node)) {
-        setIsCategoryFilterOpen(false);
+      const target = e.target as Node;
+      if (filterBtnRef.current?.contains(target) || filterMenuRef.current?.contains(target)) {
+        return;
       }
+      setIsCategoryFilterOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsCategoryFilterOpen(false);
+    };
+    const onReposition = () => {
+      setIsCategoryFilterOpen(false);
     };
     document.addEventListener("mousedown", onOutside);
-    return () => document.removeEventListener("mousedown", onOutside);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onReposition, true);
+    window.addEventListener("resize", onReposition);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onReposition, true);
+      window.removeEventListener("resize", onReposition);
+    };
   }, [isCategoryFilterOpen, setIsCategoryFilterOpen]);
+
+  const handleToggleFilter = () => {
+    if (isCategoryFilterOpen) {
+      setIsCategoryFilterOpen(false);
+      return;
+    }
+    const rect = filterBtnRef.current?.getBoundingClientRect();
+    if (rect) {
+      const menuW = 192;
+      const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, rect.right - menuW));
+      setFilterPos({ top: rect.bottom + 6, left });
+    }
+    setIsCategoryFilterOpen(true);
+  };
 
   const handleTogglePicker = () => {
     if (!isPickerOpen) setPickerYear(year);
@@ -287,10 +320,12 @@ export function CalendarHeader({
           })}
         </div>
 
-        <div className="relative shrink-0" ref={filterRef}>
+        <div className="shrink-0">
           <button
+            ref={filterBtnRef}
             type="button"
-            onClick={() => setIsCategoryFilterOpen(!isCategoryFilterOpen)}
+            onClick={handleToggleFilter}
+            aria-expanded={isCategoryFilterOpen}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
               selectedCategoryFilter !== "all"
                 ? "border-primary/40 bg-primary/10 text-primary"
@@ -301,74 +336,88 @@ export function CalendarHeader({
             <span>{activeCategoryLabel}</span>
           </button>
 
-          {isCategoryFilterOpen && (
-            <div className="absolute right-0 top-full mt-1.5 w-44 max-h-80 overflow-y-auto bg-surface-container-lowest border border-outline-variant rounded-lg shadow-md p-1 z-30 space-y-0.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedCategoryFilter("all");
-                  setIsCategoryFilterOpen(false);
-                }}
-                className={`w-full text-left px-2.5 py-1.5 rounded text-xs cursor-pointer transition-colors ${
-                  selectedCategoryFilter === "all"
-                    ? "bg-primary/10 text-primary font-medium"
-                    : "text-on-surface hover:bg-surface-container-low"
-                }`}
+          {isCategoryFilterOpen &&
+            filterPos &&
+            typeof document !== "undefined" &&
+            createPortal(
+              <div
+                ref={filterMenuRef}
+                style={{ top: `${filterPos.top}px`, left: `${filterPos.left}px` }}
+                className="fixed w-48 max-h-80 overflow-y-auto bg-surface-container-lowest border border-outline-variant rounded-lg shadow-md p-1 z-[9999] space-y-0.5"
               >
-                전체 일정
-              </button>
-              {DEFAULT_CATEGORIES.map((c) => (
                 <button
                   type="button"
-                  key={c.id}
                   onClick={() => {
-                    setSelectedCategoryFilter(c.id);
+                    setSelectedCategoryFilter("all");
                     setIsCategoryFilterOpen(false);
                   }}
-                  className={`w-full text-left px-2.5 py-1.5 rounded text-xs flex items-center gap-2 cursor-pointer transition-colors ${
-                    selectedCategoryFilter === c.id
+                  className={`w-full text-left px-2.5 py-1.5 rounded text-xs cursor-pointer transition-colors ${
+                    selectedCategoryFilter === "all"
                       ? "bg-primary/10 text-primary font-medium"
                       : "text-on-surface hover:bg-surface-container-low"
                   }`}
                 >
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: c.color }}
-                  />
-                  <span className="truncate">{c.label}</span>
+                  전체 일정
                 </button>
-              ))}
-              {icloudCategories.length > 0 && (
-                <>
-                  <div className="my-1 border-t border-outline-variant/60" />
+                {icloudCategories.length > 0 && (
+                  <>
+                    <div className="my-1 border-t border-outline-variant/60" />
+                    <p className="px-2.5 pt-1 pb-0.5 text-[11px] font-medium text-on-surface-variant">
+                      iCloud 캘린더
+                    </p>
+                    {icloudCategories.map((c) => (
+                      <button
+                        type="button"
+                        key={c.id}
+                        onClick={() => {
+                          setSelectedCategoryFilter(c.id);
+                          setIsCategoryFilterOpen(false);
+                        }}
+                        className={`w-full text-left px-2.5 py-1.5 rounded text-xs flex items-center gap-2 cursor-pointer transition-colors ${
+                          selectedCategoryFilter === c.id
+                            ? "bg-primary/10 text-primary font-medium"
+                            : "text-on-surface hover:bg-surface-container-low"
+                        }`}
+                      >
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: c.color }}
+                        />
+                        <span className="truncate">{c.label}</span>
+                      </button>
+                    ))}
+                  </>
+                )}
+                <div className="my-1 border-t border-outline-variant/60" />
+                {icloudCategories.length > 0 && (
                   <p className="px-2.5 pt-1 pb-0.5 text-[11px] font-medium text-on-surface-variant">
-                    iCloud 캘린더
+                    다온큐 기본 분류
                   </p>
-                  {icloudCategories.map((c) => (
-                    <button
-                      type="button"
-                      key={c.id}
-                      onClick={() => {
-                        setSelectedCategoryFilter(c.id);
-                        setIsCategoryFilterOpen(false);
-                      }}
-                      className={`w-full text-left px-2.5 py-1.5 rounded text-xs flex items-center gap-2 cursor-pointer transition-colors ${
-                        selectedCategoryFilter === c.id
-                          ? "bg-primary/10 text-primary font-medium"
-                          : "text-on-surface hover:bg-surface-container-low"
-                      }`}
-                    >
-                      <span
-                        className="w-2 h-2 rounded-full shrink-0"
-                        style={{ backgroundColor: c.color }}
-                      />
-                      <span className="truncate">{c.label}</span>
-                    </button>
-                  ))}
-                </>
-              )}
-            </div>
-          )}
+                )}
+                {DEFAULT_CATEGORIES.map((c) => (
+                  <button
+                    type="button"
+                    key={c.id}
+                    onClick={() => {
+                      setSelectedCategoryFilter(c.id);
+                      setIsCategoryFilterOpen(false);
+                    }}
+                    className={`w-full text-left px-2.5 py-1.5 rounded text-xs flex items-center gap-2 cursor-pointer transition-colors ${
+                      selectedCategoryFilter === c.id
+                        ? "bg-primary/10 text-primary font-medium"
+                        : "text-on-surface hover:bg-surface-container-low"
+                    }`}
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: c.color }}
+                    />
+                    <span className="truncate">{c.label}</span>
+                  </button>
+                ))}
+              </div>,
+              document.body
+            )}
         </div>
 
         <button

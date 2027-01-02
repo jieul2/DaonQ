@@ -195,7 +195,11 @@ async function handlePut(req: Request) {
     }
     if (updated.syncToICloud !== false) {
       try {
-        const icSynced = await pushEventToICloud(session.user.email, updated);
+        const icSynced = await pushEventToICloud(session.user.email, updated, {
+          previousUrl: existing.icloudUrl,
+          previousCalendarUrl: existing.icloudCalendarUrl,
+          previousEtag: existing.icloudEtag,
+        });
         if (icSynced) {
           updated.icloudUid = icSynced.icloudUid;
           updated.icloudUrl = icSynced.icloudUrl;

@@ -17,6 +17,7 @@ interface EventFormModalProps {
   initialDate?: Date;
   event?: CalendarEvent | null;
   icloudCategories?: CalendarCategory[];
+  defaultICloudCalendarUrl?: string;
   onClose: () => void;
   onSave: (eventData: Partial<CalendarEvent>) => Promise<void>;
   onDelete?: (id: string) => Promise<void>;
@@ -26,11 +27,17 @@ export function EventFormModal({
   initialDate,
   event,
   icloudCategories = [],
+  defaultICloudCalendarUrl,
   onClose,
   onSave,
   onDelete,
 }: EventFormModalProps) {
   const defaultDateStr = initialDate ? formatDateKey(initialDate) : formatDateKey(new Date());
+  const defaultICloudCat =
+    !event && icloudCategories.length > 0
+      ? icloudCategories.find((c) => c.icloudCalendarUrl === defaultICloudCalendarUrl) ||
+        icloudCategories[0]
+      : undefined;
 
   const [title, setTitle] = useState(event?.title || "");
   const [description, setDescription] = useState(event?.description || "");
@@ -50,13 +57,17 @@ export function EventFormModal({
   );
   const [allDay, setAllDay] = useState(event?.allDay ?? true);
   const [isDday, setIsDday] = useState(Boolean(event?.isDday));
-  const [category, setCategory] = useState(event?.category || "work");
-  const [color, setColor] = useState(event?.color || "#d97706");
+  const [category, setCategory] = useState(
+    event?.category || defaultICloudCat?.id || "work"
+  );
+  const [color, setColor] = useState(
+    event?.color || defaultICloudCat?.color || "#d97706"
+  );
   const [icloudCalendarUrl, setICloudCalendarUrl] = useState(
-    event?.icloudCalendarUrl || ""
+    event?.icloudCalendarUrl || defaultICloudCat?.icloudCalendarUrl || ""
   );
   const [icloudCalendarName, setICloudCalendarName] = useState(
-    event?.icloudCalendarName || ""
+    event?.icloudCalendarName || defaultICloudCat?.icloudCalendarName || ""
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -98,7 +109,7 @@ export function EventFormModal({
         isDday,
         category,
         color,
-        ...(!event?.icloudUid && icloudCalendarUrl
+        ...(icloudCalendarUrl
           ? { icloudCalendarUrl, icloudCalendarName }
           : !event?.icloudUid
           ? { icloudCalendarUrl: undefined, icloudCalendarName: undefined }
@@ -244,41 +255,10 @@ export function EventFormModal({
 
           <div>
             <span className="block text-xs font-medium text-on-surface-variant mb-1.5">분류</span>
-            <div className="flex flex-wrap gap-1.5">
-              {DEFAULT_CATEGORIES.map((cat) => {
-                const isSelected = category === cat.id && !(event?.source === "icloud" && cat.id === "personal" && icloudCalendarUrl);
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => {
-                      setCategory(cat.id);
-                      setColor(cat.color);
-                      if (!event?.icloudUid) {
-                        setICloudCalendarUrl("");
-                        setICloudCalendarName("");
-                      }
-                    }}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs border transition-colors cursor-pointer ${
-                      isSelected
-                        ? "border-primary bg-primary/10 text-primary font-medium"
-                        : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface"
-                    }`}
-                  >
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0"
-                      style={{ backgroundColor: cat.color }}
-                    />
-                    <span>{cat.label}</span>
-                  </button>
-                );
-              })}
-            </div>
             {icloudCategories.length > 0 && (
-              <div className="mt-2 pt-2 border-t border-outline-variant/60 space-y-1.5">
+              <div className="mb-2 space-y-1.5">
                 <span className="block text-[11px] text-on-surface-variant">
-                  iCloud 캘린더
-                  {event?.icloudUid ? " (연동된 일정의 캘린더는 변경 불가)" : " (선택 시 해당 캘린더 색상으로 저장)"}
+                  iCloud 캘린더 (선택한 캘린더·색상으로 저장 및 이동)
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {icloudCategories.map((cat) => {
@@ -287,24 +267,21 @@ export function EventFormModal({
                       (event?.source === "icloud" &&
                         category === "personal" &&
                         icloudCalendarUrl === cat.icloudCalendarUrl);
-                    const isLockedOther = Boolean(event?.icloudUid) && !isSelected;
                     return (
                       <button
                         key={cat.id}
                         type="button"
-                        disabled={isLockedOther}
                         onClick={() => {
-                          if (event?.icloudUid) return;
                           setCategory(cat.id);
                           setColor(cat.color);
                           setICloudCalendarUrl(cat.icloudCalendarUrl || "");
                           setICloudCalendarName(cat.icloudCalendarName || "");
                         }}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs border transition-colors ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs border transition-colors cursor-pointer ${
                           isSelected
                             ? "border-primary bg-primary/10 text-primary font-medium"
                             : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface"
-                        } ${isLockedOther ? "opacity-45 cursor-not-allowed" : "cursor-pointer"}`}
+                        }`}
                       >
                         <span
                           className="w-2 h-2 rounded-full shrink-0"
@@ -317,6 +294,45 @@ export function EventFormModal({
                 </div>
               </div>
             )}
+            <div className={icloudCategories.length > 0 ? "pt-2 border-t border-outline-variant/60 space-y-1.5" : ""}>
+              {icloudCategories.length > 0 && (
+                <span className="block text-[11px] text-on-surface-variant">
+                  다온큐 기본 분류 (선택 시 iCloud 제목 앞에 [분류:이름] 표시)
+                </span>
+              )}
+              <div className="flex flex-wrap gap-1.5">
+                {DEFAULT_CATEGORIES.map((cat) => {
+                  const isSelected =
+                    category === cat.id &&
+                    !(event?.source === "icloud" && cat.id === "personal" && icloudCalendarUrl);
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => {
+                        setCategory(cat.id);
+                        setColor(cat.color);
+                        if (!event?.icloudUid) {
+                          setICloudCalendarUrl("");
+                          setICloudCalendarName("");
+                        }
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs border transition-colors cursor-pointer ${
+                        isSelected
+                          ? "border-primary bg-primary/10 text-primary font-medium"
+                          : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface"
+                      }`}
+                    >
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: cat.color }}
+                      />
+                      <span>{cat.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

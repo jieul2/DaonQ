@@ -1,231 +1,29 @@
-import crypto from "node:crypto";
-import dbConnect from "@/lib/mongodb";
 import { User } from "@/lib/auth";
 import CalendarEvent from "@/models/CalendarEvent";
-import { decryptSecret } from "./crypto";
-import {
-  deleteEventResource,
-  getEventEtagAndData,
-  listICloudCalendars,
-  putEvent,
-  queryEvents,
-} from "./caldav";
-import { buildVEventIcs, parseVEventIcs } from "./ics";
+import { listICloudCalendars, queryEvents } from "./caldav";
+import { parseVEventIcs } from "./ics";
 import { areEventsContentEqual, fromICloudEvent } from "./mapper";
+import {
+  deleteEventFromICloud,
+  getICloudCalendarSession,
+  pushEventToICloud,
+  type ICloudSessionInfo,
+  type StoredSelectedCalendar,
+} from "./push";
 import {
   ICloudReconnectRequiredError,
   MAX_LOCAL_PUSH_BATCH,
   SYNC_FUTURE_DAYS,
   SYNC_PAST_DAYS,
-  type CalDavAuth,
   type ICloudSyncResult,
-  type PushableICloudEvent,
 } from "./types";
 
-interface StoredSelectedCalendar {
-  url: string;
-  name: string;
-  color?: string;
-}
-
-export interface ICloudSessionInfo {
-  auth: CalDavAuth;
-  appleId: string;
-  calendarUrl: string;
-  calendarName: string;
-  selectedCalendars: StoredSelectedCalendar[];
-  autoSync: boolean;
-  lastSyncedAt: Date | null;
-}
-
-export async function getICloudCalendarSession(
-  userEmail: string,
-): Promise<ICloudSessionInfo | null> {
-  await dbConnect();
-  const userDoc = await User.findOne({ email: userEmail });
-  const ic = userDoc?.icloudCalendar;
-  if (!ic?.connected || !ic.appleId || !ic.appPasswordEncrypted) {
-    return null;
-  }
-
-  let appPassword: string;
-  try {
-    appPassword = decryptSecret(ic.appPasswordEncrypted);
-  } catch (err) {
-    if (err instanceof ICloudReconnectRequiredError) {
-      await User.updateOne(
-        { email: userEmail },
-        { $set: { "icloudCalendar.connected": false } },
-      );
-    }
-    throw err;
-  }
-
-  const selected: StoredSelectedCalendar[] = Array.isArray(ic.selectedCalendars)
-    ? ic.selectedCalendars
-        .filter((c: StoredSelectedCalendar) => Boolean(c?.url))
-        .map((c: StoredSelectedCalendar) => ({
-          url: c.url,
-          name: c.name || "캘린더",
-          color: c.color || undefined,
-        }))
-    : [];
-
-  return {
-    auth: { appleId: ic.appleId, appPassword },
-    appleId: ic.appleId,
-    calendarUrl: ic.calendarUrl || selected[0]?.url || "",
-    calendarName: ic.calendarName || selected[0]?.name || "",
-    selectedCalendars: selected,
-    autoSync: ic.autoSync !== false,
-    lastSyncedAt: ic.lastSyncedAt ? new Date(ic.lastSyncedAt) : null,
-  };
-}
-
-function buildEventUrl(calendarUrl: string, uid: string): string {
-  const base = calendarUrl.replace(/\/+$/, "");
-  return `${base}/${encodeURIComponent(uid)}.ics`;
-}
-
-export async function pushEventToICloud(
-  userEmail: string,
-  eventDoc: PushableICloudEvent,
-  options?: { force?: boolean },
-): Promise<{
-  icloudUid: string;
-  icloudUrl: string;
-  icloudCalendarUrl: string;
-  icloudCalendarName: string;
-  icloudEtag?: string;
-  icloudUpdatedAt: Date;
-  icloudSequence: number;
-} | null> {
-  if (eventDoc.syncToICloud === false) return null;
-
-  const session = await getICloudCalendarSession(userEmail);
-  if (!session || (!session.autoSync && !options?.force)) return null;
-
-  const targetCalUrl =
-    eventDoc.icloudCalendarUrl ||
-    session.calendarUrl ||
-    session.selectedCalendars[0]?.url;
-
-  if (!targetCalUrl) {
-    throw new Error("동기화할 iCloud 대상 캘린더가 선택되지 않았습니다.");
-  }
-
-  const matchedCal = session.selectedCalendars.find((c) => c.url === targetCalUrl);
-  const targetCalName =
-    eventDoc.icloudCalendarName || matchedCal?.name || session.calendarName || "캘린더";
-
-  const isUpdate = Boolean(eventDoc.icloudUrl && eventDoc.icloudUid);
-  const uid = eventDoc.icloudUid || `${crypto.randomUUID()}@daonq.me`;
-  const eventUrl = eventDoc.icloudUrl || buildEventUrl(targetCalUrl, uid);
-  const nextSeq = isUpdate ? Math.max(0, Number(eventDoc.icloudSequence ?? 0)) + 1 : 0;
-  const now = new Date();
-
-  const icsBody = buildVEventIcs(eventDoc, { uid, sequence: nextSeq, dtStamp: now });
-
-  const buildResult = (etag: string | null) => ({
-    icloudUid: uid,
-    icloudUrl: eventUrl,
-    icloudCalendarUrl: targetCalUrl,
-    icloudCalendarName: targetCalName,
-    icloudEtag: etag ?? undefined,
-    icloudUpdatedAt: now,
-    icloudSequence: nextSeq,
-  });
-
-  if (!isUpdate) {
-    const putRes = await putEvent(session.auth, eventUrl, icsBody, { ifNoneMatch: true });
-    if (putRes.status === 200 || putRes.status === 201 || putRes.status === 204) {
-      const etag = putRes.etag || (await getEventEtagAndData(session.auth, eventUrl))?.etag || null;
-      return buildResult(etag);
-    }
-
-    if (putRes.status === 412) {
-      const existing = await getEventEtagAndData(session.auth, eventUrl);
-      const retryRes = await putEvent(session.auth, eventUrl, icsBody, {
-        ifMatch: existing?.etag || undefined,
-      });
-      if (retryRes.status === 200 || retryRes.status === 201 || retryRes.status === 204) {
-        const finalEtag =
-          retryRes.etag || (await getEventEtagAndData(session.auth, eventUrl))?.etag || null;
-        return buildResult(finalEtag);
-      }
-    }
-
-    throw new Error(`iCloud 일정 생성 실패 (HTTP ${putRes.status})`);
-  }
-
-  // Update existing remote event
-  let currentEtag = eventDoc.icloudEtag || null;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const putRes = await putEvent(session.auth, eventUrl, icsBody, {
-      ifMatch: currentEtag || undefined,
-    });
-
-    if (putRes.status === 200 || putRes.status === 201 || putRes.status === 204) {
-      const finalEtag =
-        putRes.etag || (await getEventEtagAndData(session.auth, eventUrl))?.etag || null;
-      return buildResult(finalEtag);
-    }
-
-    if (putRes.status === 404 || putRes.status === 410) {
-      const recreateRes = await putEvent(session.auth, eventUrl, icsBody, {
-        ifNoneMatch: true,
-      });
-      if (recreateRes.status === 200 || recreateRes.status === 201 || recreateRes.status === 204) {
-        const finalEtag =
-          recreateRes.etag || (await getEventEtagAndData(session.auth, eventUrl))?.etag || null;
-        return buildResult(finalEtag);
-      }
-      throw new Error(`iCloud 일정 재생성 실패 (HTTP ${recreateRes.status})`);
-    }
-
-    if (putRes.status === 412 && attempt === 0) {
-      const latest = await getEventEtagAndData(session.auth, eventUrl);
-      if (!latest) {
-        const recreateRes = await putEvent(session.auth, eventUrl, icsBody, {
-          ifNoneMatch: true,
-        });
-        if (recreateRes.status === 200 || recreateRes.status === 201 || recreateRes.status === 204) {
-          return buildResult(recreateRes.etag);
-        }
-        throw new Error(`iCloud 일정 재생성 실패 (HTTP ${recreateRes.status})`);
-      }
-
-      if (latest.calendarData) {
-        const remoteParsed = parseVEventIcs(latest.calendarData);
-        const localUpdatedMs = eventDoc.updatedAt
-          ? new Date(eventDoc.updatedAt).getTime()
-          : now.getTime();
-        const remoteUpdatedMs = remoteParsed?.lastModified?.getTime() ?? 0;
-        if (remoteParsed && remoteUpdatedMs > localUpdatedMs) {
-          // Remote is strictly newer — do not overwrite
-          return null;
-        }
-      }
-
-      currentEtag = latest.etag;
-      continue;
-    }
-
-    throw new Error(`iCloud 일정 업데이트 실패 (HTTP ${putRes.status})`);
-  }
-
-  return null;
-}
-
-export async function deleteEventFromICloud(
-  userEmail: string,
-  eventDoc: { icloudUrl?: string | null; icloudEtag?: string | null; syncToICloud?: boolean },
-): Promise<void> {
-  if (!eventDoc.icloudUrl || eventDoc.syncToICloud === false) return;
-  const session = await getICloudCalendarSession(userEmail);
-  if (!session || !session.autoSync) return;
-  await deleteEventResource(session.auth, eventDoc.icloudUrl, eventDoc.icloudEtag);
-}
+export {
+  deleteEventFromICloud,
+  getICloudCalendarSession,
+  pushEventToICloud,
+  type ICloudSessionInfo,
+};
 
 export async function syncICloudCalendarForUser(
   userEmail: string,
@@ -446,6 +244,7 @@ export async function syncICloudCalendarForUser(
             endDate: doc.endDate,
             allDay: doc.allDay,
             recurrence: doc.recurrence,
+            category: doc.category,
             syncToICloud: doc.syncToICloud,
             icloudCalendarUrl: defaultPushCal.url,
             icloudCalendarName: defaultPushCal.name,

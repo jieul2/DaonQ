@@ -13,6 +13,33 @@ function normalizeRecurrence(val?: string | null): "none" | "daily" | "weekly" |
   }
 }
 
+const BUILTIN_CATEGORY_LABELS: Record<string, string> = {
+  work: "업무/학습",
+  meeting: "회의/스터디",
+  personal: "개인 일정",
+  reminder: "할 일/체크",
+  project: "프로젝트",
+};
+
+const ICLOUD_CATEGORY_PREFIX_RE = /^\[분류:[^\]]+\]\s*/;
+
+export function stripICloudCategoryTag(title?: string | null): string {
+  return (title || "").replace(ICLOUD_CATEGORY_PREFIX_RE, "").trim();
+}
+
+export function formatICloudSummary(title: string, category?: string | null): string {
+  const cleanTitle = stripICloudCategoryTag(title) || (title || "").trim() || "(제목 없음)";
+  const cat = (category || "").trim();
+  if (!cat || cat.startsWith("icloud:")) {
+    return cleanTitle;
+  }
+  const label = BUILTIN_CATEGORY_LABELS[cat];
+  if (!label) {
+    return cleanTitle;
+  }
+  return `[분류:${label}] ${cleanTitle}`;
+}
+
 export function fromICloudEvent(
   parsed: ParsedVEvent,
   meta: {
@@ -25,7 +52,7 @@ export function fromICloudEvent(
 ) {
   const remoteUpdatedAt = parsed.lastModified || new Date();
   return {
-    title: parsed.summary || "(제목 없음)",
+    title: stripICloudCategoryTag(parsed.summary) || "(제목 없음)",
     description: parsed.description || "",
     location: parsed.location || "",
     startDate: parsed.startDate,
@@ -56,8 +83,8 @@ export function areEventsContentEqual(
   },
   remote: ParsedVEvent,
 ): boolean {
-  const localTitle = (local.title || "").trim() || "(제목 없음)";
-  const remoteTitle = (remote.summary || "").trim() || "(제목 없음)";
+  const localTitle = stripICloudCategoryTag(local.title) || "(제목 없음)";
+  const remoteTitle = stripICloudCategoryTag(remote.summary) || "(제목 없음)";
   if (localTitle !== remoteTitle) return false;
   if ((local.description || "").trim() !== (remote.description || "").trim()) return false;
   if ((local.location || "").trim() !== (remote.location || "").trim()) return false;
