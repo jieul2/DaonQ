@@ -274,6 +274,9 @@ export function useCalendarData() {
                   : e
               )
             );
+            if (updated.icloudWarning) {
+              toast.warning(updated.icloudWarning);
+            }
             setSavedTimeStr(formatNowTime());
             setSaveStatus("saved");
           } else {
@@ -289,6 +292,9 @@ export function useCalendarData() {
             const created = await res.json();
             if (created.data) {
               setEvents((prev) => [...prev, created.data]);
+            }
+            if (created.icloudWarning) {
+              toast.warning(created.icloudWarning);
             }
             setSavedTimeStr(formatNowTime());
             setSaveStatus("saved");
@@ -311,7 +317,11 @@ export function useCalendarData() {
       try {
         const res = await fetch(`/api/calendar?id=${id}`, { method: "DELETE" });
         if (res.ok) {
+          const data = await res.json().catch(() => ({}));
           setEvents((prev) => prev.filter((e) => e._id !== id));
+          if (data.icloudWarning) {
+            toast.warning(data.icloudWarning);
+          }
           setSavedTimeStr(formatNowTime());
           setSaveStatus("saved");
         } else {

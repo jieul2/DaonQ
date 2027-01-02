@@ -93,6 +93,7 @@ async function handlePost(req: Request) {
   });
 
   let newEventDirty = false;
+  let icloudWarning: string | undefined;
   try {
     const synced = await pushEventToGoogle(session.user.email, newEvent);
     if (synced) {
@@ -123,12 +124,16 @@ async function handlePost(req: Request) {
         newEventDirty = true;
       }
     } catch (err) {
+      icloudWarning = err instanceof Error ? err.message : "iCloud 일정 생성에 실패했습니다.";
       console.warn("iCloud Calendar push warning (POST):", err);
     }
   }
   if (newEventDirty) await newEvent.save();
 
-  return NextResponse.json({ success: true, data: newEvent }, { status: 201 });
+  return NextResponse.json(
+    { success: true, data: newEvent, ...(icloudWarning ? { icloudWarning } : {}) },
+    { status: 201 },
+  );
 }
 
 // 3. 일정 수정
@@ -174,6 +179,7 @@ async function handlePut(req: Request) {
     { returnDocument: "after" },
   );
 
+  let icloudWarning: string | undefined;
   if (updated) {
     let updatedDirty = false;
     if (updated.syncToGoogle !== false) {
@@ -212,13 +218,17 @@ async function handlePut(req: Request) {
           updatedDirty = true;
         }
       } catch (err) {
+        icloudWarning = err instanceof Error ? err.message : "iCloud 일정 수정에 실패했습니다.";
         console.warn("iCloud Calendar push warning (PUT):", err);
       }
     }
     if (updatedDirty) await updated.save();
   }
 
-  return NextResponse.json({ success: true, data: updated }, { status: 200 });
+  return NextResponse.json(
+    { success: true, data: updated, ...(icloudWarning ? { icloudWarning } : {}) },
+    { status: 200 },
+  );
 }
 
 // 4. 일정 삭제
@@ -259,16 +269,21 @@ async function handleDelete(req: Request) {
     }
   }
 
+  let icloudWarning: string | undefined;
   if (existing.icloudUid && existing.icloudUrl && existing.syncToICloud !== false) {
     try {
       await deleteEventFromICloud(session.user.email, existing);
     } catch (err) {
+      icloudWarning = err instanceof Error ? err.message : "iCloud 일정 삭제에 실패했습니다.";
       console.warn("iCloud Calendar delete warning (DELETE):", err);
     }
   }
 
   await CalendarEvent.findByIdAndDelete(id);
-  return NextResponse.json({ success: true }, { status: 200 });
+  return NextResponse.json(
+    { success: true, ...(icloudWarning ? { icloudWarning } : {}) },
+    { status: 200 },
+  );
 }
 
 export const GET = withAudit(handleGet, "캘린더 일정 조회");
