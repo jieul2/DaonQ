@@ -14,6 +14,8 @@ import {
 import { alertModal } from "@/lib/alert";
 import { toast } from "@/lib/toast";
 import { EventCategorySelector } from "./EventCategorySelector";
+import { DatePickerField } from "./core/DatePickerField";
+import { TimePickerField } from "./core/TimePickerField";
 
 interface EventFormModalProps {
   initialDate?: Date;
@@ -257,45 +259,48 @@ export function EventFormModal({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="space-y-1.5">
-                <input
-                  type="date"
+            <div className="space-y-2">
+              <div className={`grid gap-2 items-center ${allDay ? "grid-cols-[32px_1fr]" : "grid-cols-[32px_1fr_1fr]"}`}>
+                <span className="text-[11px] font-medium text-on-surface-variant">시작</span>
+                <DatePickerField
                   value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  aria-label="시작일"
-                  className="w-full px-2.5 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface tabular-nums focus:outline-none focus:border-primary"
-                  required
+                  ariaLabel="시작일"
+                  onChange={(next) => {
+                    setStartDate(next);
+                    if (endDate < next) setEndDate(next);
+                  }}
                 />
                 {!allDay && (
-                  <input
-                    type="time"
+                  <TimePickerField
                     value={startTime}
-                    onChange={(e) => setStartTime(e.target.value)}
-                    aria-label="시작 시간"
-                    className="w-full px-2.5 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface tabular-nums focus:outline-none focus:border-primary"
-                    required
+                    ariaLabel="시작 시간"
+                    onChange={(next) => {
+                      setStartTime(next);
+                      if (startDate === endDate && endTime <= next) {
+                        const [h, m] = next.split(":").map(Number);
+                        const nextH = (h + 1) % 24;
+                        setEndTime(`${String(nextH).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
+                      }
+                    }}
                   />
                 )}
               </div>
 
-              <div className="space-y-1.5">
-                <input
-                  type="date"
+              <div className={`grid gap-2 items-center ${allDay ? "grid-cols-[32px_1fr]" : "grid-cols-[32px_1fr_1fr]"}`}>
+                <span className="text-[11px] font-medium text-on-surface-variant">종료</span>
+                <DatePickerField
                   value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  aria-label="종료일"
-                  className="w-full px-2.5 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface tabular-nums focus:outline-none focus:border-primary"
-                  required
+                  ariaLabel="종료일"
+                  onChange={(next) => {
+                    setEndDate(next);
+                    if (next < startDate) setStartDate(next);
+                  }}
                 />
                 {!allDay && (
-                  <input
-                    type="time"
+                  <TimePickerField
                     value={endTime}
-                    onChange={(e) => setEndTime(e.target.value)}
-                    aria-label="종료 시간"
-                    className="w-full px-2.5 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface tabular-nums focus:outline-none focus:border-primary"
-                    required
+                    ariaLabel="종료 시간"
+                    onChange={setEndTime}
                   />
                 )}
               </div>
