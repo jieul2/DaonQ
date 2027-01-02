@@ -13,6 +13,7 @@ import {
 } from "./calendarTypes";
 import { alertModal } from "@/lib/alert";
 import { toast } from "@/lib/toast";
+import { EventCategorySelector } from "./EventCategorySelector";
 
 interface EventFormModalProps {
   initialDate?: Date;
@@ -125,6 +126,48 @@ export function EventFormModal({
       onClose();
     } catch {
       toast.error("저장 중 오류가 발생했습니다.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSendToICloud = async () => {
+    if (!event?._id) return;
+    const fallbackTarget =
+      writableICloudCats.find((c) => c.icloudCalendarUrl === defaultICloudCalendarUrl) ||
+      writableICloudCats[0];
+    const targetUrl = icloudCalendarUrl || fallbackTarget?.icloudCalendarUrl;
+    const targetName = icloudCalendarName || fallbackTarget?.icloudCalendarName;
+    if (!targetUrl) {
+      toast.warning("전송할 수 있는 쓰기 가능한 iCloud 캘린더가 없습니다.");
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      await onSave({
+        _id: event._id,
+        title: title.trim() || event.title,
+        description: description.trim(),
+        location: location.trim(),
+        recurrence,
+        startDate: allDay
+          ? new Date(`${startDate}T00:00:00`).toISOString()
+          : new Date(`${startDate}T${startTime}:00`).toISOString(),
+        endDate: allDay
+          ? new Date(`${endDate}T23:59:59`).toISOString()
+          : new Date(`${endDate}T${endTime}:00`).toISOString(),
+        allDay,
+        isDday,
+        category,
+        color,
+        icloudCalendarUrl: targetUrl,
+        icloudCalendarName: targetName,
+        syncToICloud: true,
+      });
+      toast.success(`'${targetName || "iCloud"}' 캘린더로 전송을 요청했습니다.`);
+      onClose();
+    } catch {
+      toast.error("iCloud 전송 중 오류가 발생했습니다.");
     } finally {
       setIsSubmitting(false);
     }
@@ -259,95 +302,28 @@ export function EventFormModal({
             </div>
           </div>
 
-          <div>
-            <span className="block text-xs font-medium text-on-surface-variant mb-1.5">분류</span>
-            {icloudCategories.length > 0 && (
-              <div className="mb-2 space-y-1.5">
-                <span className="block text-[11px] text-on-surface-variant">
-                  iCloud 캘린더 (선택한 캘린더·색상으로 저장 및 이동)
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {icloudCategories.map((cat) => {
-                    const isSelected =
-                      category === cat.id ||
-                      (event?.source === "icloud" &&
-                        category === "personal" &&
-                        icloudCalendarUrl === cat.icloudCalendarUrl);
-                    const isDisabled = Boolean(cat.readOnly && !isSelected);
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        disabled={isDisabled}
-                        onClick={() => {
-                          if (isDisabled) return;
-                          setCategory(cat.id);
-                          setColor(cat.color);
-                          setICloudCalendarUrl(cat.icloudCalendarUrl || "");
-                          setICloudCalendarName(cat.icloudCalendarName || "");
-                        }}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs border transition-colors ${
-                          isSelected
-                            ? "border-primary bg-primary/10 text-primary font-medium"
-                            : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface"
-                        } ${isDisabled ? "opacity-45 cursor-not-allowed" : "cursor-pointer"}`}
-                      >
-                        <span
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: cat.color }}
-                        />
-                        <span>{cat.label}</span>
-                        {cat.readOnly && <span className="text-[11px] opacity-75">읽기 전용</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            {defaultCategories.length > 0 && (
-              <div className={icloudCategories.length > 0 ? "pt-2 border-t border-outline-variant/60 space-y-1.5" : ""}>
-                {icloudCategories.length > 0 && (
-                  <span className="block text-[11px] text-on-surface-variant">
-                    {categoryPrefs?.syncBuiltinCategoriesToICloud
-                      ? `다온큐 기본 분류 → '${categoryPrefs.builtinICloudCalendarName || "기본"}' iCloud 캘린더로 전송${categoryPrefs.prefixBuiltinCategoryTag ? " ([분류:이름] 표시)" : ""}`
-                      : "다온큐 기본 분류 (다온큐에만 저장 · iCloud 전송 안 함)"}
-                  </span>
-                )}
-                <div className="flex flex-wrap gap-1.5">
-                  {defaultCategories.map((cat) => {
-                    const isSelected =
-                      category === cat.id &&
-                      !(event?.source === "icloud" && cat.id === "personal" && icloudCalendarUrl);
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => {
-                          setCategory(cat.id);
-                          setColor(cat.color);
-                          if (!event?.icloudUid) {
-                            setICloudCalendarUrl("");
-                            setICloudCalendarName("");
-                          }
-                        }}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs border transition-colors cursor-pointer ${
-                          isSelected
-                            ? "border-primary bg-primary/10 text-primary font-medium"
-                            : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface"
-                        }`}
-                      >
-                        <span
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: cat.color }}
-                        />
-                        <span>{cat.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
+          <EventCategorySelector
+            event={event}
+            category={category}
+            icloudCalendarUrl={icloudCalendarUrl}
+            icloudCategories={icloudCategories}
+            defaultCategories={defaultCategories}
+            categoryPrefs={categoryPrefs}
+            onSelectICloud={(cat) => {
+              setCategory(cat.id);
+              setColor(cat.color);
+              setICloudCalendarUrl(cat.icloudCalendarUrl || "");
+              setICloudCalendarName(cat.icloudCalendarName || "");
+            }}
+            onSelectDefault={(cat) => {
+              setCategory(cat.id);
+              setColor(cat.color);
+              if (!event?.icloudUid) {
+                setICloudCalendarUrl("");
+                setICloudCalendarName("");
+              }
+            }}
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
@@ -446,6 +422,16 @@ export function EventFormModal({
             </div>
 
             <div className="flex items-center gap-2">
+              {event?._id && !event.icloudUid && writableICloudCats.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleSendToICloud}
+                  disabled={isSubmitting}
+                  className="ui-button px-3 py-2 rounded-md border border-primary/40 bg-primary/10 hover:bg-primary/15 text-primary cursor-pointer"
+                >
+                  iCloud로 전송
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onClose}

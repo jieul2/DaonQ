@@ -154,6 +154,9 @@ export function matchesCategoryFilter(
   filterId: string,
 ): boolean {
   if (filterId === "all") return true;
+  if (filterId === "local-only") {
+    return !evt.icloudUid && evt.source !== "icloud";
+  }
   if (filterId.startsWith("icloud:")) {
     const targetUrl = filterId.slice(7);
     return evt.icloudCalendarUrl === targetUrl || evt.category === filterId;

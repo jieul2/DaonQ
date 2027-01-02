@@ -108,7 +108,7 @@ function formatPutError(
   detail?: string,
 ): string {
   if (status === 403) {
-    return `iCloud 일정 ${action} 실패 (HTTP 403): '${calName}' 캘린더에 쓰기 권한이 없거나 읽기 전용입니다. 다른 캘린더를 기본 저장으로 지정해 주세요.${detail ? ` [${detail}]` : ""}`;
+    return `iCloud 일정 ${action} 거부 (HTTP 403, '${calName}'): 권한 또는 일정 형식을 확인해 주세요.${detail ? ` [${detail}]` : ""}`;
   }
   return `iCloud 일정 ${action} 실패 (HTTP ${status})${detail ? ` [${detail}]` : ""}`;
 }
@@ -189,7 +189,15 @@ export async function pushEventToICloud(
     { enablePrefix: session.prefixBuiltinCategoryTag },
   );
   const icsBody = buildVEventIcs(
-    { ...eventDoc, title: summary },
+    {
+      title: summary,
+      description: eventDoc.description,
+      location: eventDoc.location,
+      startDate: eventDoc.startDate,
+      endDate: eventDoc.endDate,
+      allDay: Boolean(eventDoc.allDay),
+      recurrence: eventDoc.recurrence,
+    },
     { uid, sequence: nextSeq, dtStamp: now },
   );
 

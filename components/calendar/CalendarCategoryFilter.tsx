@@ -8,6 +8,7 @@ import { CalendarCategory, DEFAULT_CATEGORIES } from "./calendarTypes";
 interface CalendarCategoryFilterProps {
   icloudCategories: CalendarCategory[];
   defaultCategories?: CalendarCategory[];
+  localOnlyCount?: number;
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
   selectedCategoryFilter: string;
@@ -17,6 +18,7 @@ interface CalendarCategoryFilterProps {
 export function CalendarCategoryFilter({
   icloudCategories,
   defaultCategories = DEFAULT_CATEGORIES,
+  localOnlyCount = 0,
   isOpen,
   setIsOpen,
   selectedCategoryFilter,
@@ -82,6 +84,8 @@ export function CalendarCategoryFilter({
   const activeLabel =
     selectedCategoryFilter === "all"
       ? "분류"
+      : selectedCategoryFilter === "local-only"
+      ? "로컬 전용"
       : defaultCategories.find((c) => c.id === selectedCategoryFilter)?.label ||
         icloudCategories.find((c) => c.id === selectedCategoryFilter)?.label ||
         "분류";
@@ -148,6 +152,28 @@ export function CalendarCategoryFilter({
             >
               전체 일정
             </button>
+
+            {icloudCategories.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCategoryFilter("local-only");
+                  setIsOpen(false);
+                }}
+                className={`w-full text-left px-2.5 py-1.5 rounded text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                  selectedCategoryFilter === "local-only"
+                    ? "bg-primary/10 text-primary font-medium"
+                    : "text-on-surface hover:bg-surface-container-low"
+                }`}
+              >
+                <span className="truncate">로컬 전용 (iCloud 미전송)</span>
+                {localOnlyCount > 0 && (
+                  <span className="text-[11px] tabular-nums opacity-75 shrink-0">
+                    {localOnlyCount}
+                  </span>
+                )}
+              </button>
+            )}
 
             {icloudCategories.length > 0 && (
               <>

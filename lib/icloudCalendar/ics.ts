@@ -27,6 +27,9 @@ function compactYmd(ymd: string): string {
 
 function formatUtcIcsDateTime(dateInput: Date | string): string {
   const d = new Date(dateInput);
+  if (Number.isNaN(d.getTime())) {
+    throw new Error("유효하지 않은 일정 날짜/시간입니다.");
+  }
   const y = d.getUTCFullYear();
   const m = String(d.getUTCMonth() + 1).padStart(2, "0");
   const day = String(d.getUTCDate()).padStart(2, "0");

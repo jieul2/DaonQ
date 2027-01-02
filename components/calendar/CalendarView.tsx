@@ -158,6 +158,11 @@ export function CalendarView() {
     [categoryPrefs]
   );
 
+  const localOnlyCount = useMemo(
+    () => events.filter((e) => !e.icloudUid && e.source !== "icloud").length,
+    [events]
+  );
+
   const filteredEvents = useMemo(() => {
     return events.filter((e) => matchesCategoryFilter(e, selectedCategoryFilter));
   }, [events, selectedCategoryFilter]);
@@ -244,6 +249,7 @@ export function CalendarView() {
         onOpenICloudModal={() => setIsICloudModalOpen(true)}
         icloudCategories={icloudCategories}
         defaultCategories={activeDefaultCategories}
+        localOnlyCount={localOnlyCount}
         isCategoryFilterOpen={isCategoryFilterOpen}
         setIsCategoryFilterOpen={setIsCategoryFilterOpen}
         selectedCategoryFilter={selectedCategoryFilter}

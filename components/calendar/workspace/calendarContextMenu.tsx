@@ -9,6 +9,7 @@ import {
   CalendarRange,
   List,
   ExternalLink,
+  CloudUpload,
 } from "lucide-react";
 import type {
   ContextMenuHeader,
@@ -237,6 +238,27 @@ export function buildCalendarContextMenu({
                           "noopener,noreferrer"
                         );
                       }
+                    },
+                  },
+                ]
+              : []),
+            ...(!evt.icloudUid && icloudCategories.some((c) => !c.readOnly)
+              ? [
+                  {
+                    id: "send-to-icloud",
+                    label: "iCloud로 전송",
+                    icon: <CloudUpload size={14} className="text-primary" />,
+                    onClick: async () => {
+                      if (!evt._id) return;
+                      const target = icloudCategories.find((c) => !c.readOnly);
+                      if (!target?.icloudCalendarUrl) return;
+                      await onSaveEvent({
+                        _id: evt._id,
+                        icloudCalendarUrl: target.icloudCalendarUrl,
+                        icloudCalendarName: target.icloudCalendarName,
+                        syncToICloud: true,
+                      });
+                      toast.success(`'${target.label}' 캘린더로 전송했습니다.`);
                     },
                   },
                 ]

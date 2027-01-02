@@ -30,6 +30,7 @@ interface CalendarHeaderProps {
   onOpenICloudModal: () => void;
   icloudCategories: CalendarCategory[];
   defaultCategories?: CalendarCategory[];
+  localOnlyCount?: number;
   isCategoryFilterOpen: boolean;
   setIsCategoryFilterOpen: (open: boolean) => void;
   selectedCategoryFilter: string;
@@ -65,6 +66,7 @@ export function CalendarHeader({
   onOpenICloudModal,
   icloudCategories,
   defaultCategories = DEFAULT_CATEGORIES,
+  localOnlyCount = 0,
   isCategoryFilterOpen,
   setIsCategoryFilterOpen,
   selectedCategoryFilter,
@@ -274,6 +276,7 @@ export function CalendarHeader({
         <CalendarCategoryFilter
           icloudCategories={icloudCategories}
           defaultCategories={defaultCategories}
+          localOnlyCount={localOnlyCount}
           isOpen={isCategoryFilterOpen}
           setIsOpen={setIsCategoryFilterOpen}
           selectedCategoryFilter={selectedCategoryFilter}
