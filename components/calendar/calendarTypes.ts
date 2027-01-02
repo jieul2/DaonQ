@@ -407,8 +407,20 @@ export function getEventTimeDisplay(
   return { isAllDay: false, timeText: startTime };
 }
 
-// 사진2 표준: 월요일 시작 인덱스 (0: 월, 1: 화, 2: 수, 3: 목, 4: 금, 5: 토, 6: 일)
+// 표준: 일요일 시작 인덱스 (0: 일, 1: 월, 2: 화, 3: 수, 4: 목, 5: 금, 6: 토)
+export function getSundayBasedDayOfWeek(date: Date): number {
+  return date.getDay();
+}
+
 export function getMondayBasedDayOfWeek(date: Date): number {
-  const d = date.getDay(); // 0: 일, 1: 월 ... 6: 토
+  const d = date.getDay();
   return d === 0 ? 6 : d - 1;
+}
+
+// 종일 일정 우선 정렬 (같은 종일 여부면 시작 시각 오름차순)
+export function compareEventsAllDayFirst(a: CalendarEvent, b: CalendarEvent): number {
+  const aAllDay = Boolean(a.allDay);
+  const bAllDay = Boolean(b.allDay);
+  if (aAllDay !== bAllDay) return aAllDay ? -1 : 1;
+  return new Date(a.startDate).getTime() - new Date(b.startDate).getTime();
 }

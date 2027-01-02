@@ -1,12 +1,13 @@
 import {
   CalendarEvent,
   DayCellData,
+  compareEventsAllDayFirst,
   formatDateKey,
   getLocalDateKey,
   getLocalTimeStr,
   parseDateOnly,
   getDaysDiff,
-  getMondayBasedDayOfWeek,
+  getSundayBasedDayOfWeek,
 } from "../calendarTypes";
 import type {
   DragPreviewState,
@@ -15,11 +16,11 @@ import type {
 } from "./types";
 
 /**
- * 월요일 시작 7일 단위 주(Week) 배열 생성 (35칸 또는 42칸)
+ * 일요일 시작 7일 단위 주(Week) 배열 생성 (35칸 또는 42칸)
  */
 export function buildMonthWeeks(year: number, month: number): DayCellData[][] {
   const firstDay = new Date(year, month, 1);
-  const startDayOfWeek = getMondayBasedDayOfWeek(firstDay); // 0(월) ~ 6(일)
+  const startDayOfWeek = getSundayBasedDayOfWeek(firstDay); // 0(일) ~ 6(토)
   const lastDate = new Date(year, month + 1, 0).getDate();
   const prevMonthLastDate = new Date(year, month, 0).getDate();
 
@@ -32,7 +33,7 @@ export function buildMonthWeeks(year: number, month: number): DayCellData[][] {
       dateKey: formatDateKey(d),
       isCurrentMonth: false,
       dayNumber: prevMonthLastDate - i,
-      dayOfWeek: getMondayBasedDayOfWeek(d),
+      dayOfWeek: getSundayBasedDayOfWeek(d),
     });
   }
 
@@ -43,7 +44,7 @@ export function buildMonthWeeks(year: number, month: number): DayCellData[][] {
       dateKey: formatDateKey(d),
       isCurrentMonth: true,
       dayNumber: i,
-      dayOfWeek: getMondayBasedDayOfWeek(d),
+      dayOfWeek: getSundayBasedDayOfWeek(d),
     });
   }
 
@@ -55,7 +56,7 @@ export function buildMonthWeeks(year: number, month: number): DayCellData[][] {
       dateKey: formatDateKey(d),
       isCurrentMonth: false,
       dayNumber: i,
-      dayOfWeek: getMondayBasedDayOfWeek(d),
+      dayOfWeek: getSundayBasedDayOfWeek(d),
     });
   }
 
@@ -150,6 +151,9 @@ export function buildEventsByDateMap(
       cur.setDate(cur.getDate() + 1);
     }
   });
+  map.forEach((list) => {
+    list.sort(compareEventsAllDayFirst);
+  });
   return map;
 }
 
@@ -217,6 +221,12 @@ export function computeWeekSpanningTracks(
 
     const effectiveStartA = sA < weekStartKey ? weekStartKey : sA;
     const effectiveStartB = sB < weekStartKey ? weekStartKey : sB;
+
+    const allDayA = Boolean(a.allDay);
+    const allDayB = Boolean(b.allDay);
+    if (allDayA !== allDayB) {
+      return allDayA ? -1 : 1;
+    }
 
     if (effectiveStartA !== effectiveStartB) {
       return effectiveStartA.localeCompare(effectiveStartB);

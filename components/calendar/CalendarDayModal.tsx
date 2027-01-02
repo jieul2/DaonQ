@@ -4,13 +4,14 @@ import React, { useEffect, useRef } from "react";
 import { X, Plus, Flag, MapPin, Repeat } from "lucide-react";
 import {
   CalendarEvent,
+  compareEventsAllDayFirst,
   getEventColorStyles,
   getLocalDateKey,
   getEventTimeDisplay,
 } from "./calendarTypes";
 import { DayNumber } from "./core/DayNumber";
 import { EventChip } from "./core/EventChip";
-import { WEEKDAYS_MON_START } from "./core/WeekdayRow";
+import { WEEKDAYS_SUN_START } from "./core/WeekdayRow";
 
 interface CalendarDayModalProps {
   date: Date;
@@ -32,7 +33,7 @@ export function CalendarDayModal({
   onAddNewEvent,
 }: CalendarDayModalProps) {
   const popoverRef = useRef<HTMLDivElement>(null);
-  const dowMon = (date.getDay() + 6) % 7;
+  const dowSun = date.getDay();
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
@@ -52,12 +53,12 @@ export function CalendarDayModal({
     };
   }, [onClose]);
 
-  const multiDayEvents = events.filter(
-    (e) => getLocalDateKey(e.startDate) !== getLocalDateKey(e.endDate)
-  );
-  const singleDayEvents = events.filter(
-    (e) => getLocalDateKey(e.startDate) === getLocalDateKey(e.endDate)
-  );
+  const multiDayEvents = events
+    .filter((e) => getLocalDateKey(e.startDate) !== getLocalDateKey(e.endDate))
+    .sort(compareEventsAllDayFirst);
+  const singleDayEvents = events
+    .filter((e) => getLocalDateKey(e.startDate) === getLocalDateKey(e.endDate))
+    .sort(compareEventsAllDayFirst);
 
   let popoverStyle: React.CSSProperties = {};
   if (anchorRect && typeof window !== "undefined" && window.innerWidth >= 640) {
@@ -98,9 +99,9 @@ export function CalendarDayModal({
       >
         <div className="flex items-center justify-between pb-2 border-b border-outline-variant/70">
           <div className="flex items-center gap-2">
-            <DayNumber day={date.getDate()} dayOfWeek={dowMon} isSelected size="md" />
+            <DayNumber day={date.getDate()} dayOfWeek={dowSun} isSelected size="md" />
             <span className="text-sm font-semibold text-on-surface">
-              {date.getMonth() + 1}월 {date.getDate()}일 ({WEEKDAYS_MON_START[dowMon]})
+              {date.getMonth() + 1}월 {date.getDate()}일 ({WEEKDAYS_SUN_START[dowSun]})
             </span>
           </div>
           <button

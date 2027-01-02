@@ -116,7 +116,7 @@ export function CalendarMonthGrid({
                         day.dateKey <= curResizeEnd
                     );
 
-                    const isWeekend = day.dayOfWeek === 5 || day.dayOfWeek === 6;
+                    const isWeekend = day.dayOfWeek === 0 || day.dayOfWeek === 6;
 
                     return (
                       <div

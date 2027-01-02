@@ -2,7 +2,8 @@
 
 import React from "react";
 
-export const WEEKDAYS_MON_START = ["월", "화", "수", "목", "금", "토", "일"] as const;
+export const WEEKDAYS_SUN_START = ["일", "월", "화", "수", "목", "금", "토"] as const;
+export const WEEKDAYS_MON_START = WEEKDAYS_SUN_START;
 
 interface WeekdayRowProps {
   compact?: boolean;
@@ -10,7 +11,7 @@ interface WeekdayRowProps {
 }
 
 /**
- * 다온큐 전역 재사용 가능 요일 헤더 (월~일).
+ * 다온큐 전역 재사용 가능 요일 헤더 (일~토).
  * 과한 원색 없이 차분한 톤으로 주말을 구분합니다.
  */
 export function WeekdayRow({ compact = false, className = "" }: WeekdayRowProps) {
@@ -20,13 +21,13 @@ export function WeekdayRow({ compact = false, className = "" }: WeekdayRowProps)
         compact ? "py-1 text-[11px]" : "py-2 text-xs border-b border-outline-variant/70"
       } font-medium text-on-surface-variant ${className}`}
     >
-      {WEEKDAYS_MON_START.map((label, idx) => (
+      {WEEKDAYS_SUN_START.map((label, idx) => (
         <span
           key={label}
           className={
-            idx === 6
+            idx === 0
               ? "text-rose-600/75 dark:text-rose-400/80"
-              : idx === 5
+              : idx === 6
               ? "text-sky-600/75 dark:text-sky-400/80"
               : ""
           }

@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react";
 import { formatDateKey, parseDateOnly } from "../calendarTypes";
 import { DayNumber } from "./DayNumber";
-import { WEEKDAYS_MON_START, WeekdayRow } from "./WeekdayRow";
+import { WEEKDAYS_SUN_START, WeekdayRow } from "./WeekdayRow";
 
 interface DatePickerFieldProps {
   value: string; // "YYYY-MM-DD"
@@ -19,14 +19,14 @@ function formatKoreanDisplay(dateKey: string): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
-  const dowMon = (d.getDay() + 6) % 7;
-  return `${y}.${m}.${day} (${WEEKDAYS_MON_START[dowMon]})`;
+  const dowSun = d.getDay();
+  return `${y}.${m}.${day} (${WEEKDAYS_SUN_START[dowSun]})`;
 }
 
 function buildGridDays(viewYear: number, viewMonth: number) {
   const first = new Date(viewYear, viewMonth, 1);
-  const startDowMon = (first.getDay() + 6) % 7;
-  const startDate = new Date(viewYear, viewMonth, 1 - startDowMon);
+  const startDowSun = first.getDay();
+  const startDate = new Date(viewYear, viewMonth, 1 - startDowSun);
   const cells: Array<{
     date: Date;
     dateKey: string;
