@@ -41,9 +41,33 @@ const UserSchema = new mongoose.Schema({
     lastSyncedAt: { type: Date },
     autoSync: { type: Boolean, default: true },
   },
+  icloudCalendar: {
+    connected: { type: Boolean, default: false },
+    appleId: { type: String },
+    appPasswordEncrypted: { type: String },
+    calendarUrl: { type: String },
+    calendarName: { type: String },
+    selectedCalendars: {
+      type: [
+        {
+          url: { type: String, required: true },
+          name: { type: String, default: "" },
+          color: { type: String, default: "" },
+        },
+      ],
+      default: [],
+    },
+    lastSyncedAt: { type: Date },
+    autoSync: { type: Boolean, default: true },
+  },
   lastLoginAt: { type: Date, default: Date.now },
 });
-if (mongoose.models.User && !mongoose.models.User.schema.path("googleCalendar.connected")) {
+if (
+  mongoose.models.User &&
+  (!mongoose.models.User.schema.path("googleCalendar.connected") ||
+    !mongoose.models.User.schema.path("icloudCalendar.connected") ||
+    !mongoose.models.User.schema.path("icloudCalendar.selectedCalendars"))
+) {
   delete (mongoose.models as Record<string, unknown>).User;
 }
 export const User = mongoose.models.User || mongoose.model("User", UserSchema);

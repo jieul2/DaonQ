@@ -1,9 +1,14 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Plus, RefreshCw, Filter, CalendarCheck2 } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Plus, RefreshCw, Filter, CalendarCheck2, Cloud } from "lucide-react";
 import { SaveStatusIndicator, SaveStatus } from "@/components/common/SaveStatusIndicator";
-import { CalendarViewMode, DEFAULT_CATEGORIES, GoogleCalendarStatus } from "./calendarTypes";
+import {
+  CalendarViewMode,
+  DEFAULT_CATEGORIES,
+  GoogleCalendarStatus,
+  ICloudCalendarStatus,
+} from "./calendarTypes";
 
 interface CalendarHeaderProps {
   year: number;
@@ -18,6 +23,9 @@ interface CalendarHeaderProps {
   googleStatus: GoogleCalendarStatus | null;
   isSyncingGoogle: boolean;
   onOpenGoogleModal: () => void;
+  icloudStatus: ICloudCalendarStatus | null;
+  isSyncingICloud: boolean;
+  onOpenICloudModal: () => void;
   isCategoryFilterOpen: boolean;
   setIsCategoryFilterOpen: (open: boolean) => void;
   selectedCategoryFilter: string;
@@ -48,6 +56,9 @@ export function CalendarHeader({
   googleStatus,
   isSyncingGoogle,
   onOpenGoogleModal,
+  icloudStatus,
+  isSyncingICloud,
+  onOpenICloudModal,
   isCategoryFilterOpen,
   setIsCategoryFilterOpen,
   selectedCategoryFilter,
@@ -355,9 +366,32 @@ export function CalendarHeader({
               className={googleStatus?.connected ? "text-emerald-600 dark:text-emerald-400" : "text-on-surface-variant"}
             />
           )}
-          <span className="hidden sm:inline">
-            {googleStatus?.connected ? "Google" : "연동"}
-          </span>
+          <span className="hidden sm:inline">Google</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenICloudModal}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-xs font-medium text-on-surface cursor-pointer shrink-0 whitespace-nowrap transition-colors"
+          title={
+            icloudStatus?.connected
+              ? `iCloud 캘린더 연결됨 (${icloudStatus.appleId || ""})`
+              : "iCloud 캘린더 연동"
+          }
+        >
+          {isSyncingICloud ? (
+            <RefreshCw size={12} className="animate-spin text-primary" />
+          ) : (
+            <Cloud
+              size={13}
+              className={
+                icloudStatus?.connected
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-on-surface-variant"
+              }
+            />
+          )}
+          <span className="hidden sm:inline">iCloud</span>
         </button>
 
         <button

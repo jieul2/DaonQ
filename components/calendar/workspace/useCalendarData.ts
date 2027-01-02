@@ -4,7 +4,11 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import type { SaveStatus } from "@/components/common/SaveStatusIndicator";
 import { toast } from "@/lib/toast";
-import type { CalendarEvent, GoogleCalendarStatus } from "../calendarTypes";
+import type {
+  CalendarEvent,
+  GoogleCalendarStatus,
+  ICloudCalendarStatus,
+} from "../calendarTypes";
 
 function formatNowTime(): string {
   const now = new Date();
@@ -27,6 +31,11 @@ export function useCalendarData() {
     null
   );
   const [isSyncingGoogle, setIsSyncingGoogle] = useState(false);
+
+  const [icloudStatus, setICloudStatus] = useState<ICloudCalendarStatus | null>(
+    null
+  );
+  const [isSyncingICloud, setIsSyncingICloud] = useState(false);
 
   const fetchEvents = useCallback(async () => {
     setIsLoading(true);
@@ -145,6 +154,67 @@ export function useCalendarData() {
     };
   }, [searchParams, router, pathname, fetchEvents]);
 
+  // iCloud Calendar 상태 조회 및 /calendar 로드 시 60초 스로틀 자동 동기화
+  useEffect(() => {
+    let ignore = false;
+    async function initICloudSync() {
+      try {
+        const res = await fetch("/api/calendar/icloud/status");
+        if (!res.ok || ignore) return;
+        const data = (await res.json()) as ICloudCalendarStatus;
+        setICloudStatus(data);
+
+        if (!data.connected || !data.autoSync) return;
+        const lastMs = data.lastSyncedAt ? new Date(data.lastSyncedAt).getTime() : 0;
+        if (lastMs && Date.now() - lastMs < 60_000) return;
+
+        setIsSyncingICloud(true);
+        const syncRes = await fetch("/api/calendar/icloud/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pushLocalToICloud: false }),
+        });
+        const syncData = await syncRes.json().catch(() => ({}));
+        if (syncRes.status === 401 && syncData.needsReconnect && !ignore) {
+          setICloudStatus({
+            connected: false,
+            calendarUrl: "",
+            selectedCalendars: [],
+            autoSync: true,
+            lastSyncedAt: null,
+          });
+          toast.warning("iCloud 캘린더 인증이 만료되었습니다. 다시 연결해 주세요.");
+          return;
+        }
+        if (syncRes.ok && syncData.success && !ignore) {
+          setICloudStatus((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  lastSyncedAt: syncData.lastSyncedAt,
+                  calendarUrl: syncData.calendarUrl || prev.calendarUrl,
+                  calendarName: syncData.calendarName || prev.calendarName,
+                  selectedCalendars: syncData.selectedCalendars || prev.selectedCalendars,
+                }
+              : prev
+          );
+          if (syncData.pulled || syncData.updated || syncData.deleted || syncData.pushed) {
+            await fetchEvents();
+          }
+        }
+      } catch (err) {
+        console.warn("iCloud Calendar auto-sync warning:", err);
+      } finally {
+        if (!ignore) setIsSyncingICloud(false);
+      }
+    }
+
+    initICloudSync();
+    return () => {
+      ignore = true;
+    };
+  }, [fetchEvents]);
+
   const handleSaveEvent = useCallback(
     async (eventData: Partial<CalendarEvent>) => {
       setSaveStatus("saving");
@@ -225,6 +295,9 @@ export function useCalendarData() {
     googleStatus,
     setGoogleStatus,
     isSyncingGoogle,
+    icloudStatus,
+    setICloudStatus,
+    isSyncingICloud,
     fetchEvents,
     handleSaveEvent,
     handleDeleteEvent,

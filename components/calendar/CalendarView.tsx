@@ -17,6 +17,7 @@ import { EventFormModal } from "./EventFormModal";
 import { CalendarHeader } from "./CalendarHeader";
 import { CalendarAgendaViews } from "./CalendarAgendaViews";
 import { GoogleCalendarModal } from "./modals/GoogleCalendarModal";
+import { ICloudCalendarModal } from "./modals/ICloudCalendarModal";
 import type { CalendarContextTarget } from "./workspace/types";
 import { buildEventsByDateMap, buildMonthWeeks } from "./workspace/calendarLayout";
 import { useCalendarData } from "./workspace/useCalendarData";
@@ -51,6 +52,7 @@ export function CalendarView() {
   const [formInitialDate, setFormInitialDate] = useState<Date | undefined>(undefined);
 
   const [isGoogleModalOpen, setIsGoogleModalOpen] = useState(false);
+  const [isICloudModalOpen, setIsICloudModalOpen] = useState(false);
   const [isCategoryFilterOpen, setIsCategoryFilterOpen] = useState(false);
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>("all");
 
@@ -63,6 +65,9 @@ export function CalendarView() {
     googleStatus,
     setGoogleStatus,
     isSyncingGoogle,
+    icloudStatus,
+    setICloudStatus,
+    isSyncingICloud,
     fetchEvents,
     handleSaveEvent,
     handleDeleteEvent,
@@ -217,6 +222,9 @@ export function CalendarView() {
         googleStatus={googleStatus}
         isSyncingGoogle={isSyncingGoogle}
         onOpenGoogleModal={() => setIsGoogleModalOpen(true)}
+        icloudStatus={icloudStatus}
+        isSyncingICloud={isSyncingICloud}
+        onOpenICloudModal={() => setIsICloudModalOpen(true)}
         isCategoryFilterOpen={isCategoryFilterOpen}
         setIsCategoryFilterOpen={setIsCategoryFilterOpen}
         selectedCategoryFilter={selectedCategoryFilter}
@@ -312,6 +320,14 @@ export function CalendarView() {
         onClose={() => setIsGoogleModalOpen(false)}
         status={googleStatus}
         onStatusChange={setGoogleStatus}
+        onSyncComplete={fetchEvents}
+      />
+
+      <ICloudCalendarModal
+        isOpen={isICloudModalOpen}
+        onClose={() => setIsICloudModalOpen(false)}
+        status={icloudStatus}
+        onStatusChange={setICloudStatus}
         onSyncComplete={fetchEvents}
       />
 

@@ -1,9 +1,11 @@
 export interface PushableCalendarEvent {
   title: string;
   description?: string;
+  location?: string;
   startDate: Date | string;
   endDate: Date | string;
   allDay: boolean;
+  recurrence?: string;
   color?: string;
   category?: string;
   syncToGoogle?: boolean;
@@ -24,6 +26,8 @@ export interface GoogleEventApiShape {
   eventType?: string;
   summary?: string;
   description?: string;
+  location?: string;
+  recurrence?: string[];
   htmlLink?: string;
   etag?: string;
   updated?: string;

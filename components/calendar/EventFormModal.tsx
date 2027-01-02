@@ -31,6 +31,8 @@ export function EventFormModal({
 
   const [title, setTitle] = useState(event?.title || "");
   const [description, setDescription] = useState(event?.description || "");
+  const [location, setLocation] = useState(event?.location || "");
+  const [recurrence, setRecurrence] = useState(event?.recurrence || "none");
   const [startDate, setStartDate] = useState(
     event?.startDate ? getLocalDateKey(event.startDate) : defaultDateStr
   );
@@ -79,6 +81,8 @@ export function EventFormModal({
         ...(event?._id ? { _id: event._id } : {}),
         title: title.trim(),
         description: description.trim(),
+        location: location.trim(),
+        recurrence,
         startDate: payloadStartDate,
         endDate: payloadEndDate,
         allDay,
@@ -254,6 +258,45 @@ export function EventFormModal({
             </div>
           </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label
+                htmlFor="event-location"
+                className="block text-xs font-medium text-on-surface-variant mb-1"
+              >
+                장소 (선택)
+              </label>
+              <input
+                id="event-location"
+                type="text"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder="장소"
+                className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="event-recurrence"
+                className="block text-xs font-medium text-on-surface-variant mb-1"
+              >
+                반복
+              </label>
+              <select
+                id="event-recurrence"
+                value={recurrence}
+                onChange={(e) => setRecurrence(e.target.value)}
+                className="w-full px-2.5 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus:border-primary"
+              >
+                <option value="none">반복 안 함</option>
+                <option value="daily">매일</option>
+                <option value="weekly">매주</option>
+                <option value="monthly">매월</option>
+              </select>
+            </div>
+          </div>
+
           <div>
             <label
               htmlFor="event-desc"
@@ -265,7 +308,7 @@ export function EventFormModal({
               id="event-desc"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="장소나 메모"
+              placeholder="일정 메모"
               rows={2}
               className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-md text-sm text-on-surface focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30 resize-none"
             />
@@ -274,6 +317,12 @@ export function EventFormModal({
           {event?.googleEventType && event.googleEventType !== "default" && (
             <p className="text-xs px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant text-on-surface-variant">
               Google 특수 일정은 다온큐에만 저장됩니다.
+            </p>
+          )}
+
+          {event?.source === "icloud" && (
+            <p className="text-[11px] text-on-surface-variant">
+              iCloud 캘린더 연동 일정{event.icloudCalendarName ? ` · ${event.icloudCalendarName}` : ""}
             </p>
           )}
 

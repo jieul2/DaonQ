@@ -2,6 +2,7 @@ export interface CalendarEvent {
   _id?: string;
   title: string;
   description?: string;
+  location?: string;
   startDate: string; // "YYYY-MM-DD" or "YYYY-MM-DDTHH:mm"
   endDate: string;   // "YYYY-MM-DD" or "YYYY-MM-DDTHH:mm"
   allDay: boolean;
@@ -11,14 +12,47 @@ export interface CalendarEvent {
   isTodo?: boolean;
   isCompleted?: boolean;
   isDday?: boolean;
-  source?: "local" | "google";
+  recurrence?: string;
+  source?: "local" | "google" | "icloud";
   googleEventId?: string;
   googleCalendarId?: string;
   googleEventType?: string;
   googleHtmlLink?: string;
   syncToGoogle?: boolean;
+  icloudUid?: string;
+  icloudUrl?: string;
+  icloudCalendarUrl?: string;
+  icloudCalendarName?: string;
+  icloudEtag?: string;
+  icloudUpdatedAt?: string;
+  icloudSequence?: number;
+  syncToICloud?: boolean;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface ICloudCalendarListItem {
+  url: string;
+  displayName: string;
+  ctag?: string;
+  color?: string;
+}
+
+export interface ICloudSelectedCalendar {
+  url: string;
+  name: string;
+  color?: string;
+}
+
+export interface ICloudCalendarStatus {
+  connected: boolean;
+  appleId?: string;
+  calendarUrl: string;
+  calendarName?: string;
+  selectedCalendars?: ICloudSelectedCalendar[];
+  lastSyncedAt?: string | null;
+  autoSync: boolean;
+  calendars?: ICloudCalendarListItem[];
 }
 
 export interface GoogleCalendarListItem {
@@ -147,6 +181,37 @@ export function getEventColorStyles(colorHex?: string, isDark: boolean = true) {
       textColor: isDark ? "#ede9fe" : "#5b21b6",
       accentColor: isDark ? "#a78bfa" : "#7c3aed",
       dotColor: isDark ? "#a78bfa" : "#8b5cf6",
+    };
+  }
+
+  // 6. 임의의 HEX 색상 지원 (iCloud 다중 캘린더 실제 색상 등)
+  const hexMatch = hex.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (hexMatch) {
+    let full = hexMatch[1];
+    if (full.length === 3) {
+      full = full[0] + full[0] + full[1] + full[1] + full[2] + full[2];
+    }
+    const r = parseInt(full.slice(0, 2), 16);
+    const g = parseInt(full.slice(2, 4), 16);
+    const b = parseInt(full.slice(4, 6), 16);
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+
+    const toHex = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+    const lightTextFactor = lum > 0.45 ? 0.52 : 0.72;
+    const textColor = isDark
+      ? `#${toHex(r + (255 - r) * 0.68)}${toHex(g + (255 - g) * 0.68)}${toHex(b + (255 - b) * 0.68)}`
+      : `#${toHex(r * lightTextFactor)}${toHex(g * lightTextFactor)}${toHex(b * lightTextFactor)}`;
+
+    return {
+      bg: "",
+      border: "",
+      text: "",
+      dot: "",
+      bgRgba: isDark ? `rgba(${r}, ${g}, ${b}, 0.2)` : `rgba(${r}, ${g}, ${b}, 0.12)`,
+      borderRgba: isDark ? `rgba(${r}, ${g}, ${b}, 0.44)` : `rgba(${r}, ${g}, ${b}, 0.38)`,
+      textColor,
+      accentColor: `#${full}`,
+      dotColor: `#${full}`,
     };
   }
 

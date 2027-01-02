@@ -23,7 +23,12 @@ export default withAuth(
     }
 
     // 3. 비로그인 상태의 API 요청 차단 (401 Unauthorized 반환)
-    if (path.startsWith("/api/") && !path.startsWith("/api/auth")) {
+    // /api/cron/calendar-sync 는 라우트 내부에서 CRON_SECRET Bearer 검증 수행
+    if (
+      path.startsWith("/api/") &&
+      !path.startsWith("/api/auth") &&
+      path !== "/api/cron/calendar-sync"
+    ) {
       if (!token) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       }

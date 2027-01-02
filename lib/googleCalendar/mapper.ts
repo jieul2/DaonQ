@@ -51,12 +51,39 @@ function mapGoogleColorIdToLocal(colorId?: string): { category: string; color: s
   }
 }
 
+function mapRecurrenceToGoogle(recurrence?: string): string[] | undefined {
+  switch ((recurrence || "").toLowerCase()) {
+    case "daily":
+      return ["RRULE:FREQ=DAILY"];
+    case "weekly":
+      return ["RRULE:FREQ=WEEKLY"];
+    case "monthly":
+      return ["RRULE:FREQ=MONTHLY"];
+    default:
+      return undefined;
+  }
+}
+
+function parseGoogleRecurrence(recurrence?: string[]): "none" | "daily" | "weekly" | "monthly" {
+  const first = Array.isArray(recurrence) ? recurrence[0] : "";
+  if (!first) return "none";
+  const match = first.match(/FREQ=([A-Z]+)/i);
+  if (!match) return "none";
+  const freq = match[1].toUpperCase();
+  if (freq === "DAILY") return "daily";
+  if (freq === "WEEKLY") return "weekly";
+  if (freq === "MONTHLY") return "monthly";
+  return "none";
+}
+
 export function toGoogleEventPayload(evt: {
   title: string;
   description?: string;
+  location?: string;
   startDate: Date | string;
   endDate: Date | string;
   allDay: boolean;
+  recurrence?: string;
   color?: string;
   category?: string;
 }) {
@@ -65,6 +92,13 @@ export function toGoogleEventPayload(evt: {
     description: evt.description || "",
     colorId: mapLocalColorToGoogleColorId(evt.color, evt.category),
   };
+  if (evt.location !== undefined) {
+    base.location = evt.location;
+  }
+  const googleRecurrence = mapRecurrenceToGoogle(evt.recurrence);
+  if (googleRecurrence) {
+    base.recurrence = googleRecurrence;
+  }
 
   if (evt.allDay) {
     const startYmd = formatDateYmdInKst(evt.startDate);
@@ -111,9 +145,11 @@ export function fromGoogleEvent(gEvt: GoogleEventApiShape, calendarId: string) {
   return {
     title: gEvt.summary?.trim() || "(제목 없음)",
     description: gEvt.description || "",
+    location: gEvt.location || "",
     startDate,
     endDate,
     allDay: isAllDay,
+    recurrence: parseGoogleRecurrence(gEvt.recurrence),
     category: mappedColor.category,
     color: mappedColor.color,
     googleEventId: gEvt.id,

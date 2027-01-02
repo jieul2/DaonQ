@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { X, Plus, Flag } from "lucide-react";
+import { X, Plus, Flag, MapPin, Repeat } from "lucide-react";
 import {
   CalendarEvent,
   getEventColorStyles,
@@ -146,16 +146,29 @@ export function CalendarDayModal({
                         className="w-1.5 h-1.5 rounded-full shrink-0"
                         style={{ backgroundColor: styles.accentColor }}
                       />
-                      <span
-                        className={`text-xs font-medium truncate text-on-surface ${
-                          evt.isCompleted ? "line-through opacity-50" : ""
-                        }`}
-                      >
-                        {evt.title}
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <span
+                            className={`text-xs font-medium truncate text-on-surface ${
+                              evt.isCompleted ? "line-through opacity-50" : ""
+                            }`}
+                          >
+                            {evt.title}
+                          </span>
+                          {evt.isDday && (
+                            <Flag size={11} className="text-primary shrink-0" aria-label="D-Day 일정" />
+                          )}
+                          {evt.recurrence && evt.recurrence !== "none" && (
+                            <Repeat size={10} className="text-on-surface-variant shrink-0" aria-label="반복 일정" />
+                          )}
+                        </span>
+                        {evt.location && (
+                          <span className="flex items-center gap-1 text-[11px] text-on-surface-variant truncate mt-0.5">
+                            <MapPin size={10} className="shrink-0" />
+                            <span className="truncate">{evt.location}</span>
+                          </span>
+                        )}
                       </span>
-                      {evt.isDday && (
-                        <Flag size={11} className="text-primary shrink-0" aria-label="D-Day 일정" />
-                      )}
                     </span>
                     <span className="text-[11px] text-on-surface-variant tabular-nums shrink-0">
                       {isAllDay ? "종일" : timeText}
