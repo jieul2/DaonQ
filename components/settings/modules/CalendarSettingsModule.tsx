@@ -7,6 +7,7 @@ import { useSettings } from "../SettingsContext";
 import { toast } from "@/lib/toast";
 import { alertModal } from "@/lib/alert";
 import { ICloudCalendarModal } from "@/components/calendar/modals/ICloudCalendarModal";
+import { CalendarDefaultCategoriesSection } from "./CalendarDefaultCategoriesSection";
 import type {
   GoogleCalendarStatus,
   ICloudCalendarStatus,
@@ -460,6 +461,8 @@ export function CalendarSettingsModule() {
           </>
         )}
       </div>
+
+      <CalendarDefaultCategoriesSection onSaved={markSaved} />
 
       <ICloudCalendarModal
         isOpen={isICloudModalOpen}

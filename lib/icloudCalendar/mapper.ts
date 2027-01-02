@@ -27,13 +27,17 @@ export function stripICloudCategoryTag(title?: string | null): string {
   return (title || "").replace(ICLOUD_CATEGORY_PREFIX_RE, "").trim();
 }
 
-export function formatICloudSummary(title: string, category?: string | null): string {
+export function formatICloudSummary(
+  title: string,
+  category?: string | null,
+  customLabels?: Record<string, string>,
+): string {
   const cleanTitle = stripICloudCategoryTag(title) || (title || "").trim() || "(제목 없음)";
   const cat = (category || "").trim();
   if (!cat || cat.startsWith("icloud:")) {
     return cleanTitle;
   }
-  const label = BUILTIN_CATEGORY_LABELS[cat];
+  const label = customLabels?.[cat] || BUILTIN_CATEGORY_LABELS[cat];
   if (!label) {
     return cleanTitle;
   }

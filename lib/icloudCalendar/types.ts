@@ -30,6 +30,7 @@ export interface CalDavCalendar {
   displayName: string;
   ctag?: string;
   color?: string;
+  readOnly?: boolean;
 }
 
 export interface CalDavAuth {

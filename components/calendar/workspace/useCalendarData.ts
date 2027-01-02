@@ -5,10 +5,12 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import type { SaveStatus } from "@/components/common/SaveStatusIndicator";
 import { toast } from "@/lib/toast";
 import type {
+  CalendarCategory,
   CalendarEvent,
   GoogleCalendarStatus,
   ICloudCalendarStatus,
 } from "../calendarTypes";
+import { DEFAULT_CATEGORIES } from "../calendarTypes";
 
 function formatNowTime(): string {
   const now = new Date();
@@ -36,6 +38,33 @@ export function useCalendarData() {
     null
   );
   const [isSyncingICloud, setIsSyncingICloud] = useState(false);
+
+  const [showDefaultCategories, setShowDefaultCategories] = useState(true);
+  const [defaultCategories, setDefaultCategories] = useState<CalendarCategory[]>(
+    DEFAULT_CATEGORIES
+  );
+
+  useEffect(() => {
+    let ignore = false;
+    async function loadCategories() {
+      try {
+        const res = await fetch("/api/calendar/categories", { cache: "no-store" });
+        if (res.ok && !ignore) {
+          const data = await res.json();
+          setShowDefaultCategories(data.showDefaultCategories !== false);
+          if (Array.isArray(data.defaultCategories) && data.defaultCategories.length > 0) {
+            setDefaultCategories(data.defaultCategories);
+          }
+        }
+      } catch {
+        // fallback to DEFAULT_CATEGORIES silently
+      }
+    }
+    loadCategories();
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   const fetchEvents = useCallback(async () => {
     setIsLoading(true);
@@ -298,6 +327,8 @@ export function useCalendarData() {
     icloudStatus,
     setICloudStatus,
     isSyncingICloud,
+    showDefaultCategories,
+    defaultCategories,
     fetchEvents,
     handleSaveEvent,
     handleDeleteEvent,

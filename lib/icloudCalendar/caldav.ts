@@ -90,12 +90,17 @@ export function parseCalendarsXml(xml: string, baseOrigin: string): CalDavCalend
     const displayName = displayNameRaw ? unescapeXml(displayNameRaw.trim()) || lastSeg : lastSeg;
     const ctagRaw = getTagInner(resp, "getctag");
     const colorRaw = getTagInner(resp, "calendar-color");
+    const privSet = getTagInner(resp, "current-user-privilege-set");
+    const hasWrite = privSet
+      ? /<(?:[a-zA-Z0-9_-]+:)?(?:write|write-content|bind|all)(?:\s[^>]*)?\/?>/i.test(privSet)
+      : true;
 
     calendars.push({
       url: absUrl.endsWith("/") ? absUrl : `${absUrl}/`,
       displayName,
       ctag: ctagRaw ? unescapeXml(ctagRaw.trim()) : undefined,
       color: normalizeAppleColor(colorRaw ? unescapeXml(colorRaw) : undefined),
+      readOnly: privSet ? !hasWrite : false,
     });
   }
 
@@ -279,6 +284,7 @@ export async function listICloudCalendars(auth: CalDavAuth): Promise<CalDavCalen
     <d:resourcetype/>
     <d:displayname/>
     <c:supported-calendar-component-set/>
+    <d:current-user-privilege-set/>
     <cs:getctag/>
     <x:calendar-color/>
   </d:prop>
@@ -376,7 +382,7 @@ export async function putEvent(
   eventUrl: string,
   icsBody: string,
   options: { ifNoneMatch?: boolean; ifMatch?: string | null },
-): Promise<{ status: number; etag: string | null }> {
+): Promise<{ status: number; etag: string | null; errorDetail?: string }> {
   const headers: Record<string, string> = {
     "Content-Type": "text/calendar; charset=utf-8",
   };
@@ -393,7 +399,17 @@ export async function putEvent(
   });
 
   const etag = res.headers.get("etag");
-  return { status: res.status, etag };
+  let errorDetail: string | undefined;
+  if (!res.ok) {
+    try {
+      const raw = await res.text();
+      const cleaned = raw.replace(/\s+/g, " ").trim();
+      if (cleaned) errorDetail = cleaned.slice(0, 220);
+    } catch {
+      // ignore body read error
+    }
+  }
+  return { status: res.status, etag, errorDetail };
 }
 
 export async function deleteEventResource(

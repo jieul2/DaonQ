@@ -17,6 +17,7 @@ interface EventFormModalProps {
   initialDate?: Date;
   event?: CalendarEvent | null;
   icloudCategories?: CalendarCategory[];
+  defaultCategories?: CalendarCategory[];
   defaultICloudCalendarUrl?: string;
   onClose: () => void;
   onSave: (eventData: Partial<CalendarEvent>) => Promise<void>;
@@ -27,6 +28,7 @@ export function EventFormModal({
   initialDate,
   event,
   icloudCategories = [],
+  defaultCategories = DEFAULT_CATEGORIES,
   defaultICloudCalendarUrl,
   onClose,
   onSave,
@@ -294,45 +296,47 @@ export function EventFormModal({
                 </div>
               </div>
             )}
-            <div className={icloudCategories.length > 0 ? "pt-2 border-t border-outline-variant/60 space-y-1.5" : ""}>
-              {icloudCategories.length > 0 && (
-                <span className="block text-[11px] text-on-surface-variant">
-                  다온큐 기본 분류 (선택 시 iCloud 제목 앞에 [분류:이름] 표시)
-                </span>
-              )}
-              <div className="flex flex-wrap gap-1.5">
-                {DEFAULT_CATEGORIES.map((cat) => {
-                  const isSelected =
-                    category === cat.id &&
-                    !(event?.source === "icloud" && cat.id === "personal" && icloudCalendarUrl);
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => {
-                        setCategory(cat.id);
-                        setColor(cat.color);
-                        if (!event?.icloudUid) {
-                          setICloudCalendarUrl("");
-                          setICloudCalendarName("");
-                        }
-                      }}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs border transition-colors cursor-pointer ${
-                        isSelected
-                          ? "border-primary bg-primary/10 text-primary font-medium"
-                          : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface"
-                      }`}
-                    >
-                      <span
-                        className="w-2 h-2 rounded-full shrink-0"
-                        style={{ backgroundColor: cat.color }}
-                      />
-                      <span>{cat.label}</span>
-                    </button>
-                  );
-                })}
+            {defaultCategories.length > 0 && (
+              <div className={icloudCategories.length > 0 ? "pt-2 border-t border-outline-variant/60 space-y-1.5" : ""}>
+                {icloudCategories.length > 0 && (
+                  <span className="block text-[11px] text-on-surface-variant">
+                    다온큐 기본 분류 (선택 시 iCloud 제목 앞에 [분류:이름] 표시)
+                  </span>
+                )}
+                <div className="flex flex-wrap gap-1.5">
+                  {defaultCategories.map((cat) => {
+                    const isSelected =
+                      category === cat.id &&
+                      !(event?.source === "icloud" && cat.id === "personal" && icloudCalendarUrl);
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => {
+                          setCategory(cat.id);
+                          setColor(cat.color);
+                          if (!event?.icloudUid) {
+                            setICloudCalendarUrl("");
+                            setICloudCalendarName("");
+                          }
+                        }}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs border transition-colors cursor-pointer ${
+                          isSelected
+                            ? "border-primary bg-primary/10 text-primary font-medium"
+                            : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface"
+                        }`}
+                      >
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: cat.color }}
+                        />
+                        <span>{cat.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

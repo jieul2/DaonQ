@@ -36,6 +36,7 @@ export interface ICloudCalendarListItem {
   displayName: string;
   ctag?: string;
   color?: string;
+  readOnly?: boolean;
 }
 
 export interface ICloudSelectedCalendar {
@@ -77,8 +78,14 @@ export interface CalendarCategory {
   label: string;
   color: string;
   textColor?: string;
+  enabled?: boolean;
   icloudCalendarUrl?: string;
   icloudCalendarName?: string;
+}
+
+export interface CalendarCategoryPreferences {
+  showDefaultCategories: boolean;
+  defaultCategories: CalendarCategory[];
 }
 
 export type CalendarViewMode = "month" | "week" | "day" | "list";

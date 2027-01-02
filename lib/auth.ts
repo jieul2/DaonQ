@@ -60,13 +60,28 @@ const UserSchema = new mongoose.Schema({
     lastSyncedAt: { type: Date },
     autoSync: { type: Boolean, default: true },
   },
+  calendarPreferences: {
+    showDefaultCategories: { type: Boolean, default: true },
+    defaultCategories: {
+      type: [
+        {
+          id: { type: String, required: true },
+          label: { type: String, required: true },
+          color: { type: String, required: true },
+          enabled: { type: Boolean, default: true },
+        },
+      ],
+      default: [],
+    },
+  },
   lastLoginAt: { type: Date, default: Date.now },
 });
 if (
   mongoose.models.User &&
   (!mongoose.models.User.schema.path("googleCalendar.connected") ||
     !mongoose.models.User.schema.path("icloudCalendar.connected") ||
-    !mongoose.models.User.schema.path("icloudCalendar.selectedCalendars"))
+    !mongoose.models.User.schema.path("icloudCalendar.selectedCalendars") ||
+    !mongoose.models.User.schema.path("calendarPreferences.showDefaultCategories"))
 ) {
   delete (mongoose.models as Record<string, unknown>).User;
 }

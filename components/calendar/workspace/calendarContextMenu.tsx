@@ -34,6 +34,7 @@ interface BuildCalendarContextMenuParams {
   target: CalendarContextTarget | null;
   isDark: boolean;
   icloudCategories?: CalendarCategory[];
+  defaultCategories?: CalendarCategory[];
   eventsByDate: Map<string, CalendarEvent[]>;
   onSaveEvent: (eventData: Partial<CalendarEvent>) => Promise<void>;
   onDeleteEvent: (id: string) => Promise<void>;
@@ -47,6 +48,7 @@ export function buildCalendarContextMenu({
   target,
   isDark,
   icloudCategories = [],
+  defaultCategories = DEFAULT_CATEGORIES,
   eventsByDate,
   onSaveEvent,
   onDeleteEvent,
@@ -119,13 +121,23 @@ export function buildCalendarContextMenu({
               id: "bar-color-swatch",
               label: "띠 색상 / 카테고리 즉시 변경",
               activeId: catInfo?.id,
-              options: DEFAULT_CATEGORIES.map((c) => ({
+              options: (defaultCategories.length > 0 ? defaultCategories : icloudCategories).map((c) => ({
                 id: c.id,
                 label: c.label,
                 color: c.color,
                 onSelect: () => {
                   if (!evt._id) return;
-                  onSaveEvent({ _id: evt._id, color: c.color, category: c.id });
+                  onSaveEvent({
+                    _id: evt._id,
+                    color: c.color,
+                    category: c.id,
+                    ...(c.icloudCalendarUrl
+                      ? {
+                          icloudCalendarUrl: c.icloudCalendarUrl,
+                          icloudCalendarName: c.icloudCalendarName,
+                        }
+                      : {}),
+                  });
                   toast.success(`일정 색상을 '${c.label}'(으)로 변경했습니다.`);
                 },
               })),

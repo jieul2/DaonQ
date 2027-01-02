@@ -85,7 +85,8 @@ export async function syncICloudCalendarForUser(
 
   const defaultPushCal =
     (options?.calendarUrl && targetCalendars.find((c) => c.url === options.calendarUrl)) ||
-    targetCalendars.find((c) => c.url === session.calendarUrl) ||
+    targetCalendars.find((c) => c.url === session.calendarUrl && !calMap.get(c.url)?.readOnly) ||
+    targetCalendars.find((c) => !calMap.get(c.url)?.readOnly) ||
     targetCalendars[0];
 
   const now = new Date();

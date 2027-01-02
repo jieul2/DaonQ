@@ -29,6 +29,7 @@ export interface ICloudSessionInfo {
   selectedCalendars: StoredSelectedCalendar[];
   autoSync: boolean;
   lastSyncedAt: Date | null;
+  defaultCategoryLabels: Record<string, string>;
 }
 
 export async function getICloudCalendarSession(
@@ -64,6 +65,14 @@ export async function getICloudCalendarSession(
         }))
     : [];
 
+  const defaultCategoryLabels: Record<string, string> = {};
+  const savedCats = userDoc?.calendarPreferences?.defaultCategories;
+  if (Array.isArray(savedCats)) {
+    for (const c of savedCats) {
+      if (c?.id && c?.label) defaultCategoryLabels[c.id] = c.label;
+    }
+  }
+
   return {
     auth: { appleId: ic.appleId, appPassword },
     appleId: ic.appleId,
@@ -72,12 +81,27 @@ export async function getICloudCalendarSession(
     selectedCalendars: selected,
     autoSync: ic.autoSync !== false,
     lastSyncedAt: ic.lastSyncedAt ? new Date(ic.lastSyncedAt) : null,
+    defaultCategoryLabels,
   };
 }
 
 function buildEventUrl(calendarUrl: string, uid: string): string {
   const base = calendarUrl.replace(/\/+$/, "");
-  return `${base}/${encodeURIComponent(uid)}.ics`;
+  // Apple iCloud CalDAV can reject URL-encoded '@' (%40) in .ics resource filenames
+  const stem = uid.split("@")[0].replace(/[^a-zA-Z0-9._-]/g, "");
+  return `${base}/${stem || encodeURIComponent(uid)}.ics`;
+}
+
+function formatPutError(
+  action: string,
+  status: number,
+  calName: string,
+  detail?: string,
+): string {
+  if (status === 403) {
+    return `iCloud 일정 ${action} 실패 (HTTP 403): '${calName}' 캘린더에 쓰기 권한이 없거나 읽기 전용입니다. 다른 캘린더를 기본 저장으로 지정해 주세요.${detail ? ` [${detail}]` : ""}`;
+  }
+  return `iCloud 일정 ${action} 실패 (HTTP ${status})${detail ? ` [${detail}]` : ""}`;
 }
 
 export async function pushEventToICloud(
@@ -131,7 +155,11 @@ export async function pushEventToICloud(
       : 0;
   const now = new Date();
 
-  const summary = formatICloudSummary(eventDoc.title, eventDoc.category);
+  const summary = formatICloudSummary(
+    eventDoc.title,
+    eventDoc.category,
+    session.defaultCategoryLabels,
+  );
   const icsBody = buildVEventIcs(
     { ...eventDoc, title: summary },
     { uid, sequence: nextSeq, dtStamp: now },
@@ -158,12 +186,26 @@ export async function pushEventToICloud(
         ifMatch: existing?.etag || undefined,
       });
       if (retryRes.status !== 200 && retryRes.status !== 201 && retryRes.status !== 204) {
-        throw new Error(`iCloud 일정 ${isCrossCalendarMove ? "이동" : "생성"} 실패 (HTTP ${retryRes.status})`);
+        throw new Error(
+          formatPutError(
+            isCrossCalendarMove ? "이동" : "생성",
+            retryRes.status,
+            targetCalName,
+            retryRes.errorDetail,
+          ),
+        );
       }
       createdEtag =
         retryRes.etag || (await getEventEtagAndData(session.auth, eventUrl))?.etag || null;
     } else {
-      throw new Error(`iCloud 일정 ${isCrossCalendarMove ? "이동" : "생성"} 실패 (HTTP ${putRes.status})`);
+      throw new Error(
+        formatPutError(
+          isCrossCalendarMove ? "이동" : "생성",
+          putRes.status,
+          targetCalName,
+          putRes.errorDetail,
+        ),
+      );
     }
     if (isCrossCalendarMove && options?.previousUrl) {
       await deleteEventResource(session.auth, options.previousUrl, options.previousEtag).catch(
@@ -195,7 +237,9 @@ export async function pushEventToICloud(
           recreateRes.etag || (await getEventEtagAndData(session.auth, eventUrl))?.etag || null;
         return buildResult(finalEtag);
       }
-      throw new Error(`iCloud 일정 재생성 실패 (HTTP ${recreateRes.status})`);
+      throw new Error(
+        formatPutError("재생성", recreateRes.status, targetCalName, recreateRes.errorDetail),
+      );
     }
 
     if (putRes.status === 412 && attempt === 0) {
@@ -207,7 +251,9 @@ export async function pushEventToICloud(
         if (recreateRes.status === 200 || recreateRes.status === 201 || recreateRes.status === 204) {
           return buildResult(recreateRes.etag);
         }
-        throw new Error(`iCloud 일정 재생성 실패 (HTTP ${recreateRes.status})`);
+        throw new Error(
+          formatPutError("재생성", recreateRes.status, targetCalName, recreateRes.errorDetail),
+        );
       }
 
       if (latest.calendarData) {
@@ -226,7 +272,9 @@ export async function pushEventToICloud(
       continue;
     }
 
-    throw new Error(`iCloud 일정 업데이트 실패 (HTTP ${putRes.status})`);
+    throw new Error(
+      formatPutError("업데이트", putRes.status, targetCalName, putRes.errorDetail),
+    );
   }
 
   return null;

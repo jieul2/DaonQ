@@ -93,8 +93,13 @@ export function ICloudConnectedPanel({
                     <span className="truncate text-on-surface font-medium">
                       {cal.displayName}
                     </span>
+                    {cal.readOnly && (
+                      <span className="text-[11px] text-on-surface-variant shrink-0">
+                        읽기 전용
+                      </span>
+                    )}
                   </label>
-                  {checked && (
+                  {checked && !cal.readOnly && (
                     <button
                       type="button"
                       disabled={isSavingPref || isDefault}

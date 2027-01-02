@@ -70,6 +70,8 @@ export function CalendarView() {
     icloudStatus,
     setICloudStatus,
     isSyncingICloud,
+    showDefaultCategories,
+    defaultCategories,
     fetchEvents,
     handleSaveEvent,
     handleDeleteEvent,
@@ -149,6 +151,14 @@ export function CalendarView() {
     [icloudStatus, events]
   );
 
+  const activeDefaultCategories = useMemo(
+    () =>
+      showDefaultCategories
+        ? defaultCategories.filter((c) => c.enabled !== false)
+        : [],
+    [showDefaultCategories, defaultCategories]
+  );
+
   const filteredEvents = useMemo(() => {
     return events.filter((e) => matchesCategoryFilter(e, selectedCategoryFilter));
   }, [events, selectedCategoryFilter]);
@@ -201,6 +211,7 @@ export function CalendarView() {
     target: menuState?.data ?? null,
     isDark,
     icloudCategories,
+    defaultCategories: activeDefaultCategories,
     eventsByDate,
     onSaveEvent: handleSaveEvent,
     onDeleteEvent: handleDeleteEvent,
@@ -233,6 +244,7 @@ export function CalendarView() {
         isSyncingICloud={isSyncingICloud}
         onOpenICloudModal={() => setIsICloudModalOpen(true)}
         icloudCategories={icloudCategories}
+        defaultCategories={activeDefaultCategories}
         isCategoryFilterOpen={isCategoryFilterOpen}
         setIsCategoryFilterOpen={setIsCategoryFilterOpen}
         selectedCategoryFilter={selectedCategoryFilter}
@@ -318,6 +330,7 @@ export function CalendarView() {
           initialDate={formInitialDate}
           event={editingEvent}
           icloudCategories={icloudCategories}
+          defaultCategories={activeDefaultCategories}
           defaultICloudCalendarUrl={icloudStatus?.calendarUrl}
           onClose={() => setIsEventFormOpen(false)}
           onSave={handleSaveEvent}
