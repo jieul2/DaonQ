@@ -7,6 +7,7 @@ import { Calendar, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useMounted } from "@/lib/hooks/useMounted";
 import {
   CalendarEvent,
+  compareEventsAllDayFirst,
   getLocalDateKey,
   getEventTimeDisplay,
 } from "@/components/calendar/calendarTypes";
@@ -61,6 +62,7 @@ export function MiniCalendarWidget({ events = [] }: { events?: CalendarEvent[] }
         }
       } catch {}
     });
+    map.forEach((list) => list.sort(compareEventsAllDayFirst));
     return map;
   }, [events]);
 

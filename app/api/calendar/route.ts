@@ -5,6 +5,7 @@ import dbConnect from "@/lib/mongodb";
 import CalendarEvent, { ICalendarEvent } from "@/models/CalendarEvent";
 import { withAudit } from "@/lib/withAudit";
 import { deleteEventFromGoogle, pushEventToGoogle } from "@/lib/googleCalendar";
+import { deleteEventFromICloud, pushEventToICloud } from "@/lib/icloudCalendar";
 
 // 1. 일정 조회 (본인 일정)
 async function handleGet() {
@@ -45,6 +46,7 @@ async function handlePost(req: Request) {
     }));
     const newEvents = (await CalendarEvent.insertMany(items)) as unknown as ICalendarEvent[];
     for (const evt of newEvents) {
+      let dirty = false;
       try {
         const synced = await pushEventToGoogle(session.user.email, evt);
         if (synced) {
@@ -55,11 +57,30 @@ async function handlePost(req: Request) {
           evt.googleHtmlLink = synced.googleHtmlLink;
           evt.googleUpdatedAt = syncedAt;
           evt.updatedAt = syncedAt;
-          await evt.save();
+          dirty = true;
         }
       } catch (err) {
         console.warn("Google Calendar push warning (batch POST):", err);
       }
+      if (evt.syncToICloud !== false) {
+        try {
+          const icSynced = await pushEventToICloud(session.user.email, evt);
+          if (icSynced) {
+            evt.icloudUid = icSynced.icloudUid;
+            evt.icloudUrl = icSynced.icloudUrl;
+            evt.icloudCalendarUrl = icSynced.icloudCalendarUrl;
+            evt.icloudCalendarName = icSynced.icloudCalendarName;
+            evt.icloudEtag = icSynced.icloudEtag;
+            evt.icloudUpdatedAt = icSynced.icloudUpdatedAt;
+            evt.icloudSequence = icSynced.icloudSequence;
+            evt.updatedAt = icSynced.icloudUpdatedAt;
+            dirty = true;
+          }
+        } catch (err) {
+          console.warn("iCloud Calendar push warning (batch POST):", err);
+        }
+      }
+      if (dirty) await evt.save();
     }
     return NextResponse.json({ success: true, data: newEvents }, { status: 201 });
   }
@@ -71,6 +92,8 @@ async function handlePost(req: Request) {
     updatedAt: new Date(),
   });
 
+  let newEventDirty = false;
+  let icloudWarning: string | undefined;
   try {
     const synced = await pushEventToGoogle(session.user.email, newEvent);
     if (synced) {
@@ -81,13 +104,36 @@ async function handlePost(req: Request) {
       newEvent.googleHtmlLink = synced.googleHtmlLink;
       newEvent.googleUpdatedAt = syncedAt;
       newEvent.updatedAt = syncedAt;
-      await newEvent.save();
+      newEventDirty = true;
     }
   } catch (err) {
     console.warn("Google Calendar push warning (POST):", err);
   }
+  if (newEvent.syncToICloud !== false) {
+    try {
+      const icSynced = await pushEventToICloud(session.user.email, newEvent);
+      if (icSynced) {
+        newEvent.icloudUid = icSynced.icloudUid;
+        newEvent.icloudUrl = icSynced.icloudUrl;
+        newEvent.icloudCalendarUrl = icSynced.icloudCalendarUrl;
+        newEvent.icloudCalendarName = icSynced.icloudCalendarName;
+        newEvent.icloudEtag = icSynced.icloudEtag;
+        newEvent.icloudUpdatedAt = icSynced.icloudUpdatedAt;
+        newEvent.icloudSequence = icSynced.icloudSequence;
+        newEvent.updatedAt = icSynced.icloudUpdatedAt;
+        newEventDirty = true;
+      }
+    } catch (err) {
+      icloudWarning = err instanceof Error ? err.message : "iCloud 일정 생성에 실패했습니다.";
+      console.warn("iCloud Calendar push warning (POST):", err);
+    }
+  }
+  if (newEventDirty) await newEvent.save();
 
-  return NextResponse.json({ success: true, data: newEvent }, { status: 201 });
+  return NextResponse.json(
+    { success: true, data: newEvent, ...(icloudWarning ? { icloudWarning } : {}) },
+    { status: 201 },
+  );
 }
 
 // 3. 일정 수정
@@ -133,25 +179,56 @@ async function handlePut(req: Request) {
     { returnDocument: "after" },
   );
 
-  if (updated && updated.syncToGoogle !== false) {
-    try {
-      const synced = await pushEventToGoogle(session.user.email, updated);
-      if (synced) {
-        const syncedAt = synced.googleUpdatedAt || new Date();
-        updated.googleEventId = synced.googleEventId;
-        updated.googleCalendarId = synced.googleCalendarId;
-        updated.googleEventType = updated.googleEventType || "default";
-        updated.googleHtmlLink = synced.googleHtmlLink;
-        updated.googleUpdatedAt = syncedAt;
-        updated.updatedAt = syncedAt;
-        await updated.save();
+  let icloudWarning: string | undefined;
+  if (updated) {
+    let updatedDirty = false;
+    if (updated.syncToGoogle !== false) {
+      try {
+        const synced = await pushEventToGoogle(session.user.email, updated);
+        if (synced) {
+          const syncedAt = synced.googleUpdatedAt || new Date();
+          updated.googleEventId = synced.googleEventId;
+          updated.googleCalendarId = synced.googleCalendarId;
+          updated.googleEventType = updated.googleEventType || "default";
+          updated.googleHtmlLink = synced.googleHtmlLink;
+          updated.googleUpdatedAt = syncedAt;
+          updated.updatedAt = syncedAt;
+          updatedDirty = true;
+        }
+      } catch (err) {
+        console.warn("Google Calendar push warning (PUT):", err);
       }
-    } catch (err) {
-      console.warn("Google Calendar push warning (PUT):", err);
     }
+    if (updated.syncToICloud !== false) {
+      try {
+        const icSynced = await pushEventToICloud(session.user.email, updated, {
+          previousUrl: existing.icloudUrl,
+          previousCalendarUrl: existing.icloudCalendarUrl,
+          previousEtag: existing.icloudEtag,
+        });
+        if (icSynced) {
+          updated.icloudUid = icSynced.icloudUid;
+          updated.icloudUrl = icSynced.icloudUrl;
+          updated.icloudCalendarUrl = icSynced.icloudCalendarUrl;
+          updated.icloudCalendarName = icSynced.icloudCalendarName;
+          updated.icloudEtag = icSynced.icloudEtag;
+          updated.icloudUpdatedAt = icSynced.icloudUpdatedAt;
+          updated.icloudSequence = icSynced.icloudSequence;
+          updated.updatedAt = icSynced.icloudUpdatedAt;
+          updatedDirty = true;
+        }
+      } catch (err) {
+        icloudWarning = err instanceof Error ? err.message : "iCloud 일정 수정에 실패했습니다.";
+        console.warn("iCloud Calendar push warning (PUT):", err);
+      }
+    }
+    if (updatedDirty) await updated.save();
   }
 
-  return NextResponse.json({ success: true, data: updated }, { status: 200 });
+  return NextResponse.json(
+    { success: true, data: updated, ...(icloudWarning ? { icloudWarning } : {}) },
+    { status: 200 },
+  );
 }
 
 // 4. 일정 삭제
@@ -192,8 +269,21 @@ async function handleDelete(req: Request) {
     }
   }
 
+  let icloudWarning: string | undefined;
+  if (existing.icloudUid && existing.icloudUrl && existing.syncToICloud !== false) {
+    try {
+      await deleteEventFromICloud(session.user.email, existing);
+    } catch (err) {
+      icloudWarning = err instanceof Error ? err.message : "iCloud 일정 삭제에 실패했습니다.";
+      console.warn("iCloud Calendar delete warning (DELETE):", err);
+    }
+  }
+
   await CalendarEvent.findByIdAndDelete(id);
-  return NextResponse.json({ success: true }, { status: 200 });
+  return NextResponse.json(
+    { success: true, ...(icloudWarning ? { icloudWarning } : {}) },
+    { status: 200 },
+  );
 }
 
 export const GET = withAudit(handleGet, "캘린더 일정 조회");

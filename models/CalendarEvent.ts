@@ -3,6 +3,7 @@ import mongoose, { Document } from "mongoose";
 export interface ICalendarEvent extends Document {
   title: string;
   description?: string;
+  location?: string;
   startDate: Date;
   endDate: Date;
   allDay: boolean;
@@ -15,7 +16,7 @@ export interface ICalendarEvent extends Document {
   isCompleted?: boolean; // 완료 여부
   isDday?: boolean; // 대시보드 D-Day 위젯 표시 여부
   recurrence?: string; // 반복 유형 ("none" | "daily" | "weekly" | "monthly")
-  source?: "local" | "google"; // 일정 출처
+  source?: "local" | "google" | "icloud"; // 일정 출처
   googleEventId?: string; // Google Calendar Event ID
   googleCalendarId?: string; // 연동된 Google Calendar ID
   googleEventType?: string; // Google 이벤트 타입 ("default" | "birthday" | "focusTime" | "outOfOffice" | "workingLocation" | "fromGmail")
@@ -23,6 +24,14 @@ export interface ICalendarEvent extends Document {
   googleEtag?: string;
   googleUpdatedAt?: Date;
   syncToGoogle?: boolean; // Google Calendar 연동 대상 여부
+  icloudUid?: string; // iCloud VEVENT UID
+  icloudUrl?: string; // iCloud 이벤트 리소스 절대 URL (.../<uid>.ics)
+  icloudCalendarUrl?: string; // 속한 iCloud 캘린더 컬렉션 URL
+  icloudCalendarName?: string; // 속한 iCloud 캘린더 표시 이름
+  icloudEtag?: string; // 마지막으로 받은 ETag 원문(따옴표 포함)
+  icloudUpdatedAt?: Date; // 원격 변경 시각/마지막 동기화 시각
+  icloudSequence?: number; // ICS SEQUENCE 번호
+  syncToICloud?: boolean; // iCloud Calendar 연동 대상 여부
   createdAt: Date;
   updatedAt: Date;
 }
@@ -30,6 +39,7 @@ export interface ICalendarEvent extends Document {
 const CalendarEventSchema = new mongoose.Schema({
   title: { type: String, required: true },
   description: { type: String },
+  location: { type: String },
   startDate: { type: Date, required: true },
   endDate: { type: Date, required: true },
   allDay: { type: Boolean, default: false },
@@ -45,7 +55,7 @@ const CalendarEventSchema = new mongoose.Schema({
   isCompleted: { type: Boolean, default: false },
   isDday: { type: Boolean, default: false },
   recurrence: { type: String, default: "none" },
-  source: { type: String, enum: ["local", "google"], default: "local" },
+  source: { type: String, enum: ["local", "google", "icloud"], default: "local" },
   googleEventId: { type: String, sparse: true, index: true },
   googleCalendarId: { type: String, default: null },
   googleEventType: { type: String, default: "default" },
@@ -53,9 +63,25 @@ const CalendarEventSchema = new mongoose.Schema({
   googleEtag: { type: String, default: null },
   googleUpdatedAt: { type: Date, default: null },
   syncToGoogle: { type: Boolean, default: true },
+  icloudUid: { type: String },
+  icloudUrl: { type: String, default: null },
+  icloudCalendarUrl: { type: String, default: null },
+  icloudCalendarName: { type: String, default: null },
+  icloudEtag: { type: String, default: null },
+  icloudUpdatedAt: { type: Date, default: null },
+  icloudSequence: { type: Number, default: 0 },
+  syncToICloud: { type: Boolean, default: true },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
 });
+
+CalendarEventSchema.index(
+  { authorEmail: 1, icloudUid: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { icloudUid: { $type: "string" } },
+  },
+);
 
 if (mongoose.models.CalendarEvent) {
   delete (mongoose.models as Record<string, unknown>).CalendarEvent;

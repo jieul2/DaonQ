@@ -2,6 +2,7 @@ export interface CalendarEvent {
   _id?: string;
   title: string;
   description?: string;
+  location?: string;
   startDate: string; // "YYYY-MM-DD" or "YYYY-MM-DDTHH:mm"
   endDate: string;   // "YYYY-MM-DD" or "YYYY-MM-DDTHH:mm"
   allDay: boolean;
@@ -11,14 +12,48 @@ export interface CalendarEvent {
   isTodo?: boolean;
   isCompleted?: boolean;
   isDday?: boolean;
-  source?: "local" | "google";
+  recurrence?: string;
+  source?: "local" | "google" | "icloud";
   googleEventId?: string;
   googleCalendarId?: string;
   googleEventType?: string;
   googleHtmlLink?: string;
   syncToGoogle?: boolean;
+  icloudUid?: string;
+  icloudUrl?: string;
+  icloudCalendarUrl?: string;
+  icloudCalendarName?: string;
+  icloudEtag?: string;
+  icloudUpdatedAt?: string;
+  icloudSequence?: number;
+  syncToICloud?: boolean;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface ICloudCalendarListItem {
+  url: string;
+  displayName: string;
+  ctag?: string;
+  color?: string;
+  readOnly?: boolean;
+}
+
+export interface ICloudSelectedCalendar {
+  url: string;
+  name: string;
+  color?: string;
+}
+
+export interface ICloudCalendarStatus {
+  connected: boolean;
+  appleId?: string;
+  calendarUrl: string;
+  calendarName?: string;
+  selectedCalendars?: ICloudSelectedCalendar[];
+  lastSyncedAt?: string | null;
+  autoSync: boolean;
+  calendars?: ICloudCalendarListItem[];
 }
 
 export interface GoogleCalendarListItem {
@@ -43,6 +78,19 @@ export interface CalendarCategory {
   label: string;
   color: string;
   textColor?: string;
+  enabled?: boolean;
+  readOnly?: boolean;
+  icloudCalendarUrl?: string;
+  icloudCalendarName?: string;
+}
+
+export interface CalendarCategoryPreferences {
+  showDefaultCategories: boolean;
+  syncBuiltinCategoriesToICloud: boolean;
+  prefixBuiltinCategoryTag: boolean;
+  builtinICloudCalendarUrl: string;
+  builtinICloudCalendarName: string;
+  defaultCategories: CalendarCategory[];
 }
 
 export type CalendarViewMode = "month" | "week" | "day" | "list";
@@ -63,6 +111,80 @@ export const DEFAULT_CATEGORIES: CalendarCategory[] = [
   { id: "reminder", label: "할 일/체크", color: "#f43f5e" }, // 로즈
   { id: "project", label: "프로젝트", color: "#8b5cf6" }, // 바이올렛
 ];
+
+export function getICloudCategories(
+  icloudStatus: ICloudCalendarStatus | null,
+  events: CalendarEvent[] = [],
+): CalendarCategory[] {
+  const byUrl = new Map<string, CalendarCategory>();
+  const readOnlyByUrl = new Map<string, boolean>();
+  for (const cal of icloudStatus?.calendars || []) {
+    if (cal?.url) readOnlyByUrl.set(cal.url, Boolean(cal.readOnly));
+  }
+
+  for (const cal of icloudStatus?.selectedCalendars || []) {
+    if (!cal?.url) continue;
+    byUrl.set(cal.url, {
+      id: `icloud:${cal.url}`,
+      label: cal.name || "iCloud",
+      color: cal.color || "#4f46e5",
+      readOnly: readOnlyByUrl.get(cal.url) === true,
+      icloudCalendarUrl: cal.url,
+      icloudCalendarName: cal.name || "iCloud",
+    });
+  }
+
+  for (const evt of events) {
+    if (!evt.icloudCalendarUrl || byUrl.has(evt.icloudCalendarUrl)) continue;
+    byUrl.set(evt.icloudCalendarUrl, {
+      id: `icloud:${evt.icloudCalendarUrl}`,
+      label: evt.icloudCalendarName || "iCloud",
+      color: evt.color || "#4f46e5",
+      readOnly: readOnlyByUrl.get(evt.icloudCalendarUrl) === true,
+      icloudCalendarUrl: evt.icloudCalendarUrl,
+      icloudCalendarName: evt.icloudCalendarName || "iCloud",
+    });
+  }
+
+  return Array.from(byUrl.values());
+}
+
+export function matchesCategoryFilter(
+  evt: CalendarEvent,
+  filterId: string,
+): boolean {
+  if (filterId === "all") return true;
+  if (filterId === "local-only") {
+    return !evt.icloudUid && evt.source !== "icloud";
+  }
+  if (filterId.startsWith("icloud:")) {
+    const targetUrl = filterId.slice(7);
+    return evt.icloudCalendarUrl === targetUrl || evt.category === filterId;
+  }
+  return (evt.category || "work") === filterId;
+}
+
+export function findEventCategory(
+  evt: CalendarEvent,
+  icloudCategories: CalendarCategory[] = [],
+): CalendarCategory | undefined {
+  if (evt.icloudCalendarUrl) {
+    const matched = icloudCategories.find(
+      (c) => c.icloudCalendarUrl === evt.icloudCalendarUrl,
+    );
+    if (matched) return matched;
+  }
+  if (evt.category?.startsWith("icloud:")) {
+    const matched = icloudCategories.find((c) => c.id === evt.category);
+    if (matched) return matched;
+  }
+  return (
+    DEFAULT_CATEGORIES.find((c) => c.id === evt.category) ||
+    DEFAULT_CATEGORIES.find(
+      (c) => c.color.toLowerCase() === (evt.color || "").toLowerCase(),
+    )
+  );
+}
 
 // 캘린더 바 & 틴트 색상 스타일 헬퍼
 export function getEventColorStyles(colorHex?: string, isDark: boolean = true) {
@@ -147,6 +269,37 @@ export function getEventColorStyles(colorHex?: string, isDark: boolean = true) {
       textColor: isDark ? "#ede9fe" : "#5b21b6",
       accentColor: isDark ? "#a78bfa" : "#7c3aed",
       dotColor: isDark ? "#a78bfa" : "#8b5cf6",
+    };
+  }
+
+  // 6. 임의의 HEX 색상 지원 (iCloud 다중 캘린더 실제 색상 등)
+  const hexMatch = hex.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (hexMatch) {
+    let full = hexMatch[1];
+    if (full.length === 3) {
+      full = full[0] + full[0] + full[1] + full[1] + full[2] + full[2];
+    }
+    const r = parseInt(full.slice(0, 2), 16);
+    const g = parseInt(full.slice(2, 4), 16);
+    const b = parseInt(full.slice(4, 6), 16);
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+
+    const toHex = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+    const lightTextFactor = lum > 0.45 ? 0.52 : 0.72;
+    const textColor = isDark
+      ? `#${toHex(r + (255 - r) * 0.68)}${toHex(g + (255 - g) * 0.68)}${toHex(b + (255 - b) * 0.68)}`
+      : `#${toHex(r * lightTextFactor)}${toHex(g * lightTextFactor)}${toHex(b * lightTextFactor)}`;
+
+    return {
+      bg: "",
+      border: "",
+      text: "",
+      dot: "",
+      bgRgba: isDark ? `rgba(${r}, ${g}, ${b}, 0.2)` : `rgba(${r}, ${g}, ${b}, 0.12)`,
+      borderRgba: isDark ? `rgba(${r}, ${g}, ${b}, 0.44)` : `rgba(${r}, ${g}, ${b}, 0.38)`,
+      textColor,
+      accentColor: `#${full}`,
+      dotColor: `#${full}`,
     };
   }
 
@@ -254,8 +407,20 @@ export function getEventTimeDisplay(
   return { isAllDay: false, timeText: startTime };
 }
 
-// 사진2 표준: 월요일 시작 인덱스 (0: 월, 1: 화, 2: 수, 3: 목, 4: 금, 5: 토, 6: 일)
+// 표준: 일요일 시작 인덱스 (0: 일, 1: 월, 2: 화, 3: 수, 4: 목, 5: 금, 6: 토)
+export function getSundayBasedDayOfWeek(date: Date): number {
+  return date.getDay();
+}
+
 export function getMondayBasedDayOfWeek(date: Date): number {
-  const d = date.getDay(); // 0: 일, 1: 월 ... 6: 토
+  const d = date.getDay();
   return d === 0 ? 6 : d - 1;
+}
+
+// 종일 일정 우선 정렬 (같은 종일 여부면 시작 시각 오름차순)
+export function compareEventsAllDayFirst(a: CalendarEvent, b: CalendarEvent): number {
+  const aAllDay = Boolean(a.allDay);
+  const bAllDay = Boolean(b.allDay);
+  if (aAllDay !== bAllDay) return aAllDay ? -1 : 1;
+  return new Date(a.startDate).getTime() - new Date(b.startDate).getTime();
 }

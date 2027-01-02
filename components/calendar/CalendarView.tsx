@@ -10,15 +10,18 @@ import {
   CalendarViewMode,
   DayCellData,
   formatDateKey,
+  getICloudCategories,
   getLocalDateKey,
+  matchesCategoryFilter,
 } from "./calendarTypes";
 import { CalendarDayModal } from "./CalendarDayModal";
 import { EventFormModal } from "./EventFormModal";
 import { CalendarHeader } from "./CalendarHeader";
 import { CalendarAgendaViews } from "./CalendarAgendaViews";
 import { GoogleCalendarModal } from "./modals/GoogleCalendarModal";
+import { ICloudCalendarModal } from "./modals/ICloudCalendarModal";
 import type { CalendarContextTarget } from "./workspace/types";
-import { buildEventsByDateMap, buildMonthWeeks } from "./workspace/calendarLayout";
+import { buildEventsByDateMap, buildMonthWeeks, buildUpdatedDateRangeIso } from "./workspace/calendarLayout";
 import { useCalendarData } from "./workspace/useCalendarData";
 import { useCalendarInteractions } from "./workspace/useCalendarInteractions";
 import { buildCalendarContextMenu } from "./workspace/calendarContextMenu";
@@ -51,6 +54,7 @@ export function CalendarView() {
   const [formInitialDate, setFormInitialDate] = useState<Date | undefined>(undefined);
 
   const [isGoogleModalOpen, setIsGoogleModalOpen] = useState(false);
+  const [isICloudModalOpen, setIsICloudModalOpen] = useState(false);
   const [isCategoryFilterOpen, setIsCategoryFilterOpen] = useState(false);
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>("all");
 
@@ -63,6 +67,10 @@ export function CalendarView() {
     googleStatus,
     setGoogleStatus,
     isSyncingGoogle,
+    icloudStatus,
+    setICloudStatus,
+    isSyncingICloud,
+    categoryPrefs,
     fetchEvents,
     handleSaveEvent,
     handleDeleteEvent,
@@ -137,9 +145,26 @@ export function CalendarView() {
     return found || weeks[0] || [];
   }, [weeks, activeKey]);
 
+  const icloudCategories = useMemo(
+    () => getICloudCategories(icloudStatus, events),
+    [icloudStatus, events]
+  );
+
+  const activeDefaultCategories = useMemo(
+    () =>
+      categoryPrefs.showDefaultCategories
+        ? categoryPrefs.defaultCategories.filter((c) => c.enabled !== false)
+        : [],
+    [categoryPrefs]
+  );
+
+  const localOnlyCount = useMemo(
+    () => events.filter((e) => !e.icloudUid && e.source !== "icloud").length,
+    [events]
+  );
+
   const filteredEvents = useMemo(() => {
-    if (selectedCategoryFilter === "all") return events;
-    return events.filter((e) => (e.category || "work") === selectedCategoryFilter);
+    return events.filter((e) => matchesCategoryFilter(e, selectedCategoryFilter));
   }, [events, selectedCategoryFilter]);
 
   const effectiveEvents = useMemo(() => {
@@ -153,8 +178,7 @@ export function CalendarView() {
       e._id === resizingEvent._id
         ? {
             ...e,
-            startDate: `${currentStart}T00:00:00`,
-            endDate: `${currentEnd}T23:59:59`,
+            ...buildUpdatedDateRangeIso(e, currentStart, currentEnd),
           }
         : e
     );
@@ -189,6 +213,8 @@ export function CalendarView() {
   const contextMenuView = buildCalendarContextMenu({
     target: menuState?.data ?? null,
     isDark,
+    icloudCategories,
+    defaultCategories: activeDefaultCategories,
     eventsByDate,
     onSaveEvent: handleSaveEvent,
     onDeleteEvent: handleDeleteEvent,
@@ -217,6 +243,12 @@ export function CalendarView() {
         googleStatus={googleStatus}
         isSyncingGoogle={isSyncingGoogle}
         onOpenGoogleModal={() => setIsGoogleModalOpen(true)}
+        icloudStatus={icloudStatus}
+        isSyncingICloud={isSyncingICloud}
+        onOpenICloudModal={() => setIsICloudModalOpen(true)}
+        icloudCategories={icloudCategories}
+        defaultCategories={activeDefaultCategories}
+        localOnlyCount={localOnlyCount}
         isCategoryFilterOpen={isCategoryFilterOpen}
         setIsCategoryFilterOpen={setIsCategoryFilterOpen}
         selectedCategoryFilter={selectedCategoryFilter}
@@ -301,6 +333,10 @@ export function CalendarView() {
         <EventFormModal
           initialDate={formInitialDate}
           event={editingEvent}
+          icloudCategories={icloudCategories}
+          defaultCategories={activeDefaultCategories}
+          categoryPrefs={categoryPrefs}
+          defaultICloudCalendarUrl={icloudStatus?.calendarUrl}
           onClose={() => setIsEventFormOpen(false)}
           onSave={handleSaveEvent}
           onDelete={handleDeleteEvent}
@@ -312,6 +348,14 @@ export function CalendarView() {
         onClose={() => setIsGoogleModalOpen(false)}
         status={googleStatus}
         onStatusChange={setGoogleStatus}
+        onSyncComplete={fetchEvents}
+      />
+
+      <ICloudCalendarModal
+        isOpen={isICloudModalOpen}
+        onClose={() => setIsICloudModalOpen(false)}
+        status={icloudStatus}
+        onStatusChange={setICloudStatus}
         onSyncComplete={fetchEvents}
       />
 

@@ -1,9 +1,16 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Plus, RefreshCw, Filter, CalendarCheck2 } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Plus, RefreshCw, CalendarCheck2, Cloud } from "lucide-react";
 import { SaveStatusIndicator, SaveStatus } from "@/components/common/SaveStatusIndicator";
-import { CalendarViewMode, DEFAULT_CATEGORIES, GoogleCalendarStatus } from "./calendarTypes";
+import { CalendarCategoryFilter } from "./CalendarCategoryFilter";
+import {
+  CalendarCategory,
+  CalendarViewMode,
+  DEFAULT_CATEGORIES,
+  GoogleCalendarStatus,
+  ICloudCalendarStatus,
+} from "./calendarTypes";
 
 interface CalendarHeaderProps {
   year: number;
@@ -18,6 +25,12 @@ interface CalendarHeaderProps {
   googleStatus: GoogleCalendarStatus | null;
   isSyncingGoogle: boolean;
   onOpenGoogleModal: () => void;
+  icloudStatus: ICloudCalendarStatus | null;
+  isSyncingICloud: boolean;
+  onOpenICloudModal: () => void;
+  icloudCategories: CalendarCategory[];
+  defaultCategories?: CalendarCategory[];
+  localOnlyCount?: number;
   isCategoryFilterOpen: boolean;
   setIsCategoryFilterOpen: (open: boolean) => void;
   selectedCategoryFilter: string;
@@ -48,6 +61,12 @@ export function CalendarHeader({
   googleStatus,
   isSyncingGoogle,
   onOpenGoogleModal,
+  icloudStatus,
+  isSyncingICloud,
+  onOpenICloudModal,
+  icloudCategories,
+  defaultCategories = DEFAULT_CATEGORIES,
+  localOnlyCount = 0,
   isCategoryFilterOpen,
   setIsCategoryFilterOpen,
   selectedCategoryFilter,
@@ -57,7 +76,6 @@ export function CalendarHeader({
   onToday,
   onJumpToYearMonth,
 }: CalendarHeaderProps) {
-  const filterRef = useRef<HTMLDivElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState(year);
@@ -80,17 +98,6 @@ export function CalendarHeader({
     };
   }, [isPickerOpen]);
 
-  useEffect(() => {
-    if (!isCategoryFilterOpen) return;
-    const onOutside = (e: MouseEvent) => {
-      if (filterRef.current && !filterRef.current.contains(e.target as Node)) {
-        setIsCategoryFilterOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onOutside);
-    return () => document.removeEventListener("mousedown", onOutside);
-  }, [isCategoryFilterOpen, setIsCategoryFilterOpen]);
-
   const handleTogglePicker = () => {
     if (!isPickerOpen) setPickerYear(year);
     setIsPickerOpen((v) => !v);
@@ -101,11 +108,6 @@ export function CalendarHeader({
     onJumpToYearMonth(safeYear, monthIdx);
     setIsPickerOpen(false);
   };
-
-  const activeCategoryLabel =
-    selectedCategoryFilter === "all"
-      ? "분류"
-      : DEFAULT_CATEGORIES.find((c) => c.id === selectedCategoryFilter)?.label || "분류";
 
   return (
     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
@@ -271,60 +273,15 @@ export function CalendarHeader({
           })}
         </div>
 
-        <div className="relative shrink-0" ref={filterRef}>
-          <button
-            type="button"
-            onClick={() => setIsCategoryFilterOpen(!isCategoryFilterOpen)}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-              selectedCategoryFilter !== "all"
-                ? "border-primary/40 bg-primary/10 text-primary"
-                : "border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface"
-            }`}
-          >
-            <Filter size={12} />
-            <span>{activeCategoryLabel}</span>
-          </button>
-
-          {isCategoryFilterOpen && (
-            <div className="absolute right-0 top-full mt-1.5 w-36 bg-surface-container-lowest border border-outline-variant rounded-lg shadow-md p-1 z-30 space-y-0.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedCategoryFilter("all");
-                  setIsCategoryFilterOpen(false);
-                }}
-                className={`w-full text-left px-2.5 py-1.5 rounded text-xs cursor-pointer transition-colors ${
-                  selectedCategoryFilter === "all"
-                    ? "bg-primary/10 text-primary font-medium"
-                    : "text-on-surface hover:bg-surface-container-low"
-                }`}
-              >
-                전체 일정
-              </button>
-              {DEFAULT_CATEGORIES.map((c) => (
-                <button
-                  type="button"
-                  key={c.id}
-                  onClick={() => {
-                    setSelectedCategoryFilter(c.id);
-                    setIsCategoryFilterOpen(false);
-                  }}
-                  className={`w-full text-left px-2.5 py-1.5 rounded text-xs flex items-center gap-2 cursor-pointer transition-colors ${
-                    selectedCategoryFilter === c.id
-                      ? "bg-primary/10 text-primary font-medium"
-                      : "text-on-surface hover:bg-surface-container-low"
-                  }`}
-                >
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: c.color }}
-                  />
-                  <span>{c.label}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <CalendarCategoryFilter
+          icloudCategories={icloudCategories}
+          defaultCategories={defaultCategories}
+          localOnlyCount={localOnlyCount}
+          isOpen={isCategoryFilterOpen}
+          setIsOpen={setIsCategoryFilterOpen}
+          selectedCategoryFilter={selectedCategoryFilter}
+          setSelectedCategoryFilter={setSelectedCategoryFilter}
+        />
 
         <button
           type="button"
@@ -355,9 +312,32 @@ export function CalendarHeader({
               className={googleStatus?.connected ? "text-emerald-600 dark:text-emerald-400" : "text-on-surface-variant"}
             />
           )}
-          <span className="hidden sm:inline">
-            {googleStatus?.connected ? "Google" : "연동"}
-          </span>
+          <span className="hidden sm:inline">Google</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenICloudModal}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-xs font-medium text-on-surface cursor-pointer shrink-0 whitespace-nowrap transition-colors"
+          title={
+            icloudStatus?.connected
+              ? `iCloud 캘린더 연결됨 (${icloudStatus.appleId || ""})`
+              : "iCloud 캘린더 연동"
+          }
+        >
+          {isSyncingICloud ? (
+            <RefreshCw size={12} className="animate-spin text-primary" />
+          ) : (
+            <Cloud
+              size={13}
+              className={
+                icloudStatus?.connected
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-on-surface-variant"
+              }
+            />
+          )}
+          <span className="hidden sm:inline">iCloud</span>
         </button>
 
         <button

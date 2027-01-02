@@ -4,7 +4,7 @@ import React from "react";
 
 interface DayNumberProps {
   day: number;
-  dayOfWeek: number; // 0: 월 ... 5: 토, 6: 일
+  dayOfWeek: number; // 0: 일 ... 6: 토
   isToday?: boolean;
   isSelected?: boolean;
   isCurrentMonth?: boolean;
@@ -36,9 +36,9 @@ export function DayNumber({
     ? "bg-primary text-on-primary font-semibold"
     : isSelected
     ? "bg-primary/12 text-primary font-semibold"
-    : dayOfWeek === 6
+    : dayOfWeek === 0
     ? "text-rose-600/80 dark:text-rose-400/85"
-    : dayOfWeek === 5
+    : dayOfWeek === 6
     ? "text-sky-600/80 dark:text-sky-400/85"
     : "text-on-surface";
 

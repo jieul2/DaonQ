@@ -9,6 +9,7 @@ import {
   CalendarRange,
   List,
   ExternalLink,
+  CloudUpload,
 } from "lucide-react";
 import type {
   ContextMenuHeader,
@@ -17,8 +18,10 @@ import type {
 import { toast } from "@/lib/toast";
 import { alertModal } from "@/lib/alert";
 import {
+  CalendarCategory,
   CalendarEvent,
   DEFAULT_CATEGORIES,
+  findEventCategory,
   getEventColorStyles,
   formatDateKey,
   getLocalDateKey,
@@ -27,10 +30,13 @@ import {
   getEventTimeDisplay,
 } from "../calendarTypes";
 import type { CalendarContextTarget } from "./types";
+import { buildUpdatedDateRangeIso } from "./calendarLayout";
 
 interface BuildCalendarContextMenuParams {
   target: CalendarContextTarget | null;
   isDark: boolean;
+  icloudCategories?: CalendarCategory[];
+  defaultCategories?: CalendarCategory[];
   eventsByDate: Map<string, CalendarEvent[]>;
   onSaveEvent: (eventData: Partial<CalendarEvent>) => Promise<void>;
   onDeleteEvent: (id: string) => Promise<void>;
@@ -43,6 +49,8 @@ interface BuildCalendarContextMenuParams {
 export function buildCalendarContextMenu({
   target,
   isDark,
+  icloudCategories = [],
+  defaultCategories = DEFAULT_CATEGORIES,
   eventsByDate,
   onSaveEvent,
   onDeleteEvent,
@@ -64,11 +72,7 @@ export function buildCalendarContextMenu({
     const timeLabel = evt.allDay
       ? "종일"
       : getEventTimeDisplay(evt, true).timeText;
-    const catInfo =
-      DEFAULT_CATEGORIES.find((c) => c.id === evt.category) ||
-      DEFAULT_CATEGORIES.find(
-        (c) => c.color.toLowerCase() === (evt.color || "").toLowerCase()
-      );
+    const catInfo = findEventCategory(evt, icloudCategories);
     const styles = getEventColorStyles(evt.color, isDark);
 
     return {
@@ -98,6 +102,16 @@ export function buildCalendarContextMenu({
                 },
               ]
             : []),
+          ...(evt.source === "icloud" || evt.icloudUid
+            ? [
+                {
+                  label: "연동",
+                  value: evt.icloudCalendarName
+                    ? `iCloud · ${evt.icloudCalendarName}`
+                    : "iCloud",
+                },
+              ]
+            : []),
         ],
       },
       sections: [
@@ -109,13 +123,23 @@ export function buildCalendarContextMenu({
               id: "bar-color-swatch",
               label: "띠 색상 / 카테고리 즉시 변경",
               activeId: catInfo?.id,
-              options: DEFAULT_CATEGORIES.map((c) => ({
+              options: (defaultCategories.length > 0 ? defaultCategories : icloudCategories).map((c) => ({
                 id: c.id,
                 label: c.label,
                 color: c.color,
                 onSelect: () => {
                   if (!evt._id) return;
-                  onSaveEvent({ _id: evt._id, color: c.color, category: c.id });
+                  onSaveEvent({
+                    _id: evt._id,
+                    color: c.color,
+                    category: c.id,
+                    ...(c.icloudCalendarUrl
+                      ? {
+                          icloudCalendarUrl: c.icloudCalendarUrl,
+                          icloudCalendarName: c.icloudCalendarName,
+                        }
+                      : {}),
+                  });
                   toast.success(`일정 색상을 '${c.label}'(으)로 변경했습니다.`);
                 },
               })),
@@ -138,12 +162,12 @@ export function buildCalendarContextMenu({
                 onSaveEvent({
                   _id: evt._id,
                   allDay: nextAllDay,
-                  startDate: nextAllDay
-                    ? `${startKey}T00:00:00`
-                    : `${startKey}T09:00:00`,
-                  endDate: nextAllDay
-                    ? `${endKey}T23:59:59`
-                    : `${endKey}T10:00:00`,
+                  startDate: new Date(
+                    nextAllDay ? `${startKey}T00:00:00` : `${startKey}T09:00:00`
+                  ).toISOString(),
+                  endDate: new Date(
+                    nextAllDay ? `${endKey}T23:59:59` : `${endKey}T10:00:00`
+                  ).toISOString(),
                 });
                 toast.success(
                   nextAllDay
@@ -161,12 +185,12 @@ export function buildCalendarContextMenu({
                 const nextEnd = parseDateOnly(endKey);
                 nextEnd.setDate(nextEnd.getDate() + 1);
                 const nextEndKey = formatDateKey(nextEnd);
-                const timePart = evt.endDate.includes("T")
-                  ? evt.endDate.split("T")[1]
-                  : "23:59:59";
+                const { startDate: nextStartIso, endDate: nextEndIso } =
+                  buildUpdatedDateRangeIso(evt, startKey, nextEndKey);
                 onSaveEvent({
                   _id: evt._id,
-                  endDate: `${nextEndKey}T${timePart}`,
+                  startDate: nextStartIso,
+                  endDate: nextEndIso,
                 });
                 toast.success(`종료일을 ${nextEndKey}로 1일 연장했습니다.`);
               },
@@ -179,11 +203,19 @@ export function buildCalendarContextMenu({
                 onSaveEvent({
                   title: `${evt.title} (복사본)`,
                   description: evt.description || "",
+                  location: evt.location || "",
+                  recurrence: evt.recurrence || "none",
                   startDate: evt.startDate,
                   endDate: evt.endDate,
                   allDay: evt.allDay,
                   category: evt.category || "work",
                   color: evt.color || "#d97706",
+                  ...(evt.icloudCalendarUrl
+                    ? {
+                        icloudCalendarUrl: evt.icloudCalendarUrl,
+                        icloudCalendarName: evt.icloudCalendarName,
+                      }
+                    : {}),
                 });
                 toast.success("일정을 복제했습니다.");
               },
@@ -207,6 +239,27 @@ export function buildCalendarContextMenu({
                           "noopener,noreferrer"
                         );
                       }
+                    },
+                  },
+                ]
+              : []),
+            ...(!evt.icloudUid && icloudCategories.some((c) => !c.readOnly)
+              ? [
+                  {
+                    id: "send-to-icloud",
+                    label: "iCloud로 전송",
+                    icon: <CloudUpload size={14} className="text-primary" />,
+                    onClick: async () => {
+                      if (!evt._id) return;
+                      const target = icloudCategories.find((c) => !c.readOnly);
+                      if (!target?.icloudCalendarUrl) return;
+                      await onSaveEvent({
+                        _id: evt._id,
+                        icloudCalendarUrl: target.icloudCalendarUrl,
+                        icloudCalendarName: target.icloudCalendarName,
+                        syncToICloud: true,
+                      });
+                      toast.success(`'${target.label}' 캘린더로 전송했습니다.`);
                     },
                   },
                 ]
