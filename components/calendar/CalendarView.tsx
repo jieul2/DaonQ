@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useTheme } from "next-themes";
 import { ContextMenu } from "@/components/common/ContextMenu";
 import { useContextMenu } from "@/lib/hooks/useContextMenu";
@@ -57,6 +57,42 @@ export function CalendarView() {
   const [isICloudModalOpen, setIsICloudModalOpen] = useState(false);
   const [isCategoryFilterOpen, setIsCategoryFilterOpen] = useState(false);
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>("all");
+
+  const monthGridRef = useRef<HTMLDivElement>(null);
+  const lastWheelAtRef = useRef(0);
+  const hasOverlayOpen = Boolean(
+    isEventFormOpen ||
+      isGoogleModalOpen ||
+      isICloudModalOpen ||
+      isCategoryFilterOpen ||
+      selectedDayForModal ||
+      menuState
+  );
+
+  useEffect(() => {
+    if (viewMode !== "month") return;
+    const node = monthGridRef.current;
+    if (!node) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey || hasOverlayOpen) return;
+      if (Math.abs(e.deltaY) < 20 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      const target = e.target as HTMLElement | null;
+      const innerScrollable = target?.closest(".overflow-y-auto, [data-calendar-popover]");
+      if (innerScrollable && node.contains(innerScrollable)) return;
+
+      e.preventDefault();
+      const now = Date.now();
+      if (now - lastWheelAtRef.current < 280) return;
+      lastWheelAtRef.current = now;
+
+      const delta = e.deltaY > 0 ? 1 : -1;
+      setCurrentDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
+    };
+
+    node.addEventListener("wheel", handleWheel, { passive: false });
+    return () => node.removeEventListener("wheel", handleWheel);
+  }, [viewMode, hasOverlayOpen]);
 
   const {
     events,
@@ -267,7 +303,8 @@ export function CalendarView() {
       />
 
       {viewMode === "month" ? (
-        <CalendarMonthGrid
+        <div ref={monthGridRef}>
+          <CalendarMonthGrid
           weeks={weeks}
           effectiveEvents={effectiveEvents}
           todayKey={todayKey}
@@ -290,6 +327,7 @@ export function CalendarView() {
           onResizeStart={handleResizeStart}
           onOpenContextMenu={openContextMenu}
         />
+        </div>
       ) : (
         <CalendarAgendaViews
           viewMode={viewMode}
