@@ -3,6 +3,7 @@ import {
   DayCellData,
   formatDateKey,
   getLocalDateKey,
+  getLocalTimeStr,
   parseDateOnly,
   getDaysDiff,
   getMondayBasedDayOfWeek,
@@ -160,19 +161,26 @@ export function buildUpdatedDateRangeIso(
   newStartKey: string,
   newEndKey: string
 ): { startDate: string; endDate: string } {
-  const startStr = typeof event.startDate === "string" ? event.startDate : "";
-  const endStr = typeof event.endDate === "string" ? event.endDate : "";
-  const startTimePart =
-    !event.allDay && startStr.includes("T") ? startStr.slice(11, 19) : "00:00:00";
-  const endTimePart =
-    !event.allDay && endStr.includes("T") ? endStr.slice(11, 19) : "23:59:59";
+  const safeEndKey = newEndKey < newStartKey ? newStartKey : newEndKey;
+  if (event.allDay) {
+    const localStartDate = new Date(`${newStartKey}T00:00:00`);
+    const localEndDate = new Date(`${safeEndKey}T23:59:59`);
+    return {
+      startDate: localStartDate.toISOString(),
+      endDate: localEndDate.toISOString(),
+    };
+  }
 
-  const localStartDate = new Date(
-    `${newStartKey}T${startTimePart.slice(0, 5) || "00:00"}:00`
-  );
-  const localEndDate = new Date(
-    `${newEndKey}T${endTimePart.slice(0, 5) || "23:59"}:59`
-  );
+  // Always parse via browser local timezone (never slice raw UTC ISO strings)
+  const startHm = getLocalTimeStr(event.startDate) || "09:00";
+  const endHm = getLocalTimeStr(event.endDate) || "10:00";
+
+  const localStartDate = new Date(`${newStartKey}T${startHm}:00`);
+  let localEndDate = new Date(`${safeEndKey}T${endHm}:00`);
+
+  if (localEndDate.getTime() <= localStartDate.getTime()) {
+    localEndDate = new Date(localStartDate.getTime() + 60 * 60 * 1000);
+  }
 
   return {
     startDate: localStartDate.toISOString(),

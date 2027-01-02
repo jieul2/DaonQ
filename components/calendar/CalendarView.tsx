@@ -21,7 +21,7 @@ import { CalendarAgendaViews } from "./CalendarAgendaViews";
 import { GoogleCalendarModal } from "./modals/GoogleCalendarModal";
 import { ICloudCalendarModal } from "./modals/ICloudCalendarModal";
 import type { CalendarContextTarget } from "./workspace/types";
-import { buildEventsByDateMap, buildMonthWeeks } from "./workspace/calendarLayout";
+import { buildEventsByDateMap, buildMonthWeeks, buildUpdatedDateRangeIso } from "./workspace/calendarLayout";
 import { useCalendarData } from "./workspace/useCalendarData";
 import { useCalendarInteractions } from "./workspace/useCalendarInteractions";
 import { buildCalendarContextMenu } from "./workspace/calendarContextMenu";
@@ -178,8 +178,7 @@ export function CalendarView() {
       e._id === resizingEvent._id
         ? {
             ...e,
-            startDate: `${currentStart}T00:00:00`,
-            endDate: `${currentEnd}T23:59:59`,
+            ...buildUpdatedDateRangeIso(e, currentStart, currentEnd),
           }
         : e
     );

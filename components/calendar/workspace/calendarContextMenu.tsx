@@ -30,6 +30,7 @@ import {
   getEventTimeDisplay,
 } from "../calendarTypes";
 import type { CalendarContextTarget } from "./types";
+import { buildUpdatedDateRangeIso } from "./calendarLayout";
 
 interface BuildCalendarContextMenuParams {
   target: CalendarContextTarget | null;
@@ -161,12 +162,12 @@ export function buildCalendarContextMenu({
                 onSaveEvent({
                   _id: evt._id,
                   allDay: nextAllDay,
-                  startDate: nextAllDay
-                    ? `${startKey}T00:00:00`
-                    : `${startKey}T09:00:00`,
-                  endDate: nextAllDay
-                    ? `${endKey}T23:59:59`
-                    : `${endKey}T10:00:00`,
+                  startDate: new Date(
+                    nextAllDay ? `${startKey}T00:00:00` : `${startKey}T09:00:00`
+                  ).toISOString(),
+                  endDate: new Date(
+                    nextAllDay ? `${endKey}T23:59:59` : `${endKey}T10:00:00`
+                  ).toISOString(),
                 });
                 toast.success(
                   nextAllDay
@@ -184,12 +185,12 @@ export function buildCalendarContextMenu({
                 const nextEnd = parseDateOnly(endKey);
                 nextEnd.setDate(nextEnd.getDate() + 1);
                 const nextEndKey = formatDateKey(nextEnd);
-                const timePart = evt.endDate.includes("T")
-                  ? evt.endDate.split("T")[1]
-                  : "23:59:59";
+                const { startDate: nextStartIso, endDate: nextEndIso } =
+                  buildUpdatedDateRangeIso(evt, startKey, nextEndKey);
                 onSaveEvent({
                   _id: evt._id,
-                  endDate: `${nextEndKey}T${timePart}`,
+                  startDate: nextStartIso,
+                  endDate: nextEndIso,
                 });
                 toast.success(`종료일을 ${nextEndKey}로 1일 연장했습니다.`);
               },
