@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions, User } from "@/lib/auth";
 import dbConnect from "@/lib/mongodb";
 import { DEFAULT_CATEGORIES } from "@/components/calendar/calendarTypes";
+import { isAllowedICloudUrl } from "@/lib/icloudCalendar/caldav";
 
 interface StoredCategory {
   id: string;
@@ -110,6 +111,31 @@ export async function PUT(req: Request) {
   const nextCats = sanitized.length > 0 ? sanitized : fallbackCategories();
 
   await dbConnect();
+  if (builtinICloudCalendarUrl) {
+    if (!isAllowedICloudUrl(builtinICloudCalendarUrl)) {
+      return NextResponse.json(
+        { error: "유효한 iCloud 캘린더 URL이 아닙니다." },
+        { status: 400 },
+      );
+    }
+    const existingUser = await User.findOne({ email: session.user.email }).select(
+      "icloudCalendar.selectedCalendars",
+    );
+    const selectedUrls = new Set<string>(
+      Array.isArray(existingUser?.icloudCalendar?.selectedCalendars)
+        ? existingUser.icloudCalendar.selectedCalendars
+            .map((c: { url?: string }) => c?.url)
+            .filter((u: unknown): u is string => typeof u === "string" && u.length > 0)
+        : [],
+    );
+    if (selectedUrls.size > 0 && !selectedUrls.has(builtinICloudCalendarUrl)) {
+      return NextResponse.json(
+        { error: "선택된 iCloud 캘린더 목록에 없는 URL입니다." },
+        { status: 400 },
+      );
+    }
+  }
+
   await User.updateOne(
     { email: session.user.email },
     {

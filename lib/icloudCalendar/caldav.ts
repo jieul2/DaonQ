@@ -140,6 +140,28 @@ function buildAuthHeader(auth: CalDavAuth): string {
   return `Basic ${encoded}`;
 }
 
+const ALLOWED_ICLOUD_HOST_SUFFIX = ".icloud.com";
+const ALLOWED_ICLOUD_EXACT_HOST = "caldav.icloud.com";
+
+export function isAllowedICloudUrl(urlStr: string): boolean {
+  try {
+    const parsed = new URL(urlStr);
+    if (parsed.protocol !== "https:") return false;
+    if (parsed.username || parsed.password) return false;
+    const host = parsed.hostname.toLowerCase();
+    return host === ALLOWED_ICLOUD_EXACT_HOST || host.endsWith(ALLOWED_ICLOUD_HOST_SUFFIX);
+  } catch {
+    return false;
+  }
+}
+
+export function assertValidICloudUrl(urlStr: string): string {
+  if (!isAllowedICloudUrl(urlStr)) {
+    throw new Error("허용되지 않은 iCloud CalDAV URL입니다.");
+  }
+  return urlStr;
+}
+
 async function caldavRequest(
   auth: CalDavAuth,
   url: string,
@@ -149,10 +171,11 @@ async function caldavRequest(
     body?: string;
   },
 ): Promise<{ res: Response; finalUrl: string }> {
-  let currentUrl = url;
+  let currentUrl = assertValidICloudUrl(url);
   const maxRedirects = 4;
 
   for (let hop = 0; hop <= maxRedirects; hop++) {
+    assertValidICloudUrl(currentUrl);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), CALDAV_TIMEOUT_MS);
     try {
@@ -184,7 +207,9 @@ async function caldavRequest(
       ) {
         const location = res.headers.get("location");
         if (location) {
-          currentUrl = normalizeUrl(location, extractOrigin(currentUrl));
+          currentUrl = assertValidICloudUrl(
+            normalizeUrl(location, extractOrigin(currentUrl)),
+          );
           continue;
         }
       }

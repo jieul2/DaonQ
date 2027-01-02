@@ -134,17 +134,31 @@ export async function syncICloudCalendarForUser(
       });
 
       if (!existing) {
-        await CalendarEvent.create({
-          ...mapped,
-          authorEmail: userEmail,
-          calendarType: "personal",
-          source: "icloud",
-          syncToICloud: true,
-          syncToGoogle: false,
-          createdAt: new Date(),
-          updatedAt: mapped.icloudUpdatedAt,
-        });
-        pulled += 1;
+        try {
+          const upsertRes = await CalendarEvent.findOneAndUpdate(
+            { authorEmail: userEmail, icloudUid: parsed.uid },
+            {
+              $setOnInsert: {
+                ...mapped,
+                authorEmail: userEmail,
+                calendarType: "personal",
+                source: "icloud",
+                syncToICloud: true,
+                syncToGoogle: false,
+                createdAt: new Date(),
+                updatedAt: mapped.icloudUpdatedAt,
+              },
+            },
+            { upsert: true, includeResultMetadata: true },
+          );
+          if (!upsertRes.lastErrorObject?.updatedExisting) {
+            pulled += 1;
+          }
+        } catch (err) {
+          // Concurrent sync hit compound unique index — safe to ignore duplicate insert
+          const mongoErr = err as { code?: number };
+          if (mongoErr?.code !== 11000) throw err;
+        }
         continue;
       }
 
@@ -208,15 +222,19 @@ export async function syncICloudCalendarForUser(
     }
 
     // Clean up deleted remote events scoped strictly to this calendar & window
+    // Includes events created in DaonQ and already uploaded to iCloud (icloudUid present),
+    // while guarding recently touched records (10s window) against in-flight uploads.
+    const staleCutoff = new Date(Date.now() - 10_000);
     const staleQuery: Record<string, unknown> = {
       authorEmail: userEmail,
-      source: "icloud",
       icloudCalendarUrl: cal.url,
+      icloudUid:
+        activeUids.size > 0
+          ? { $type: "string", $ne: "", $nin: Array.from(activeUids) }
+          : { $type: "string", $ne: "" },
       startDate: { $gte: timeMin, $lte: timeMax },
+      updatedAt: { $lte: staleCutoff },
     };
-    if (activeUids.size > 0) {
-      staleQuery.icloudUid = { $nin: Array.from(activeUids) };
-    }
     const staleRes = await CalendarEvent.deleteMany(staleQuery);
     if (staleRes.deletedCount > 0) {
       deleted += staleRes.deletedCount;

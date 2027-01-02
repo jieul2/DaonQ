@@ -63,7 +63,7 @@ const CalendarEventSchema = new mongoose.Schema({
   googleEtag: { type: String, default: null },
   googleUpdatedAt: { type: Date, default: null },
   syncToGoogle: { type: Boolean, default: true },
-  icloudUid: { type: String, sparse: true, index: true },
+  icloudUid: { type: String },
   icloudUrl: { type: String, default: null },
   icloudCalendarUrl: { type: String, default: null },
   icloudCalendarName: { type: String, default: null },
@@ -74,6 +74,14 @@ const CalendarEventSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
 });
+
+CalendarEventSchema.index(
+  { authorEmail: 1, icloudUid: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { icloudUid: { $type: "string" } },
+  },
+);
 
 if (mongoose.models.CalendarEvent) {
   delete (mongoose.models as Record<string, unknown>).CalendarEvent;
