@@ -41,9 +41,53 @@ const UserSchema = new mongoose.Schema({
     lastSyncedAt: { type: Date },
     autoSync: { type: Boolean, default: true },
   },
+  icloudCalendar: {
+    connected: { type: Boolean, default: false },
+    appleId: { type: String },
+    appPasswordEncrypted: { type: String },
+    calendarUrl: { type: String },
+    calendarName: { type: String },
+    selectedCalendars: {
+      type: [
+        {
+          url: { type: String, required: true },
+          name: { type: String, default: "" },
+          color: { type: String, default: "" },
+        },
+      ],
+      default: [],
+    },
+    lastSyncedAt: { type: Date },
+    autoSync: { type: Boolean, default: true },
+  },
+  calendarPreferences: {
+    showDefaultCategories: { type: Boolean, default: true },
+    syncBuiltinCategoriesToICloud: { type: Boolean, default: false },
+    prefixBuiltinCategoryTag: { type: Boolean, default: true },
+    builtinICloudCalendarUrl: { type: String, default: "" },
+    builtinICloudCalendarName: { type: String, default: "" },
+    defaultCategories: {
+      type: [
+        {
+          id: { type: String, required: true },
+          label: { type: String, required: true },
+          color: { type: String, required: true },
+          enabled: { type: Boolean, default: true },
+        },
+      ],
+      default: [],
+    },
+  },
   lastLoginAt: { type: Date, default: Date.now },
 });
-if (mongoose.models.User && !mongoose.models.User.schema.path("googleCalendar.connected")) {
+if (
+  mongoose.models.User &&
+  (!mongoose.models.User.schema.path("googleCalendar.connected") ||
+    !mongoose.models.User.schema.path("icloudCalendar.connected") ||
+    !mongoose.models.User.schema.path("icloudCalendar.selectedCalendars") ||
+    !mongoose.models.User.schema.path("calendarPreferences.showDefaultCategories") ||
+    !mongoose.models.User.schema.path("calendarPreferences.syncBuiltinCategoriesToICloud"))
+) {
   delete (mongoose.models as Record<string, unknown>).User;
 }
 export const User = mongoose.models.User || mongoose.model("User", UserSchema);

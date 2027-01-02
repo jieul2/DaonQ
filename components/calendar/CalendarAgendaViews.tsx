@@ -6,6 +6,7 @@ import {
   CalendarEvent,
   CalendarViewMode,
   DayCellData,
+  compareEventsAllDayFirst,
   formatDateKey,
   getEventColorStyles,
   getEventTimeDisplay,
@@ -13,7 +14,7 @@ import {
 } from "./calendarTypes";
 import { DayNumber } from "./core/DayNumber";
 import { EventChip } from "./core/EventChip";
-import { WEEKDAYS_MON_START } from "./core/WeekdayRow";
+import { WEEKDAYS_SUN_START } from "./core/WeekdayRow";
 
 interface CalendarAgendaViewsProps {
   viewMode: Exclude<CalendarViewMode, "month">;
@@ -55,6 +56,7 @@ export function CalendarAgendaViews({
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(evt);
     }
+    map.forEach((list) => list.sort(compareEventsAllDayFirst));
     return Array.from(map.entries());
   }, [filteredEvents]);
 
@@ -79,14 +81,14 @@ export function CalendarAgendaViews({
                   <div className="flex items-center gap-1.5">
                     <span
                       className={`text-[11px] font-medium ${
-                        day.dayOfWeek === 6
+                        day.dayOfWeek === 0
                           ? "text-rose-600/80 dark:text-rose-400/80"
-                          : day.dayOfWeek === 5
+                          : day.dayOfWeek === 6
                           ? "text-sky-600/80 dark:text-sky-400/80"
                           : "text-on-surface-variant"
                       }`}
                     >
-                      {WEEKDAYS_MON_START[day.dayOfWeek]}
+                      {WEEKDAYS_SUN_START[day.dayOfWeek]}
                     </span>
                     <DayNumber
                       day={day.dayNumber}
@@ -137,7 +139,7 @@ export function CalendarAgendaViews({
   if (viewMode === "day") {
     const activeKey = formatDateKey(currentDate);
     const dayEvents = eventsByDate.get(activeKey) || [];
-    const dowMonStart = (currentDate.getDay() + 6) % 7;
+    const dowSun = currentDate.getDay();
     const isToday = activeKey === todayKey;
 
     return (
@@ -149,13 +151,13 @@ export function CalendarAgendaViews({
           <div className="flex items-center gap-2.5">
             <DayNumber
               day={currentDate.getDate()}
-              dayOfWeek={dowMonStart}
+              dayOfWeek={dowSun}
               isToday={isToday}
               size="lg"
             />
             <div>
               <h3 className="text-sm font-semibold text-on-surface">
-                {currentDate.getMonth() + 1}월 {currentDate.getDate()}일 ({WEEKDAYS_MON_START[dowMonStart]})
+                {currentDate.getMonth() + 1}월 {currentDate.getDate()}일 ({WEEKDAYS_SUN_START[dowSun]})
               </h3>
               <span className="text-xs text-on-surface-variant tabular-nums">
                 일정 {dayEvents.length}개
@@ -238,7 +240,7 @@ export function CalendarAgendaViews({
           {groupedList.map(([dateKey, items]) => {
             const [y, m, d] = dateKey.split("-").map(Number);
             const dt = new Date(y, m - 1, d);
-            const dowMon = (dt.getDay() + 6) % 7;
+            const dowSun = dt.getDay();
             const isToday = dateKey === todayKey;
 
             return (
@@ -250,9 +252,9 @@ export function CalendarAgendaViews({
               >
                 <div className="flex sm:flex-col sm:w-20 items-center sm:items-start gap-2 sm:gap-0.5 shrink-0 pt-0.5">
                   <div className="flex items-center gap-1.5">
-                    <DayNumber day={d} dayOfWeek={dowMon} isToday={isToday} size="sm" />
+                    <DayNumber day={d} dayOfWeek={dowSun} isToday={isToday} size="sm" />
                     <span className="text-xs font-medium text-on-surface-variant">
-                      {m}월 · {WEEKDAYS_MON_START[dowMon]}
+                      {m}월 · {WEEKDAYS_SUN_START[dowSun]}
                     </span>
                   </div>
                 </div>

@@ -52,12 +52,20 @@ export async function pushEventToGoogle(
   const payload = toGoogleEventPayload(eventDoc);
 
   if (eventDoc.googleEventId) {
+    const patchPayload = { ...payload } as Record<string, unknown>;
+    if (eventDoc.allDay) {
+      patchPayload.start = { ...(payload.start as object), dateTime: null };
+      patchPayload.end = { ...(payload.end as object), dateTime: null };
+    } else {
+      patchPayload.start = { ...(payload.start as object), date: null };
+      patchPayload.end = { ...(payload.end as object), date: null };
+    }
     const { res } = await googleCalendarFetch(
       userEmail,
       `/calendars/${encodeURIComponent(targetCalId)}/events/${encodeURIComponent(eventDoc.googleEventId)}`,
       {
         method: "PATCH",
-        body: JSON.stringify(payload),
+        body: JSON.stringify(patchPayload),
       }
     );
     if (res.ok) {

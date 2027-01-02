@@ -18,7 +18,7 @@ import {
   type ContextMenuSection,
 } from "@/components/common/ContextMenu";
 import { useContextMenu } from "@/lib/hooks/useContextMenu";
-import { CalendarEvent, getLocalDateKey } from "@/components/calendar/calendarTypes";
+import { CalendarEvent, compareEventsAllDayFirst, getLocalDateKey } from "@/components/calendar/calendarTypes";
 import type { DashboardContextMenuData } from "./workspace/types";
 import { getWidgetLink } from "./workspace/widgetMeta";
 import { useDashboardWidgets } from "./workspace/useDashboardWidgets";
@@ -116,18 +116,24 @@ export function DashboardView() {
 
   // 오늘 일정 필터링
   const todayEvents = useMemo(() => {
-    return calendarEvents.filter((evt) => {
-      const s = getLocalDateKey(evt.startDate);
-      const e = getLocalDateKey(evt.endDate);
-      return s <= todayKey && e >= todayKey;
-    });
+    return calendarEvents
+      .filter((evt) => {
+        const s = getLocalDateKey(evt.startDate);
+        const e = getLocalDateKey(evt.endDate);
+        return s <= todayKey && e >= todayKey;
+      })
+      .sort(compareEventsAllDayFirst);
   }, [calendarEvents, todayKey]);
 
   // 다가오는 일정 필터링
   const upcomingEvents = useMemo(() => {
     return calendarEvents
       .filter((evt) => getLocalDateKey(evt.startDate) > todayKey)
-      .sort((a, b) => a.startDate.localeCompare(b.startDate));
+      .sort((a, b) => {
+        const keyDiff = getLocalDateKey(a.startDate).localeCompare(getLocalDateKey(b.startDate));
+        if (keyDiff !== 0) return keyDiff;
+        return compareEventsAllDayFirst(a, b);
+      });
   }, [calendarEvents, todayKey]);
 
   const {

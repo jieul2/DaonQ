@@ -1,11 +1,13 @@
 import {
   CalendarEvent,
   DayCellData,
+  compareEventsAllDayFirst,
   formatDateKey,
   getLocalDateKey,
+  getLocalTimeStr,
   parseDateOnly,
   getDaysDiff,
-  getMondayBasedDayOfWeek,
+  getSundayBasedDayOfWeek,
 } from "../calendarTypes";
 import type {
   DragPreviewState,
@@ -14,11 +16,11 @@ import type {
 } from "./types";
 
 /**
- * 월요일 시작 7일 단위 주(Week) 배열 생성 (35칸 또는 42칸)
+ * 일요일 시작 7일 단위 주(Week) 배열 생성 (35칸 또는 42칸)
  */
 export function buildMonthWeeks(year: number, month: number): DayCellData[][] {
   const firstDay = new Date(year, month, 1);
-  const startDayOfWeek = getMondayBasedDayOfWeek(firstDay); // 0(월) ~ 6(일)
+  const startDayOfWeek = getSundayBasedDayOfWeek(firstDay); // 0(일) ~ 6(토)
   const lastDate = new Date(year, month + 1, 0).getDate();
   const prevMonthLastDate = new Date(year, month, 0).getDate();
 
@@ -31,7 +33,7 @@ export function buildMonthWeeks(year: number, month: number): DayCellData[][] {
       dateKey: formatDateKey(d),
       isCurrentMonth: false,
       dayNumber: prevMonthLastDate - i,
-      dayOfWeek: getMondayBasedDayOfWeek(d),
+      dayOfWeek: getSundayBasedDayOfWeek(d),
     });
   }
 
@@ -42,7 +44,7 @@ export function buildMonthWeeks(year: number, month: number): DayCellData[][] {
       dateKey: formatDateKey(d),
       isCurrentMonth: true,
       dayNumber: i,
-      dayOfWeek: getMondayBasedDayOfWeek(d),
+      dayOfWeek: getSundayBasedDayOfWeek(d),
     });
   }
 
@@ -54,7 +56,7 @@ export function buildMonthWeeks(year: number, month: number): DayCellData[][] {
       dateKey: formatDateKey(d),
       isCurrentMonth: false,
       dayNumber: i,
-      dayOfWeek: getMondayBasedDayOfWeek(d),
+      dayOfWeek: getSundayBasedDayOfWeek(d),
     });
   }
 
@@ -149,6 +151,9 @@ export function buildEventsByDateMap(
       cur.setDate(cur.getDate() + 1);
     }
   });
+  map.forEach((list) => {
+    list.sort(compareEventsAllDayFirst);
+  });
   return map;
 }
 
@@ -160,19 +165,26 @@ export function buildUpdatedDateRangeIso(
   newStartKey: string,
   newEndKey: string
 ): { startDate: string; endDate: string } {
-  const startStr = typeof event.startDate === "string" ? event.startDate : "";
-  const endStr = typeof event.endDate === "string" ? event.endDate : "";
-  const startTimePart =
-    !event.allDay && startStr.includes("T") ? startStr.slice(11, 19) : "00:00:00";
-  const endTimePart =
-    !event.allDay && endStr.includes("T") ? endStr.slice(11, 19) : "23:59:59";
+  const safeEndKey = newEndKey < newStartKey ? newStartKey : newEndKey;
+  if (event.allDay) {
+    const localStartDate = new Date(`${newStartKey}T00:00:00`);
+    const localEndDate = new Date(`${safeEndKey}T23:59:59`);
+    return {
+      startDate: localStartDate.toISOString(),
+      endDate: localEndDate.toISOString(),
+    };
+  }
 
-  const localStartDate = new Date(
-    `${newStartKey}T${startTimePart.slice(0, 5) || "00:00"}:00`
-  );
-  const localEndDate = new Date(
-    `${newEndKey}T${endTimePart.slice(0, 5) || "23:59"}:59`
-  );
+  // Always parse via browser local timezone (never slice raw UTC ISO strings)
+  const startHm = getLocalTimeStr(event.startDate) || "09:00";
+  const endHm = getLocalTimeStr(event.endDate) || "10:00";
+
+  const localStartDate = new Date(`${newStartKey}T${startHm}:00`);
+  let localEndDate = new Date(`${safeEndKey}T${endHm}:00`);
+
+  if (localEndDate.getTime() <= localStartDate.getTime()) {
+    localEndDate = new Date(localStartDate.getTime() + 60 * 60 * 1000);
+  }
 
   return {
     startDate: localStartDate.toISOString(),
@@ -209,6 +221,12 @@ export function computeWeekSpanningTracks(
 
     const effectiveStartA = sA < weekStartKey ? weekStartKey : sA;
     const effectiveStartB = sB < weekStartKey ? weekStartKey : sB;
+
+    const allDayA = Boolean(a.allDay);
+    const allDayB = Boolean(b.allDay);
+    if (allDayA !== allDayB) {
+      return allDayA ? -1 : 1;
+    }
 
     if (effectiveStartA !== effectiveStartB) {
       return effectiveStartA.localeCompare(effectiveStartB);

@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { X, Trash2, ExternalLink } from "lucide-react";
 import {
+  CalendarCategory,
+  CalendarCategoryPreferences,
   CalendarEvent,
   DEFAULT_CATEGORIES,
   getLocalDateKey,
@@ -11,10 +13,17 @@ import {
 } from "./calendarTypes";
 import { alertModal } from "@/lib/alert";
 import { toast } from "@/lib/toast";
+import { EventCategorySelector } from "./EventCategorySelector";
+import { DatePickerField } from "./core/DatePickerField";
+import { TimePickerField } from "./core/TimePickerField";
 
 interface EventFormModalProps {
   initialDate?: Date;
   event?: CalendarEvent | null;
+  icloudCategories?: CalendarCategory[];
+  defaultCategories?: CalendarCategory[];
+  categoryPrefs?: CalendarCategoryPreferences;
+  defaultICloudCalendarUrl?: string;
   onClose: () => void;
   onSave: (eventData: Partial<CalendarEvent>) => Promise<void>;
   onDelete?: (id: string) => Promise<void>;
@@ -23,14 +32,26 @@ interface EventFormModalProps {
 export function EventFormModal({
   initialDate,
   event,
+  icloudCategories = [],
+  defaultCategories = DEFAULT_CATEGORIES,
+  categoryPrefs,
+  defaultICloudCalendarUrl,
   onClose,
   onSave,
   onDelete,
 }: EventFormModalProps) {
   const defaultDateStr = initialDate ? formatDateKey(initialDate) : formatDateKey(new Date());
+  const writableICloudCats = icloudCategories.filter((c) => !c.readOnly);
+  const defaultICloudCat =
+    !event && writableICloudCats.length > 0
+      ? writableICloudCats.find((c) => c.icloudCalendarUrl === defaultICloudCalendarUrl) ||
+        writableICloudCats[0]
+      : undefined;
 
   const [title, setTitle] = useState(event?.title || "");
   const [description, setDescription] = useState(event?.description || "");
+  const [location, setLocation] = useState(event?.location || "");
+  const [recurrence, setRecurrence] = useState(event?.recurrence || "none");
   const [startDate, setStartDate] = useState(
     event?.startDate ? getLocalDateKey(event.startDate) : defaultDateStr
   );
@@ -45,8 +66,18 @@ export function EventFormModal({
   );
   const [allDay, setAllDay] = useState(event?.allDay ?? true);
   const [isDday, setIsDday] = useState(Boolean(event?.isDday));
-  const [category, setCategory] = useState(event?.category || "work");
-  const [color, setColor] = useState(event?.color || "#d97706");
+  const [category, setCategory] = useState(
+    event?.category || defaultICloudCat?.id || "work"
+  );
+  const [color, setColor] = useState(
+    event?.color || defaultICloudCat?.color || "#d97706"
+  );
+  const [icloudCalendarUrl, setICloudCalendarUrl] = useState(
+    event?.icloudCalendarUrl || defaultICloudCat?.icloudCalendarUrl || ""
+  );
+  const [icloudCalendarName, setICloudCalendarName] = useState(
+    event?.icloudCalendarName || defaultICloudCat?.icloudCalendarName || ""
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -79,17 +110,66 @@ export function EventFormModal({
         ...(event?._id ? { _id: event._id } : {}),
         title: title.trim(),
         description: description.trim(),
+        location: location.trim(),
+        recurrence,
         startDate: payloadStartDate,
         endDate: payloadEndDate,
         allDay,
         isDday,
         category,
         color,
+        ...(icloudCalendarUrl
+          ? { icloudCalendarUrl, icloudCalendarName }
+          : !event?.icloudUid
+          ? { icloudCalendarUrl: undefined, icloudCalendarName: undefined }
+          : {}),
       });
       toast.success(event?._id ? "일정을 수정했습니다." : "일정을 등록했습니다.");
       onClose();
     } catch {
       toast.error("저장 중 오류가 발생했습니다.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSendToICloud = async () => {
+    if (!event?._id) return;
+    const fallbackTarget =
+      writableICloudCats.find((c) => c.icloudCalendarUrl === defaultICloudCalendarUrl) ||
+      writableICloudCats[0];
+    const targetUrl = icloudCalendarUrl || fallbackTarget?.icloudCalendarUrl;
+    const targetName = icloudCalendarName || fallbackTarget?.icloudCalendarName;
+    if (!targetUrl) {
+      toast.warning("전송할 수 있는 쓰기 가능한 iCloud 캘린더가 없습니다.");
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      await onSave({
+        _id: event._id,
+        title: title.trim() || event.title,
+        description: description.trim(),
+        location: location.trim(),
+        recurrence,
+        startDate: allDay
+          ? new Date(`${startDate}T00:00:00`).toISOString()
+          : new Date(`${startDate}T${startTime}:00`).toISOString(),
+        endDate: allDay
+          ? new Date(`${endDate}T23:59:59`).toISOString()
+          : new Date(`${endDate}T${endTime}:00`).toISOString(),
+        allDay,
+        isDday,
+        category,
+        color,
+        icloudCalendarUrl: targetUrl,
+        icloudCalendarName: targetName,
+        syncToICloud: true,
+      });
+      toast.success(`'${targetName || "iCloud"}' 캘린더로 전송을 요청했습니다.`);
+      onClose();
+    } catch {
+      toast.error("iCloud 전송 중 오류가 발생했습니다.");
     } finally {
       setIsSubmitting(false);
     }
@@ -179,78 +259,113 @@ export function EventFormModal({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="space-y-1.5">
-                <input
-                  type="date"
+            <div className="space-y-2">
+              <div className={`grid gap-2 items-center ${allDay ? "grid-cols-[32px_1fr]" : "grid-cols-[32px_1fr_1fr]"}`}>
+                <span className="text-[11px] font-medium text-on-surface-variant">시작</span>
+                <DatePickerField
                   value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  aria-label="시작일"
-                  className="w-full px-2.5 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface tabular-nums focus:outline-none focus:border-primary"
-                  required
+                  ariaLabel="시작일"
+                  onChange={(next) => {
+                    setStartDate(next);
+                    if (endDate < next) setEndDate(next);
+                  }}
                 />
                 {!allDay && (
-                  <input
-                    type="time"
+                  <TimePickerField
                     value={startTime}
-                    onChange={(e) => setStartTime(e.target.value)}
-                    aria-label="시작 시간"
-                    className="w-full px-2.5 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface tabular-nums focus:outline-none focus:border-primary"
-                    required
+                    ariaLabel="시작 시간"
+                    onChange={(next) => {
+                      setStartTime(next);
+                      if (startDate === endDate && endTime <= next) {
+                        const [h, m] = next.split(":").map(Number);
+                        const nextH = (h + 1) % 24;
+                        setEndTime(`${String(nextH).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
+                      }
+                    }}
                   />
                 )}
               </div>
 
-              <div className="space-y-1.5">
-                <input
-                  type="date"
+              <div className={`grid gap-2 items-center ${allDay ? "grid-cols-[32px_1fr]" : "grid-cols-[32px_1fr_1fr]"}`}>
+                <span className="text-[11px] font-medium text-on-surface-variant">종료</span>
+                <DatePickerField
                   value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  aria-label="종료일"
-                  className="w-full px-2.5 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface tabular-nums focus:outline-none focus:border-primary"
-                  required
+                  ariaLabel="종료일"
+                  onChange={(next) => {
+                    setEndDate(next);
+                    if (next < startDate) setStartDate(next);
+                  }}
                 />
                 {!allDay && (
-                  <input
-                    type="time"
+                  <TimePickerField
                     value={endTime}
-                    onChange={(e) => setEndTime(e.target.value)}
-                    aria-label="종료 시간"
-                    className="w-full px-2.5 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface tabular-nums focus:outline-none focus:border-primary"
-                    required
+                    ariaLabel="종료 시간"
+                    onChange={setEndTime}
                   />
                 )}
               </div>
             </div>
           </div>
 
-          <div>
-            <span className="block text-xs font-medium text-on-surface-variant mb-1.5">분류</span>
-            <div className="flex flex-wrap gap-1.5">
-              {DEFAULT_CATEGORIES.map((cat) => {
-                const isSelected = color === cat.color;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => {
-                      setCategory(cat.id);
-                      setColor(cat.color);
-                    }}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs border transition-colors cursor-pointer ${
-                      isSelected
-                        ? "border-primary bg-primary/10 text-primary font-medium"
-                        : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface"
-                    }`}
-                  >
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0"
-                      style={{ backgroundColor: cat.color }}
-                    />
-                    <span>{cat.label}</span>
-                  </button>
-                );
-              })}
+          <EventCategorySelector
+            event={event}
+            category={category}
+            icloudCalendarUrl={icloudCalendarUrl}
+            icloudCategories={icloudCategories}
+            defaultCategories={defaultCategories}
+            categoryPrefs={categoryPrefs}
+            onSelectICloud={(cat) => {
+              setCategory(cat.id);
+              setColor(cat.color);
+              setICloudCalendarUrl(cat.icloudCalendarUrl || "");
+              setICloudCalendarName(cat.icloudCalendarName || "");
+            }}
+            onSelectDefault={(cat) => {
+              setCategory(cat.id);
+              setColor(cat.color);
+              if (!event?.icloudUid) {
+                setICloudCalendarUrl("");
+                setICloudCalendarName("");
+              }
+            }}
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label
+                htmlFor="event-location"
+                className="block text-xs font-medium text-on-surface-variant mb-1"
+              >
+                장소 (선택)
+              </label>
+              <input
+                id="event-location"
+                type="text"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder="장소"
+                className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="event-recurrence"
+                className="block text-xs font-medium text-on-surface-variant mb-1"
+              >
+                반복
+              </label>
+              <select
+                id="event-recurrence"
+                value={recurrence}
+                onChange={(e) => setRecurrence(e.target.value)}
+                className="w-full px-2.5 py-2 bg-surface-container-low border border-outline-variant rounded-md text-xs text-on-surface focus:outline-none focus:border-primary"
+              >
+                <option value="none">반복 안 함</option>
+                <option value="daily">매일</option>
+                <option value="weekly">매주</option>
+                <option value="monthly">매월</option>
+              </select>
             </div>
           </div>
 
@@ -265,7 +380,7 @@ export function EventFormModal({
               id="event-desc"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="장소나 메모"
+              placeholder="일정 메모"
               rows={2}
               className="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-md text-sm text-on-surface focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30 resize-none"
             />
@@ -274,6 +389,12 @@ export function EventFormModal({
           {event?.googleEventType && event.googleEventType !== "default" && (
             <p className="text-xs px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant text-on-surface-variant">
               Google 특수 일정은 다온큐에만 저장됩니다.
+            </p>
+          )}
+
+          {event?.source === "icloud" && (
+            <p className="text-[11px] text-on-surface-variant">
+              iCloud 캘린더 연동 일정{event.icloudCalendarName ? ` · ${event.icloudCalendarName}` : ""}
             </p>
           )}
 
@@ -306,6 +427,16 @@ export function EventFormModal({
             </div>
 
             <div className="flex items-center gap-2">
+              {event?._id && !event.icloudUid && writableICloudCats.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleSendToICloud}
+                  disabled={isSubmitting}
+                  className="ui-button px-3 py-2 rounded-md border border-primary/40 bg-primary/10 hover:bg-primary/15 text-primary cursor-pointer"
+                >
+                  iCloud로 전송
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onClose}
