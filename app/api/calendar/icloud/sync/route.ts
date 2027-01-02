@@ -8,8 +8,6 @@ import {
 } from "@/lib/icloudCalendar";
 import { withAudit } from "@/lib/withAudit";
 
-export const runtime = "nodejs";
-
 async function handlePost(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.email) {

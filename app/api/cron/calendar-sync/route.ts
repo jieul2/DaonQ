@@ -4,8 +4,6 @@ import dbConnect from "@/lib/mongodb";
 import { User } from "@/lib/auth";
 import { syncICloudCalendarForUser } from "@/lib/icloudCalendar";
 
-export const runtime = "nodejs";
-
 function verifyBearerSecret(authHeader: string | null, expectedSecret: string): boolean {
   if (!authHeader || !authHeader.startsWith("Bearer ")) return false;
   const provided = authHeader.slice(7);

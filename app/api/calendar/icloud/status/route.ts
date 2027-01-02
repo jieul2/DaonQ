@@ -12,8 +12,6 @@ import {
 } from "@/lib/icloudCalendar";
 import type { ICloudCalendarListItem } from "@/components/calendar/calendarTypes";
 
-export const runtime = "nodejs";
-
 export async function GET(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.email) {
