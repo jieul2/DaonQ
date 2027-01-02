@@ -10,7 +10,9 @@ import {
   CalendarViewMode,
   DayCellData,
   formatDateKey,
+  getICloudCategories,
   getLocalDateKey,
+  matchesCategoryFilter,
 } from "./calendarTypes";
 import { CalendarDayModal } from "./CalendarDayModal";
 import { EventFormModal } from "./EventFormModal";
@@ -142,9 +144,13 @@ export function CalendarView() {
     return found || weeks[0] || [];
   }, [weeks, activeKey]);
 
+  const icloudCategories = useMemo(
+    () => getICloudCategories(icloudStatus, events),
+    [icloudStatus, events]
+  );
+
   const filteredEvents = useMemo(() => {
-    if (selectedCategoryFilter === "all") return events;
-    return events.filter((e) => (e.category || "work") === selectedCategoryFilter);
+    return events.filter((e) => matchesCategoryFilter(e, selectedCategoryFilter));
   }, [events, selectedCategoryFilter]);
 
   const effectiveEvents = useMemo(() => {
@@ -194,6 +200,7 @@ export function CalendarView() {
   const contextMenuView = buildCalendarContextMenu({
     target: menuState?.data ?? null,
     isDark,
+    icloudCategories,
     eventsByDate,
     onSaveEvent: handleSaveEvent,
     onDeleteEvent: handleDeleteEvent,
@@ -225,6 +232,7 @@ export function CalendarView() {
         icloudStatus={icloudStatus}
         isSyncingICloud={isSyncingICloud}
         onOpenICloudModal={() => setIsICloudModalOpen(true)}
+        icloudCategories={icloudCategories}
         isCategoryFilterOpen={isCategoryFilterOpen}
         setIsCategoryFilterOpen={setIsCategoryFilterOpen}
         selectedCategoryFilter={selectedCategoryFilter}
@@ -309,6 +317,7 @@ export function CalendarView() {
         <EventFormModal
           initialDate={formInitialDate}
           event={editingEvent}
+          icloudCategories={icloudCategories}
           onClose={() => setIsEventFormOpen(false)}
           onSave={handleSaveEvent}
           onDelete={handleDeleteEvent}

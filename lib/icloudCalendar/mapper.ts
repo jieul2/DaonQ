@@ -32,7 +32,7 @@ export function fromICloudEvent(
     endDate: parsed.endDate,
     allDay: parsed.allDay,
     recurrence: parsed.recurrence || "none",
-    category: "personal",
+    category: `icloud:${meta.calendarUrl}`,
     color: meta.calendarColor || "#4f46e5",
     icloudUid: parsed.uid,
     icloudUrl: meta.url,

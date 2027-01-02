@@ -17,8 +17,10 @@ import type {
 import { toast } from "@/lib/toast";
 import { alertModal } from "@/lib/alert";
 import {
+  CalendarCategory,
   CalendarEvent,
   DEFAULT_CATEGORIES,
+  findEventCategory,
   getEventColorStyles,
   formatDateKey,
   getLocalDateKey,
@@ -31,6 +33,7 @@ import type { CalendarContextTarget } from "./types";
 interface BuildCalendarContextMenuParams {
   target: CalendarContextTarget | null;
   isDark: boolean;
+  icloudCategories?: CalendarCategory[];
   eventsByDate: Map<string, CalendarEvent[]>;
   onSaveEvent: (eventData: Partial<CalendarEvent>) => Promise<void>;
   onDeleteEvent: (id: string) => Promise<void>;
@@ -43,6 +46,7 @@ interface BuildCalendarContextMenuParams {
 export function buildCalendarContextMenu({
   target,
   isDark,
+  icloudCategories = [],
   eventsByDate,
   onSaveEvent,
   onDeleteEvent,
@@ -64,11 +68,7 @@ export function buildCalendarContextMenu({
     const timeLabel = evt.allDay
       ? "종일"
       : getEventTimeDisplay(evt, true).timeText;
-    const catInfo =
-      DEFAULT_CATEGORIES.find((c) => c.id === evt.category) ||
-      DEFAULT_CATEGORIES.find(
-        (c) => c.color.toLowerCase() === (evt.color || "").toLowerCase()
-      );
+    const catInfo = findEventCategory(evt, icloudCategories);
     const styles = getEventColorStyles(evt.color, isDark);
 
     return {
@@ -95,6 +95,16 @@ export function buildCalendarContextMenu({
                     evt.googleEventType && evt.googleEventType !== "default"
                       ? "Google (읽기 전용)"
                       : "Google",
+                },
+              ]
+            : []),
+          ...(evt.source === "icloud" || evt.icloudUid
+            ? [
+                {
+                  label: "연동",
+                  value: evt.icloudCalendarName
+                    ? `iCloud · ${evt.icloudCalendarName}`
+                    : "iCloud",
                 },
               ]
             : []),
@@ -179,11 +189,19 @@ export function buildCalendarContextMenu({
                 onSaveEvent({
                   title: `${evt.title} (복사본)`,
                   description: evt.description || "",
+                  location: evt.location || "",
+                  recurrence: evt.recurrence || "none",
                   startDate: evt.startDate,
                   endDate: evt.endDate,
                   allDay: evt.allDay,
                   category: evt.category || "work",
                   color: evt.color || "#d97706",
+                  ...(evt.icloudCalendarUrl
+                    ? {
+                        icloudCalendarUrl: evt.icloudCalendarUrl,
+                        icloudCalendarName: evt.icloudCalendarName,
+                      }
+                    : {}),
                 });
                 toast.success("일정을 복제했습니다.");
               },

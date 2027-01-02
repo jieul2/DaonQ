@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, Plus, RefreshCw, Filter, CalendarCheck2, Cloud } from "lucide-react";
 import { SaveStatusIndicator, SaveStatus } from "@/components/common/SaveStatusIndicator";
 import {
+  CalendarCategory,
   CalendarViewMode,
   DEFAULT_CATEGORIES,
   GoogleCalendarStatus,
@@ -26,6 +27,7 @@ interface CalendarHeaderProps {
   icloudStatus: ICloudCalendarStatus | null;
   isSyncingICloud: boolean;
   onOpenICloudModal: () => void;
+  icloudCategories: CalendarCategory[];
   isCategoryFilterOpen: boolean;
   setIsCategoryFilterOpen: (open: boolean) => void;
   selectedCategoryFilter: string;
@@ -59,6 +61,7 @@ export function CalendarHeader({
   icloudStatus,
   isSyncingICloud,
   onOpenICloudModal,
+  icloudCategories,
   isCategoryFilterOpen,
   setIsCategoryFilterOpen,
   selectedCategoryFilter,
@@ -116,7 +119,9 @@ export function CalendarHeader({
   const activeCategoryLabel =
     selectedCategoryFilter === "all"
       ? "분류"
-      : DEFAULT_CATEGORIES.find((c) => c.id === selectedCategoryFilter)?.label || "분류";
+      : DEFAULT_CATEGORIES.find((c) => c.id === selectedCategoryFilter)?.label ||
+        icloudCategories.find((c) => c.id === selectedCategoryFilter)?.label ||
+        "분류";
 
   return (
     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
@@ -297,7 +302,7 @@ export function CalendarHeader({
           </button>
 
           {isCategoryFilterOpen && (
-            <div className="absolute right-0 top-full mt-1.5 w-36 bg-surface-container-lowest border border-outline-variant rounded-lg shadow-md p-1 z-30 space-y-0.5">
+            <div className="absolute right-0 top-full mt-1.5 w-44 max-h-80 overflow-y-auto bg-surface-container-lowest border border-outline-variant rounded-lg shadow-md p-1 z-30 space-y-0.5">
               <button
                 type="button"
                 onClick={() => {
@@ -330,9 +335,38 @@ export function CalendarHeader({
                     className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: c.color }}
                   />
-                  <span>{c.label}</span>
+                  <span className="truncate">{c.label}</span>
                 </button>
               ))}
+              {icloudCategories.length > 0 && (
+                <>
+                  <div className="my-1 border-t border-outline-variant/60" />
+                  <p className="px-2.5 pt-1 pb-0.5 text-[11px] font-medium text-on-surface-variant">
+                    iCloud 캘린더
+                  </p>
+                  {icloudCategories.map((c) => (
+                    <button
+                      type="button"
+                      key={c.id}
+                      onClick={() => {
+                        setSelectedCategoryFilter(c.id);
+                        setIsCategoryFilterOpen(false);
+                      }}
+                      className={`w-full text-left px-2.5 py-1.5 rounded text-xs flex items-center gap-2 cursor-pointer transition-colors ${
+                        selectedCategoryFilter === c.id
+                          ? "bg-primary/10 text-primary font-medium"
+                          : "text-on-surface hover:bg-surface-container-low"
+                      }`}
+                    >
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: c.color }}
+                      />
+                      <span className="truncate">{c.label}</span>
+                    </button>
+                  ))}
+                </>
+              )}
             </div>
           )}
         </div>

@@ -384,8 +384,9 @@ export async function syncICloudCalendarForUser(
       const colorChanged = Boolean(cal.color && existing.color !== cal.color);
       const etagChanged = Boolean(rec.etag && existing.icloudEtag !== rec.etag);
       const calNameChanged = existing.icloudCalendarName !== cal.name;
+      const categoryChanged = existing.source === "icloud" && existing.category !== mapped.category;
 
-      if (!contentSame || etagChanged || colorChanged || calNameChanged) {
+      if (!contentSame || etagChanged || colorChanged || calNameChanged || categoryChanged) {
         existing.title = mapped.title;
         existing.description = mapped.description;
         existing.location = mapped.location;
@@ -393,6 +394,7 @@ export async function syncICloudCalendarForUser(
         existing.endDate = mapped.endDate;
         existing.allDay = mapped.allDay;
         existing.recurrence = mapped.recurrence;
+        if (existing.source === "icloud") existing.category = mapped.category;
         if (cal.color) existing.color = cal.color;
         existing.icloudUrl = mapped.icloudUrl;
         existing.icloudCalendarUrl = cal.url;

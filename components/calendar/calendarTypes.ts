@@ -77,6 +77,8 @@ export interface CalendarCategory {
   label: string;
   color: string;
   textColor?: string;
+  icloudCalendarUrl?: string;
+  icloudCalendarName?: string;
 }
 
 export type CalendarViewMode = "month" | "week" | "day" | "list";
@@ -97,6 +99,71 @@ export const DEFAULT_CATEGORIES: CalendarCategory[] = [
   { id: "reminder", label: "할 일/체크", color: "#f43f5e" }, // 로즈
   { id: "project", label: "프로젝트", color: "#8b5cf6" }, // 바이올렛
 ];
+
+export function getICloudCategories(
+  icloudStatus: ICloudCalendarStatus | null,
+  events: CalendarEvent[] = [],
+): CalendarCategory[] {
+  const byUrl = new Map<string, CalendarCategory>();
+
+  for (const cal of icloudStatus?.selectedCalendars || []) {
+    if (!cal?.url) continue;
+    byUrl.set(cal.url, {
+      id: `icloud:${cal.url}`,
+      label: cal.name || "iCloud",
+      color: cal.color || "#4f46e5",
+      icloudCalendarUrl: cal.url,
+      icloudCalendarName: cal.name || "iCloud",
+    });
+  }
+
+  for (const evt of events) {
+    if (!evt.icloudCalendarUrl || byUrl.has(evt.icloudCalendarUrl)) continue;
+    byUrl.set(evt.icloudCalendarUrl, {
+      id: `icloud:${evt.icloudCalendarUrl}`,
+      label: evt.icloudCalendarName || "iCloud",
+      color: evt.color || "#4f46e5",
+      icloudCalendarUrl: evt.icloudCalendarUrl,
+      icloudCalendarName: evt.icloudCalendarName || "iCloud",
+    });
+  }
+
+  return Array.from(byUrl.values());
+}
+
+export function matchesCategoryFilter(
+  evt: CalendarEvent,
+  filterId: string,
+): boolean {
+  if (filterId === "all") return true;
+  if (filterId.startsWith("icloud:")) {
+    const targetUrl = filterId.slice(7);
+    return evt.icloudCalendarUrl === targetUrl || evt.category === filterId;
+  }
+  return (evt.category || "work") === filterId;
+}
+
+export function findEventCategory(
+  evt: CalendarEvent,
+  icloudCategories: CalendarCategory[] = [],
+): CalendarCategory | undefined {
+  if (evt.icloudCalendarUrl) {
+    const matched = icloudCategories.find(
+      (c) => c.icloudCalendarUrl === evt.icloudCalendarUrl,
+    );
+    if (matched) return matched;
+  }
+  if (evt.category?.startsWith("icloud:")) {
+    const matched = icloudCategories.find((c) => c.id === evt.category);
+    if (matched) return matched;
+  }
+  return (
+    DEFAULT_CATEGORIES.find((c) => c.id === evt.category) ||
+    DEFAULT_CATEGORIES.find(
+      (c) => c.color.toLowerCase() === (evt.color || "").toLowerCase(),
+    )
+  );
+}
 
 // 캘린더 바 & 틴트 색상 스타일 헬퍼
 export function getEventColorStyles(colorHex?: string, isDark: boolean = true) {

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { X, Trash2, ExternalLink } from "lucide-react";
 import {
+  CalendarCategory,
   CalendarEvent,
   DEFAULT_CATEGORIES,
   getLocalDateKey,
@@ -15,6 +16,7 @@ import { toast } from "@/lib/toast";
 interface EventFormModalProps {
   initialDate?: Date;
   event?: CalendarEvent | null;
+  icloudCategories?: CalendarCategory[];
   onClose: () => void;
   onSave: (eventData: Partial<CalendarEvent>) => Promise<void>;
   onDelete?: (id: string) => Promise<void>;
@@ -23,6 +25,7 @@ interface EventFormModalProps {
 export function EventFormModal({
   initialDate,
   event,
+  icloudCategories = [],
   onClose,
   onSave,
   onDelete,
@@ -49,6 +52,12 @@ export function EventFormModal({
   const [isDday, setIsDday] = useState(Boolean(event?.isDday));
   const [category, setCategory] = useState(event?.category || "work");
   const [color, setColor] = useState(event?.color || "#d97706");
+  const [icloudCalendarUrl, setICloudCalendarUrl] = useState(
+    event?.icloudCalendarUrl || ""
+  );
+  const [icloudCalendarName, setICloudCalendarName] = useState(
+    event?.icloudCalendarName || ""
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -89,6 +98,11 @@ export function EventFormModal({
         isDday,
         category,
         color,
+        ...(!event?.icloudUid && icloudCalendarUrl
+          ? { icloudCalendarUrl, icloudCalendarName }
+          : !event?.icloudUid
+          ? { icloudCalendarUrl: undefined, icloudCalendarName: undefined }
+          : {}),
       });
       toast.success(event?._id ? "일정을 수정했습니다." : "일정을 등록했습니다.");
       onClose();
@@ -232,7 +246,7 @@ export function EventFormModal({
             <span className="block text-xs font-medium text-on-surface-variant mb-1.5">분류</span>
             <div className="flex flex-wrap gap-1.5">
               {DEFAULT_CATEGORIES.map((cat) => {
-                const isSelected = color === cat.color;
+                const isSelected = category === cat.id && !(event?.source === "icloud" && cat.id === "personal" && icloudCalendarUrl);
                 return (
                   <button
                     key={cat.id}
@@ -240,6 +254,10 @@ export function EventFormModal({
                     onClick={() => {
                       setCategory(cat.id);
                       setColor(cat.color);
+                      if (!event?.icloudUid) {
+                        setICloudCalendarUrl("");
+                        setICloudCalendarName("");
+                      }
                     }}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs border transition-colors cursor-pointer ${
                       isSelected
@@ -256,6 +274,49 @@ export function EventFormModal({
                 );
               })}
             </div>
+            {icloudCategories.length > 0 && (
+              <div className="mt-2 pt-2 border-t border-outline-variant/60 space-y-1.5">
+                <span className="block text-[11px] text-on-surface-variant">
+                  iCloud 캘린더
+                  {event?.icloudUid ? " (연동된 일정의 캘린더는 변경 불가)" : " (선택 시 해당 캘린더 색상으로 저장)"}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {icloudCategories.map((cat) => {
+                    const isSelected =
+                      category === cat.id ||
+                      (event?.source === "icloud" &&
+                        category === "personal" &&
+                        icloudCalendarUrl === cat.icloudCalendarUrl);
+                    const isLockedOther = Boolean(event?.icloudUid) && !isSelected;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        disabled={isLockedOther}
+                        onClick={() => {
+                          if (event?.icloudUid) return;
+                          setCategory(cat.id);
+                          setColor(cat.color);
+                          setICloudCalendarUrl(cat.icloudCalendarUrl || "");
+                          setICloudCalendarName(cat.icloudCalendarName || "");
+                        }}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs border transition-colors ${
+                          isSelected
+                            ? "border-primary bg-primary/10 text-primary font-medium"
+                            : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface"
+                        } ${isLockedOther ? "opacity-45 cursor-not-allowed" : "cursor-pointer"}`}
+                      >
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: cat.color }}
+                        />
+                        <span>{cat.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
