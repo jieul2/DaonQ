@@ -31,8 +31,12 @@ export function formatICloudSummary(
   title: string,
   category?: string | null,
   customLabels?: Record<string, string>,
+  options?: { enablePrefix?: boolean },
 ): string {
   const cleanTitle = stripICloudCategoryTag(title) || (title || "").trim() || "(제목 없음)";
+  if (options?.enablePrefix === false) {
+    return cleanTitle;
+  }
   const cat = (category || "").trim();
   if (!cat || cat.startsWith("icloud:")) {
     return cleanTitle;

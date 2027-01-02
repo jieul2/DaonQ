@@ -5,7 +5,7 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import type { SaveStatus } from "@/components/common/SaveStatusIndicator";
 import { toast } from "@/lib/toast";
 import type {
-  CalendarCategory,
+  CalendarCategoryPreferences,
   CalendarEvent,
   GoogleCalendarStatus,
   ICloudCalendarStatus,
@@ -39,10 +39,14 @@ export function useCalendarData() {
   );
   const [isSyncingICloud, setIsSyncingICloud] = useState(false);
 
-  const [showDefaultCategories, setShowDefaultCategories] = useState(true);
-  const [defaultCategories, setDefaultCategories] = useState<CalendarCategory[]>(
-    DEFAULT_CATEGORIES
-  );
+  const [categoryPrefs, setCategoryPrefs] = useState<CalendarCategoryPreferences>({
+    showDefaultCategories: true,
+    syncBuiltinCategoriesToICloud: false,
+    prefixBuiltinCategoryTag: true,
+    builtinICloudCalendarUrl: "",
+    builtinICloudCalendarName: "",
+    defaultCategories: DEFAULT_CATEGORIES,
+  });
 
   useEffect(() => {
     let ignore = false;
@@ -51,10 +55,17 @@ export function useCalendarData() {
         const res = await fetch("/api/calendar/categories", { cache: "no-store" });
         if (res.ok && !ignore) {
           const data = await res.json();
-          setShowDefaultCategories(data.showDefaultCategories !== false);
-          if (Array.isArray(data.defaultCategories) && data.defaultCategories.length > 0) {
-            setDefaultCategories(data.defaultCategories);
-          }
+          setCategoryPrefs({
+            showDefaultCategories: data.showDefaultCategories !== false,
+            syncBuiltinCategoriesToICloud: data.syncBuiltinCategoriesToICloud === true,
+            prefixBuiltinCategoryTag: data.prefixBuiltinCategoryTag !== false,
+            builtinICloudCalendarUrl: data.builtinICloudCalendarUrl || "",
+            builtinICloudCalendarName: data.builtinICloudCalendarName || "",
+            defaultCategories:
+              Array.isArray(data.defaultCategories) && data.defaultCategories.length > 0
+                ? data.defaultCategories
+                : DEFAULT_CATEGORIES,
+          });
         }
       } catch {
         // fallback to DEFAULT_CATEGORIES silently
@@ -327,8 +338,7 @@ export function useCalendarData() {
     icloudStatus,
     setICloudStatus,
     isSyncingICloud,
-    showDefaultCategories,
-    defaultCategories,
+    categoryPrefs,
     fetchEvents,
     handleSaveEvent,
     handleDeleteEvent,

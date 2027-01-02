@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { X, Trash2, ExternalLink } from "lucide-react";
 import {
   CalendarCategory,
+  CalendarCategoryPreferences,
   CalendarEvent,
   DEFAULT_CATEGORIES,
   getLocalDateKey,
@@ -18,6 +19,7 @@ interface EventFormModalProps {
   event?: CalendarEvent | null;
   icloudCategories?: CalendarCategory[];
   defaultCategories?: CalendarCategory[];
+  categoryPrefs?: CalendarCategoryPreferences;
   defaultICloudCalendarUrl?: string;
   onClose: () => void;
   onSave: (eventData: Partial<CalendarEvent>) => Promise<void>;
@@ -29,16 +31,18 @@ export function EventFormModal({
   event,
   icloudCategories = [],
   defaultCategories = DEFAULT_CATEGORIES,
+  categoryPrefs,
   defaultICloudCalendarUrl,
   onClose,
   onSave,
   onDelete,
 }: EventFormModalProps) {
   const defaultDateStr = initialDate ? formatDateKey(initialDate) : formatDateKey(new Date());
+  const writableICloudCats = icloudCategories.filter((c) => !c.readOnly);
   const defaultICloudCat =
-    !event && icloudCategories.length > 0
-      ? icloudCategories.find((c) => c.icloudCalendarUrl === defaultICloudCalendarUrl) ||
-        icloudCategories[0]
+    !event && writableICloudCats.length > 0
+      ? writableICloudCats.find((c) => c.icloudCalendarUrl === defaultICloudCalendarUrl) ||
+        writableICloudCats[0]
       : undefined;
 
   const [title, setTitle] = useState(event?.title || "");
@@ -269,27 +273,31 @@ export function EventFormModal({
                       (event?.source === "icloud" &&
                         category === "personal" &&
                         icloudCalendarUrl === cat.icloudCalendarUrl);
+                    const isDisabled = Boolean(cat.readOnly && !isSelected);
                     return (
                       <button
                         key={cat.id}
                         type="button"
+                        disabled={isDisabled}
                         onClick={() => {
+                          if (isDisabled) return;
                           setCategory(cat.id);
                           setColor(cat.color);
                           setICloudCalendarUrl(cat.icloudCalendarUrl || "");
                           setICloudCalendarName(cat.icloudCalendarName || "");
                         }}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs border transition-colors cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs border transition-colors ${
                           isSelected
                             ? "border-primary bg-primary/10 text-primary font-medium"
                             : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface"
-                        }`}
+                        } ${isDisabled ? "opacity-45 cursor-not-allowed" : "cursor-pointer"}`}
                       >
                         <span
                           className="w-2 h-2 rounded-full shrink-0"
                           style={{ backgroundColor: cat.color }}
                         />
                         <span>{cat.label}</span>
+                        {cat.readOnly && <span className="text-[11px] opacity-75">읽기 전용</span>}
                       </button>
                     );
                   })}
@@ -300,7 +308,9 @@ export function EventFormModal({
               <div className={icloudCategories.length > 0 ? "pt-2 border-t border-outline-variant/60 space-y-1.5" : ""}>
                 {icloudCategories.length > 0 && (
                   <span className="block text-[11px] text-on-surface-variant">
-                    다온큐 기본 분류 (선택 시 iCloud 제목 앞에 [분류:이름] 표시)
+                    {categoryPrefs?.syncBuiltinCategoriesToICloud
+                      ? `다온큐 기본 분류 → '${categoryPrefs.builtinICloudCalendarName || "기본"}' iCloud 캘린더로 전송${categoryPrefs.prefixBuiltinCategoryTag ? " ([분류:이름] 표시)" : ""}`
+                      : "다온큐 기본 분류 (다온큐에만 저장 · iCloud 전송 안 함)"}
                   </span>
                 )}
                 <div className="flex flex-wrap gap-1.5">

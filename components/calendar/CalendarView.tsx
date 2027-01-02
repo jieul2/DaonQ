@@ -70,8 +70,7 @@ export function CalendarView() {
     icloudStatus,
     setICloudStatus,
     isSyncingICloud,
-    showDefaultCategories,
-    defaultCategories,
+    categoryPrefs,
     fetchEvents,
     handleSaveEvent,
     handleDeleteEvent,
@@ -153,10 +152,10 @@ export function CalendarView() {
 
   const activeDefaultCategories = useMemo(
     () =>
-      showDefaultCategories
-        ? defaultCategories.filter((c) => c.enabled !== false)
+      categoryPrefs.showDefaultCategories
+        ? categoryPrefs.defaultCategories.filter((c) => c.enabled !== false)
         : [],
-    [showDefaultCategories, defaultCategories]
+    [categoryPrefs]
   );
 
   const filteredEvents = useMemo(() => {
@@ -331,6 +330,7 @@ export function CalendarView() {
           event={editingEvent}
           icloudCategories={icloudCategories}
           defaultCategories={activeDefaultCategories}
+          categoryPrefs={categoryPrefs}
           defaultICloudCalendarUrl={icloudStatus?.calendarUrl}
           onClose={() => setIsEventFormOpen(false)}
           onSave={handleSaveEvent}

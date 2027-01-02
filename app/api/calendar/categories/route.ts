@@ -37,6 +37,10 @@ export async function GET() {
 
   return NextResponse.json({
     showDefaultCategories: prefs?.showDefaultCategories !== false,
+    syncBuiltinCategoriesToICloud: prefs?.syncBuiltinCategoriesToICloud === true,
+    prefixBuiltinCategoryTag: prefs?.prefixBuiltinCategoryTag !== false,
+    builtinICloudCalendarUrl: prefs?.builtinICloudCalendarUrl || "",
+    builtinICloudCalendarName: prefs?.builtinICloudCalendarName || "",
     defaultCategories:
       savedCats.length > 0
         ? savedCats.map((c) => ({
@@ -57,11 +61,25 @@ export async function PUT(req: Request) {
 
   const body = (await req.json().catch(() => ({}))) as {
     showDefaultCategories?: boolean;
+    syncBuiltinCategoriesToICloud?: boolean;
+    prefixBuiltinCategoryTag?: boolean;
+    builtinICloudCalendarUrl?: string;
+    builtinICloudCalendarName?: string;
     defaultCategories?: StoredCategory[];
   };
 
   const showDefaultCategories =
     typeof body.showDefaultCategories === "boolean" ? body.showDefaultCategories : true;
+  const syncBuiltinCategoriesToICloud =
+    typeof body.syncBuiltinCategoriesToICloud === "boolean"
+      ? body.syncBuiltinCategoriesToICloud
+      : false;
+  const prefixBuiltinCategoryTag =
+    typeof body.prefixBuiltinCategoryTag === "boolean"
+      ? body.prefixBuiltinCategoryTag
+      : true;
+  const builtinICloudCalendarUrl = String(body.builtinICloudCalendarUrl || "").trim();
+  const builtinICloudCalendarName = String(body.builtinICloudCalendarName || "").trim().slice(0, 60);
 
   let sanitized: Array<{ id: string; label: string; color: string; enabled: boolean }> = [];
   if (Array.isArray(body.defaultCategories)) {
@@ -89,14 +107,19 @@ export async function PUT(req: Request) {
       });
   }
 
+  const nextCats = sanitized.length > 0 ? sanitized : fallbackCategories();
+
   await dbConnect();
   await User.updateOne(
     { email: session.user.email },
     {
       $set: {
         "calendarPreferences.showDefaultCategories": showDefaultCategories,
-        "calendarPreferences.defaultCategories":
-          sanitized.length > 0 ? sanitized : fallbackCategories(),
+        "calendarPreferences.syncBuiltinCategoriesToICloud": syncBuiltinCategoriesToICloud,
+        "calendarPreferences.prefixBuiltinCategoryTag": prefixBuiltinCategoryTag,
+        "calendarPreferences.builtinICloudCalendarUrl": builtinICloudCalendarUrl,
+        "calendarPreferences.builtinICloudCalendarName": builtinICloudCalendarName,
+        "calendarPreferences.defaultCategories": nextCats,
       },
     },
   );
@@ -104,6 +127,10 @@ export async function PUT(req: Request) {
   return NextResponse.json({
     success: true,
     showDefaultCategories,
-    defaultCategories: sanitized.length > 0 ? sanitized : fallbackCategories(),
+    syncBuiltinCategoriesToICloud,
+    prefixBuiltinCategoryTag,
+    builtinICloudCalendarUrl,
+    builtinICloudCalendarName,
+    defaultCategories: nextCats,
   });
 }

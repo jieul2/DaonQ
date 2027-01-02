@@ -28,7 +28,7 @@ export function CalendarSettingsModule() {
       try {
         const [gRes, icRes] = await Promise.all([
           fetch("/api/calendar/google/status?withCalendars=true"),
-          fetch("/api/calendar/icloud/status"),
+          fetch("/api/calendar/icloud/status?withCalendars=true"),
         ]);
         if (gRes.ok && !ignore) {
           setStatus((await gRes.json()) as GoogleCalendarStatus);
@@ -462,7 +462,7 @@ export function CalendarSettingsModule() {
         )}
       </div>
 
-      <CalendarDefaultCategoriesSection onSaved={markSaved} />
+      <CalendarDefaultCategoriesSection icloudStatus={icloudStatus} onSaved={markSaved} />
 
       <ICloudCalendarModal
         isOpen={isICloudModalOpen}

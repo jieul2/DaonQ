@@ -79,12 +79,17 @@ export interface CalendarCategory {
   color: string;
   textColor?: string;
   enabled?: boolean;
+  readOnly?: boolean;
   icloudCalendarUrl?: string;
   icloudCalendarName?: string;
 }
 
 export interface CalendarCategoryPreferences {
   showDefaultCategories: boolean;
+  syncBuiltinCategoriesToICloud: boolean;
+  prefixBuiltinCategoryTag: boolean;
+  builtinICloudCalendarUrl: string;
+  builtinICloudCalendarName: string;
   defaultCategories: CalendarCategory[];
 }
 
@@ -112,6 +117,10 @@ export function getICloudCategories(
   events: CalendarEvent[] = [],
 ): CalendarCategory[] {
   const byUrl = new Map<string, CalendarCategory>();
+  const readOnlyByUrl = new Map<string, boolean>();
+  for (const cal of icloudStatus?.calendars || []) {
+    if (cal?.url) readOnlyByUrl.set(cal.url, Boolean(cal.readOnly));
+  }
 
   for (const cal of icloudStatus?.selectedCalendars || []) {
     if (!cal?.url) continue;
@@ -119,6 +128,7 @@ export function getICloudCategories(
       id: `icloud:${cal.url}`,
       label: cal.name || "iCloud",
       color: cal.color || "#4f46e5",
+      readOnly: readOnlyByUrl.get(cal.url) === true,
       icloudCalendarUrl: cal.url,
       icloudCalendarName: cal.name || "iCloud",
     });
@@ -130,6 +140,7 @@ export function getICloudCategories(
       id: `icloud:${evt.icloudCalendarUrl}`,
       label: evt.icloudCalendarName || "iCloud",
       color: evt.color || "#4f46e5",
+      readOnly: readOnlyByUrl.get(evt.icloudCalendarUrl) === true,
       icloudCalendarUrl: evt.icloudCalendarUrl,
       icloudCalendarName: evt.icloudCalendarName || "iCloud",
     });

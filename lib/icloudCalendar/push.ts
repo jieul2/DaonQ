@@ -30,6 +30,10 @@ export interface ICloudSessionInfo {
   autoSync: boolean;
   lastSyncedAt: Date | null;
   defaultCategoryLabels: Record<string, string>;
+  syncBuiltinCategoriesToICloud: boolean;
+  prefixBuiltinCategoryTag: boolean;
+  builtinICloudCalendarUrl: string;
+  builtinICloudCalendarName: string;
 }
 
 export async function getICloudCalendarSession(
@@ -65,8 +69,9 @@ export async function getICloudCalendarSession(
         }))
     : [];
 
+  const calPrefs = userDoc?.calendarPreferences;
   const defaultCategoryLabels: Record<string, string> = {};
-  const savedCats = userDoc?.calendarPreferences?.defaultCategories;
+  const savedCats = calPrefs?.defaultCategories;
   if (Array.isArray(savedCats)) {
     for (const c of savedCats) {
       if (c?.id && c?.label) defaultCategoryLabels[c.id] = c.label;
@@ -82,6 +87,10 @@ export async function getICloudCalendarSession(
     autoSync: ic.autoSync !== false,
     lastSyncedAt: ic.lastSyncedAt ? new Date(ic.lastSyncedAt) : null,
     defaultCategoryLabels,
+    syncBuiltinCategoriesToICloud: calPrefs?.syncBuiltinCategoriesToICloud === true,
+    prefixBuiltinCategoryTag: calPrefs?.prefixBuiltinCategoryTag !== false,
+    builtinICloudCalendarUrl: calPrefs?.builtinICloudCalendarUrl || "",
+    builtinICloudCalendarName: calPrefs?.builtinICloudCalendarName || "",
   };
 }
 
@@ -126,8 +135,20 @@ export async function pushEventToICloud(
   const session = await getICloudCalendarSession(userEmail);
   if (!session || (!session.autoSync && !options?.force)) return null;
 
+  const isBuiltinCategory =
+    Boolean(eventDoc.category) &&
+    !String(eventDoc.category).startsWith("icloud:") &&
+    !eventDoc.icloudCalendarUrl;
+
+  if (isBuiltinCategory && !session.syncBuiltinCategoriesToICloud) {
+    return null;
+  }
+
   const targetCalUrl =
     eventDoc.icloudCalendarUrl ||
+    (isBuiltinCategory && session.builtinICloudCalendarUrl
+      ? session.builtinICloudCalendarUrl
+      : "") ||
     session.calendarUrl ||
     session.selectedCalendars[0]?.url;
   if (!targetCalUrl) {
@@ -136,7 +157,13 @@ export async function pushEventToICloud(
 
   const matchedCal = session.selectedCalendars.find((c) => c.url === targetCalUrl);
   const targetCalName =
-    eventDoc.icloudCalendarName || matchedCal?.name || session.calendarName || "캘린더";
+    eventDoc.icloudCalendarName ||
+    (isBuiltinCategory && session.builtinICloudCalendarName
+      ? session.builtinICloudCalendarName
+      : "") ||
+    matchedCal?.name ||
+    session.calendarName ||
+    "캘린더";
 
   const isCrossCalendarMove = Boolean(
     eventDoc.icloudUid &&
@@ -159,6 +186,7 @@ export async function pushEventToICloud(
     eventDoc.title,
     eventDoc.category,
     session.defaultCategoryLabels,
+    { enablePrefix: session.prefixBuiltinCategoryTag },
   );
   const icsBody = buildVEventIcs(
     { ...eventDoc, title: summary },

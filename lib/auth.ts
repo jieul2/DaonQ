@@ -62,6 +62,10 @@ const UserSchema = new mongoose.Schema({
   },
   calendarPreferences: {
     showDefaultCategories: { type: Boolean, default: true },
+    syncBuiltinCategoriesToICloud: { type: Boolean, default: false },
+    prefixBuiltinCategoryTag: { type: Boolean, default: true },
+    builtinICloudCalendarUrl: { type: String, default: "" },
+    builtinICloudCalendarName: { type: String, default: "" },
     defaultCategories: {
       type: [
         {
@@ -81,7 +85,8 @@ if (
   (!mongoose.models.User.schema.path("googleCalendar.connected") ||
     !mongoose.models.User.schema.path("icloudCalendar.connected") ||
     !mongoose.models.User.schema.path("icloudCalendar.selectedCalendars") ||
-    !mongoose.models.User.schema.path("calendarPreferences.showDefaultCategories"))
+    !mongoose.models.User.schema.path("calendarPreferences.showDefaultCategories") ||
+    !mongoose.models.User.schema.path("calendarPreferences.syncBuiltinCategoriesToICloud"))
 ) {
   delete (mongoose.models as Record<string, unknown>).User;
 }

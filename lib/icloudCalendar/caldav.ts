@@ -401,13 +401,22 @@ export async function putEvent(
   const etag = res.headers.get("etag");
   let errorDetail: string | undefined;
   if (!res.ok) {
+    const parts: string[] = [];
+    if (res.statusText) parts.push(res.statusText);
+    const ct = res.headers.get("content-type");
+    if (ct) parts.push(`ct=${ct}`);
+    const allow = res.headers.get("allow");
+    if (allow) parts.push(`allow=${allow}`);
+    const dav = res.headers.get("dav");
+    if (dav) parts.push(`dav=${dav}`);
     try {
       const raw = await res.text();
       const cleaned = raw.replace(/\s+/g, " ").trim();
-      if (cleaned) errorDetail = cleaned.slice(0, 220);
+      if (cleaned) parts.push(cleaned.slice(0, 220));
     } catch {
       // ignore body read error
     }
+    if (parts.length > 0) errorDetail = parts.join(" | ");
   }
   return { status: res.status, etag, errorDetail };
 }
